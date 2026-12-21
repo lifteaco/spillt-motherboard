@@ -21,6 +21,13 @@
   nav::-webkit-scrollbar{display:none}
   nav a{display:inline-block;color:var(--plum);background:var(--lavender);text-decoration:none;font-weight:800;font-size:14px;border-radius:999px;padding:8px 14px;margin-right:8px}
   nav a.hot{background:var(--persimmon);color:#fff}
+  nav a.active{background:var(--persimmon);color:#fff;box-shadow:inset 0 0 0 2px #fff}
+  section.card[hidden],.subtab-panel[hidden]{display:none}
+  .subtabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+  .subtabs button{margin:0;padding:8px 14px;border-radius:999px;background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender);font-size:14px}
+  .subtabs button.active{background:var(--plum);color:var(--butter);border-color:var(--plum)}
+  .subtabs button.editor-only{display:none}
+  body.is-editor .subtabs button.editor-only{display:inline-block}
   section{scroll-margin-top:64px}
   .card{background:var(--butter);color:var(--plum);border-radius:20px;padding:20px;margin:16px 0}
   .card h2{margin:0 0 6px;font-size:24px}
@@ -169,10 +176,10 @@
   <p class="eyebrow">SPILLT MOTHERBOARD</p>
   <h1>Tea's in the dough.<br>The rest is between us.</h1>
   <p class="lede">One dashboard for the team. See each post and reel, comment on that exact one, vote approve or needs changes.</p>
-  <p class="lede">Nothing posts without Alison or Kera's okay. Telegram announcements first, email after. Alison can change everything here in the site, and Kera can edit Telegram postings — no need to go through anyone. Alfie is only needed for proper video cuts/conversion or adding a new editor email.</p>
+  <p class="lede">Nothing posts without Alison or Kera's okay. Tap a tab — only that part shows.</p>
 
   <nav aria-label="Motherboard sections">
-    <a href="#home">Home</a><a href="#review" class="hot">Posts &amp; reels to review</a><a href="#plan">Plan</a><a href="#create">Create</a><a href="#ideas">Ideas</a><a href="#results">Results</a><a href="#brand">Brand</a><a href="#telegram">Telegram</a>
+    <a href="#home" data-tab="home">Home</a><a href="#review" data-tab="review" class="hot">Review</a><a href="#plan" data-tab="plan">Plan</a><a href="#create" data-tab="create">Create</a><a href="#ideas" data-tab="ideas">Ideas</a><a href="#results" data-tab="results">Results</a><a href="#brand" data-tab="brand">Brand</a><a href="#telegram" data-tab="telegram">Telegram</a>
   </nav>
 
   <div id="banner" class="banner" role="status"></div>
@@ -184,28 +191,37 @@
     <input id="name" type="text" maxlength="60" autocomplete="name" placeholder="e.g. Kera">
     <p class="small">Saved on this device only. Put your name first, then comment and vote under each post below.</p>
     <div class="row"><button id="refresh" type="button" class="secondary">Refresh latest</button></div>
-
+    <div class="subtabs" role="tablist" aria-label="home sub-sections"><button type="button" data-subtab-btn="home:focus">Focus</button><button type="button" data-subtab-btn="home:needs">Needs review</button><button type="button" data-subtab-btn="home:updates">Updates</button><button type="button" data-subtab-btn="home:edit" class="editor-only">Edit</button></div>
+    <div class="subtab-panel" data-subtab-panel="home:focus">
     <h3>This week's focus</h3>
     <p id="home-focus"></p>
 
     <div class="stats" id="home-stats"></div>
     <p id="home-working"></p>
     <p class="small" id="home-tiktok-note"></p>
-    <div id="edit-home"></div>
-
+    </div>
+    <div class="subtab-panel" data-subtab-panel="home:needs" hidden>
     <h3>Needs your review</h3>
     <div class="needs-review-list" id="needs-review-list"></div>
-
+    </div>
+    <div class="subtab-panel" data-subtab-panel="home:updates" hidden>
     <h3>Latest updates</h3>
     <p class="small">Tap any update to jump straight to the exact post, reel, or Telegram posting.</p>
     <p class="small" id="updates-summary">New comments, votes, and Telegram postings show up here when you open the page.</p>
     <div id="updates-list"></div>
     <button id="mark-seen" type="button" class="ghost" hidden>Mark all as seen</button>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="home:edit" hidden>
+    <h3>Edit Home</h3>
+    <div id="edit-home"></div>
+    </div>
   </section>
 
   <section class="card" id="review" aria-labelledby="review-heading">
     <h2 id="review-heading">Posts &amp; reels to review</h2>
-    <p class="small">Each card is one planned post or reel. Watch/read it, then vote and comment right under that card — your comment stays attached to that exact post.</p>
+    <p class="small">Each card is one planned post or reel. Vote and comment right under that exact card.</p>
+    <div class="subtabs" role="tablist" aria-label="review sub-sections"><button type="button" data-subtab-btn="review:cards">Cards</button><button type="button" data-subtab-btn="review:signin">Sign-in</button><button type="button" data-subtab-btn="review:general">General comment</button></div>
+    <div class="subtab-panel" data-subtab-panel="review:signin" hidden>
     <div class="editor-box" id="editor-box">
       <h3>Sign-in (Alison &amp; Kera)</h3>
       <p class="small">Alison's emails can edit everything on this dashboard. Kera's email can edit Telegram postings only. Phoebe's email will be added by Alfie once she supplies it — after that, no need to ask Alfie to change things. Team comments and votes need no sign-in — just your name at the top.</p>
@@ -222,8 +238,11 @@
       </div>
       <p class="small" id="items-source-note"></p>
     </div>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="review:cards">
     <div id="review-list"></div>
-
+    </div>
+    <div class="subtab-panel" data-subtab-panel="review:general" hidden>
     <h3 id="general-comments">General comment</h3>
     <p class="small">Not about one specific post? Drop it here.</p>
     <form id="general-form">
@@ -232,6 +251,7 @@
       <button type="submit">Post general comment</button>
     </form>
     <div id="general-list"></div>
+    </div>
   </section>
 
   <section class="card" id="plan" aria-labelledby="plan-heading">
@@ -243,14 +263,25 @@
 
   <section class="card" id="create" aria-labelledby="create-heading">
     <h2 id="create-heading">Create</h2>
+    <div class="subtabs" role="tablist" aria-label="create sub-sections"><button type="button" data-subtab-btn="create:styles">Styles</button><button type="button" data-subtab-btn="create:carousels">Carousels</button><button type="button" data-subtab-btn="create:checklist">Checklist</button><button type="button" data-subtab-btn="create:edit-reel">Edit reel</button><button type="button" data-subtab-btn="create:templates">Templates</button><button type="button" data-subtab-btn="create:edit" class="editor-only">Edit</button></div>
+    <div class="subtab-panel" data-subtab-panel="create:styles">
     <h3>Video Style Menu</h3>
     <p class="small">1080×1920. Send raw clips + a reference reel; storyboard options A/B/C, you pick, then edit here or ask Alfie for proper cuts.</p>
     <div id="create-video-styles"></div>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="create:carousels" hidden>
     <h3>Carousel recipes</h3>
     <div id="create-carousel-recipes"></div>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="create:checklist" hidden>
     <h3>Posting checklist</h3>
     <ul class="tight" id="create-checklist"></ul>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="create:edit" hidden>
+    <h3>Edit Create</h3>
     <div id="edit-create"></div>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="create:edit-reel" hidden>
     <h3>Edit a reel here</h3>
     <p class="small">Simple editor: trim + hook/caption text + cover frame, right in this website. Export is WebM — fine for review and Telegram; Alfie can convert to MP4 for Instagram/TikTok. Proper cuts still by Alfie.</p>
     <div id="video-editor">
@@ -303,44 +334,77 @@
       </div>
       <p class="small">Export records in real time — keep this tab open and on screen until it finishes.</p>
     </div>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="create:templates" hidden>
     <h3>Templates to review</h3>
-    <p class="small">Same as the posts above — vote and comment under the exact template.</p>
+    <p class="small">Vote and comment under the exact template.</p>
     <div id="template-list"></div>
+    </div>
   </section>
 
   <section class="card" id="ideas" aria-labelledby="ideas-heading">
     <h2 id="ideas-heading">Ideas</h2>
+    <div class="subtabs" role="tablist" aria-label="ideas sub-sections"><button type="button" data-subtab-btn="ideas:strategy">Strategy</button><button type="button" data-subtab-btn="ideas:bank">Idea bank</button><button type="button" data-subtab-btn="ideas:hooks">Hook Lab</button><button type="button" data-subtab-btn="ideas:edit" class="editor-only">Edit</button></div>
+    <div class="subtab-panel" data-subtab-panel="ideas:strategy">
     <p id="ideas-strategy"></p>
     <div class="grid" id="ideas-tiles"></div>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="ideas:bank" hidden>
     <h3>Idea bank</h3>
     <ul class="tight" id="ideas-bank"></ul>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="ideas:hooks" hidden>
     <h3>Hook Lab</h3>
     <div id="ideas-hooks"></div>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="ideas:edit" hidden>
+    <h3>Edit Ideas</h3>
     <div id="edit-ideas"></div>
+    </div>
   </section>
 
   <section class="card" id="results" aria-labelledby="results-heading">
     <h2 id="results-heading">Results</h2>
+    <div class="subtabs" role="tablist" aria-label="results sub-sections"><button type="button" data-subtab-btn="results:numbers">Numbers</button><button type="button" data-subtab-btn="results:edit" class="editor-only">Edit</button></div>
+    <div class="subtab-panel" data-subtab-panel="results:numbers">
     <div class="grid" id="results-grid"></div>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="results:edit" hidden>
+    <h3>Edit Results</h3>
     <div id="edit-results"></div>
+    </div>
   </section>
 
   <section class="card" id="brand" aria-labelledby="brand-heading">
     <h2 id="brand-heading">Brand</h2>
+    <div class="subtabs" role="tablist" aria-label="brand sub-sections"><button type="button" data-subtab-btn="brand:voice">Voice</button><button type="button" data-subtab-btn="brand:flavours">Flavours</button><button type="button" data-subtab-btn="brand:lines">Signature lines</button><button type="button" data-subtab-btn="brand:channels">Channels</button><button type="button" data-subtab-btn="brand:edit" class="editor-only">Edit</button></div>
+    <div class="subtab-panel" data-subtab-panel="brand:voice">
     <p id="brand-intro"></p>
     <p id="brand-voice"></p>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="brand:flavours" hidden>
     <h3>Flavours</h3>
     <div id="brand-flavours"></div>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="brand:lines" hidden>
     <h3>Signature lines</h3>
     <ul class="tight" id="brand-lines"></ul>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="brand:channels" hidden>
     <h3>Channels</h3>
     <p id="brand-channels"></p>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="brand:edit" hidden>
+    <h3>Edit Brand</h3>
     <div id="edit-brand"></div>
+    </div>
   </section>
 
   <section class="card" id="telegram" aria-labelledby="telegram-heading">
     <h2 id="telegram-heading">Telegram postings</h2>
-    <p class="small">Main announcements go to Telegram first (<a href="https://t.me/spillt_thetea" target="_blank" rel="noopener">t.me/spillt_thetea</a>), email after. Kera keeps track here — draft it, mark it ready, then posted.</p>
+    <p class="small">Main announcements go to Telegram first (<a href="https://t.me/spillt_thetea" target="_blank" rel="noopener">t.me/spillt_thetea</a>), email after.</p>
+    <div class="subtabs" role="tablist" aria-label="telegram sub-sections"><button type="button" data-subtab-btn="telegram:tracker">Tracker</button><button type="button" data-subtab-btn="telegram:add">Add posting</button></div>
+    <div class="subtab-panel" data-subtab-panel="telegram:add" hidden>
     <form id="telegram-form">
       <label for="tg-title">Title</label>
       <input id="tg-title" type="text" maxlength="160" required placeholder="e.g. CNY waitlist opens">
@@ -365,6 +429,8 @@
       <input id="tg-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,application/pdf">
       <button type="submit">Add Telegram posting</button>
     </form>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="telegram:tracker">
     <h3>Tracker</h3>
     <div class="filters" id="tg-filters">
       <button type="button" data-filter="all" class="active">All</button>
@@ -374,6 +440,7 @@
       <button type="button" data-filter="pinned">Pinned</button>
     </div>
     <div id="telegram-list"></div>
+    </div>
   </section>
 
   <footer>SpillT · Tea's in the dough. The rest is between us.</footer>
@@ -771,6 +838,90 @@ function flashTarget(node) {
   node.classList.add('jump-highlight');
   window.setTimeout(function () { node.classList.remove('jump-highlight'); }, 2300);
 }
+/* ---- Tabs + sub-tabs: one section at a time ---------------------------- */
+var TAB_IDS = ['home', 'review', 'plan', 'create', 'ideas', 'results', 'brand', 'telegram'];
+var activeTab = 'home';
+var activeSubtabs = {};
+function saveTabState() {
+  try {
+    window.localStorage.setItem('spillt-motherboard-tabs-v1',
+      JSON.stringify({ tab: activeTab, subs: activeSubtabs }));
+  } catch (e) { /* ignore */ }
+}
+function showSubtab(tab, sub) {
+  var section = $(tab);
+  if (!section || !sub) return;
+  var panels = section.querySelectorAll('[data-subtab-panel]');
+  if (!panels.length) return;
+  var found = false;
+  panels.forEach(function (panel) {
+    var match = panel.getAttribute('data-subtab-panel') === tab + ':' + sub;
+    panel.hidden = !match;
+    if (match) found = true;
+  });
+  if (!found) { showSubtab(tab, panels[0].getAttribute('data-subtab-panel').split(':')[1]); return; }
+  activeSubtabs[tab] = sub;
+  section.querySelectorAll('[data-subtab-btn]').forEach(function (btn) {
+    btn.classList.toggle('active', btn.getAttribute('data-subtab-btn') === tab + ':' + sub);
+  });
+  saveTabState();
+}
+function showTab(tab, opts) {
+  opts = opts || {};
+  if (TAB_IDS.indexOf(tab) === -1) tab = 'home';
+  activeTab = tab;
+  TAB_IDS.forEach(function (id) {
+    var section = $(id);
+    if (section) section.hidden = id !== tab;
+  });
+  document.querySelectorAll('nav a[data-tab]').forEach(function (link) {
+    link.classList.toggle('active', link.getAttribute('data-tab') === tab);
+  });
+  if (opts.sub) showSubtab(tab, opts.sub);
+  else if (activeSubtabs[tab]) showSubtab(tab, activeSubtabs[tab]);
+  saveTabState();
+  if (opts.hash) {
+    try { window.history.pushState(null, '', '#' + tab); } catch (e) { /* ignore */ }
+  }
+  if (opts.scroll) {
+    var nav = document.querySelector('nav');
+    if (nav) nav.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+function routeToNode(node) {
+  if (!node) return;
+  var panel = node.closest ? node.closest('[data-subtab-panel]') : null;
+  var section = node.closest ? node.closest('section.card') : null;
+  if (!section && TAB_IDS.indexOf(node.id) !== -1) section = node;
+  if (!section) return;
+  var sub = panel ? panel.getAttribute('data-subtab-panel').split(':')[1] : null;
+  showTab(section.id, { sub: sub });
+}
+function initTabs() {
+  document.querySelectorAll('nav a[data-tab]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      event.preventDefault();
+      showTab(link.getAttribute('data-tab'), { hash: true, scroll: true });
+    });
+  });
+  document.querySelectorAll('[data-subtab-btn]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var parts = btn.getAttribute('data-subtab-btn').split(':');
+      showTab(parts[0], { sub: parts[1] });
+    });
+  });
+  var hash = '';
+  try { hash = decodeURIComponent(window.location.hash.replace(/^#/, '')); } catch (e) { hash = ''; }
+  if (TAB_IDS.indexOf(hash) !== -1) { showTab(hash); return; }
+  if (hash.indexOf('telegram-') === 0) { showTab('telegram', { sub: 'tracker' }); return; }
+  if (hash === 'general-comments') { showTab('review', { sub: 'general' }); return; }
+  try {
+    var saved = JSON.parse(window.localStorage.getItem('spillt-motherboard-tabs-v1') || 'null');
+    if (saved && saved.subs) activeSubtabs = saved.subs;
+    if (saved && TAB_IDS.indexOf(saved.tab) !== -1 && !hash) { showTab(saved.tab); return; }
+  } catch (e) { /* ignore */ }
+  showTab('home');
+}
 function jumpToId(id) {
   if (!id) return false;
   var node = $(id);
@@ -787,6 +938,7 @@ function jumpToId(id) {
     node = $(id);
   }
   if (!node) return false;
+  routeToNode(node);
   try { window.history.pushState(null, '', '#' + id); } catch (e) { /* ignore */ }
   node.scrollIntoView({ behavior: 'smooth', block: 'start' });
   window.setTimeout(function () { flashTarget(node); }, 350);
@@ -810,6 +962,7 @@ function handleDeepLink() {
   var hash = '';
   try { hash = decodeURIComponent(window.location.hash.replace(/^#/, '')); } catch (e) { hash = ''; }
   if (!hash) return;
+  if (TAB_IDS.indexOf(hash) !== -1) { showTab(hash); return; }
   if (itemById(hash) || hash.indexOf('telegram-') === 0 || hash === 'general-comments') {
     jumpToId(hash);
   }
@@ -1819,6 +1972,7 @@ function renderSiteEditors() {
 
 /* ---- Editor auth -------------------------------------------------------- */
 function renderEditorUI() {
+  document.body.classList.toggle('is-editor', !!state.isEditor);
   var status = $('editor-status');
   var signout = $('editor-signout');
   var addReview = $('add-review-item');
@@ -3262,15 +3416,16 @@ $('telegram-form').addEventListener('submit', function (event) {
   $('add-review-item').addEventListener('click', function () {
     state.editingItemId = '__new_review';
     renderReview();
-    $('review').scrollIntoView({ behavior: 'smooth' });
+    showTab('review', { sub: 'cards', scroll: true });
   });
   $('add-create-item').addEventListener('click', function () {
     state.editingItemId = '__new_create';
     renderReview();
-    $('create').scrollIntoView({ behavior: 'smooth' });
+    showTab('create', { sub: 'templates', scroll: true });
   });
   renderSiteContent();
   renderNeedsReview();
+  initTabs();
   initVideoEditor();
   initUploadUndo();
   initAskAlfie();
