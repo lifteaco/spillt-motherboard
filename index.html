@@ -1,9 +1,874 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SpillT Motherboard</title>
-<style>body{margin:0;font-family:system-ui;background:#1E1631;color:#FAF1DD;padding:32px 20px}main{max-width:640px;margin:auto}h1{font-size:40px;line-height:1.05}.card{background:#FAF1DD;color:#1E1631;border-radius:20px;padding:20px;margin:16px 0}a{color:#FF6A3D;font-weight:700}.pill{display:inline-block;background:#C9B6F5;color:#1E1631;border-radius:999px;padding:6px 12px;margin:4px 4px 0 0;font-weight:600}</style></head>
-<body><main><p>SPILLT MOTHERBOARD</p><h1>Tea's in the dough.<br>The rest is between us.</h1>
-<p>Team view page. The live Motherboard (uploads, comments, approvals) stays in Alison's Muse — Alfie keeps it updated, Alison and Kera approve.</p>
-<div class="card"><h2>Channels</h2><p>Instagram <a href="https://instagram.com/spill.t.co">@spill.t.co</a><br>TikTok @spillt.co<br>Telegram (main announcements) <a href="https://t.me/spillt_thetea">t.me/spillt_thetea</a></p></div>
-<div class="card"><h2>Flavours</h2><span class="pill">Earl Grey</span><span class="pill">Matcha</span><span class="pill">Peach Oolong</span><span class="pill">Gingersnap</span><span class="pill">Dark Choc</span></div>
-<div class="card"><h2>How we work</h2><p>Make it good, make it you, make it matter. Telegram announcements first, email after. Nothing posts without Alison or Kera's okay.</p></div>
-</main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpillT Motherboard — Team Page</title>
+<meta name="description" content="SpillT team page: comments, approval votes, and Telegram postings tracker.">
+<style>
+  :root{
+    --plum:#1E1631;
+    --butter:#FAF1DD;
+    --lavender:#C9B6F5;
+    --persimmon:#FF6A3D;
+    --mist:#F6F3FC;
+    --ink-soft:#4a4266;
+    --line:#e3d9c8;
+    --ok:#2e7d4f;
+    --warn:#b3541e;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--plum);
+    color:var(--butter);
+    padding:28px 16px 56px;
+    line-height:1.45;
+  }
+  main{max-width:760px;margin:0 auto}
+  .eyebrow{letter-spacing:.18em;font-size:12px;font-weight:700;color:var(--lavender);margin:0 0 8px}
+  h1{font-size:38px;line-height:1.08;margin:0 0 10px}
+  .lede{margin:0 0 6px;color:#e9e0f5}
+  .small{font-size:13px;color:var(--ink-soft)}
+  .card{
+    background:var(--butter);
+    color:var(--plum);
+    border-radius:20px;
+    padding:20px;
+    margin:16px 0;
+  }
+  .card h2{margin:0 0 6px;font-size:22px}
+  .card h3{margin:18px 0 8px;font-size:16px}
+  .card p{margin:6px 0}
+  a{color:#8a3b12;font-weight:700}
+  label{display:block;font-weight:700;margin:14px 0 6px;font-size:14px}
+  input[type="text"],input[type="date"],textarea,select{
+    width:100%;
+    padding:11px 12px;
+    border:1.5px solid var(--line);
+    border-radius:12px;
+    font:inherit;
+    background:#fffdf7;
+    color:var(--plum);
+  }
+  textarea{min-height:84px;resize:vertical}
+  input[type="file"]{width:100%;padding:8px 0;font:inherit}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row > *{flex:1 1 160px}
+  button{
+    font:inherit;
+    font-weight:700;
+    border:0;
+    border-radius:999px;
+    padding:11px 18px;
+    background:var(--plum);
+    color:var(--butter);
+    cursor:pointer;
+    margin-top:14px;
+  }
+  button:disabled{opacity:.55;cursor:wait}
+  button.secondary{background:var(--lavender);color:var(--plum)}
+  button.ghost{background:transparent;color:var(--plum);border:1.5px solid var(--plum);padding:7px 13px;margin-top:0;font-size:13px}
+  button.accent{background:var(--persimmon);color:#fff}
+  .pill{
+    display:inline-block;
+    background:var(--lavender);
+    color:var(--plum);
+    border-radius:999px;
+    padding:5px 12px;
+    margin:4px 4px 0 0;
+    font-weight:600;
+    font-size:13px;
+  }
+  .pill.status-draft{background:#e8e2d4}
+  .pill.status-ready{background:var(--lavender)}
+  .pill.status-posted{background:#cfe8d8}
+  .pill.new{background:var(--persimmon);color:#fff}
+  .pill.approve{background:#cfe8d8}
+  .pill.needs{background:#f6d9c8}
+  .item{
+    border-top:1.5px solid var(--line);
+    padding:14px 0;
+  }
+  .item:first-of-type{border-top:0}
+  .item .meta{font-size:13px;color:var(--ink-soft);margin-top:2px}
+  .item .body{white-space:pre-wrap;word-break:break-word;margin-top:6px}
+  .item .title{font-weight:800}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .banner{
+    border-radius:16px;
+    padding:14px 16px;
+    margin:16px 0;
+    background:var(--mist);
+    color:var(--plum);
+    display:none;
+  }
+  .banner.show{display:block}
+  .banner.error{background:#fbe9dd}
+  .error-text{color:var(--warn);font-weight:600}
+  .empty{color:var(--ink-soft);font-style:italic}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+  .filters button{margin-top:0;padding:7px 14px;font-size:13px;background:#e8e2d4;color:var(--plum)}
+  .filters button.active{background:var(--plum);color:var(--butter)}
+  .radio-row{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
+  .radio-row label{display:inline-flex;gap:7px;align-items:center;margin:0;font-weight:600}
+  .check-row{display:flex;gap:8px;align-items:center;margin-top:14px;font-weight:600}
+  .attach{margin-top:10px}
+  .attach img,.attach video{max-width:100%;border-radius:14px;display:block}
+  .counts{margin:8px 0 0;padding-left:18px}
+  .counts li{margin:4px 0}
+  footer{color:#cfc4e8;font-size:13px;margin-top:28px;text-align:center}
+  @media (max-width:520px){
+    h1{font-size:31px}
+    .card{padding:16px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">SPILLT MOTHERBOARD · TEAM PAGE</p>
+  <h1>Tea's in the dough.<br>The rest is between us.</h1>
+  <p class="lede">One simple page for the team: leave comments, vote on approvals, and keep track of Telegram postings and uploads.</p>
+  <p class="lede">Full editing stays with Alison and Phoebe on the main Motherboard. Here, anyone with this link can comment, vote, and update the Telegram tracker — so please only share it with the team.</p>
+
+  <div id="banner" class="banner" role="status"></div>
+
+  <section class="card" aria-labelledby="you-heading">
+    <h2 id="you-heading">Who's spilling?</h2>
+    <label for="name">Your name</label>
+    <input id="name" type="text" maxlength="60" autocomplete="name" placeholder="e.g. Kera">
+    <p class="small">Saved on this device only, so you don't have to type it every time.</p>
+    <div class="row">
+      <button id="refresh" type="button" class="secondary">Refresh latest</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="updates-heading">
+    <h2 id="updates-heading">Latest updates</h2>
+    <p class="small" id="updates-summary">New comments, votes, and Telegram postings show up here when you open the page.</p>
+    <div id="updates-list"></div>
+    <button id="mark-seen" type="button" class="ghost" hidden>Mark all as seen</button>
+  </section>
+
+  <section class="card" aria-labelledby="comments-heading">
+    <h2 id="comments-heading">Comments</h2>
+    <p class="small">Questions, ideas, “this one shiok”, “that caption needs work” — drop it here.</p>
+    <form id="comment-form">
+      <label for="comment-topic">Topic</label>
+      <input id="comment-topic" type="text" maxlength="120" required placeholder="e.g. CNY teaser reel">
+      <label for="comment-body">Comment</label>
+      <textarea id="comment-body" maxlength="2000" required placeholder="Say it like you'd say it across the table."></textarea>
+      <button type="submit">Post comment</button>
+    </form>
+    <h3>Latest comments</h3>
+    <div id="comments-list"></div>
+  </section>
+
+  <section class="card" aria-labelledby="votes-heading">
+    <h2 id="votes-heading">Approval votes</h2>
+    <p class="small">Vote on a post, caption, or idea. Nothing actually posts without Alison or Kera's okay — this just gathers the team's take.</p>
+    <form id="vote-form">
+      <label for="vote-item">What are we approving?</label>
+      <input id="vote-item" type="text" maxlength="160" required placeholder="e.g. Flavour reveal reel, Friday drop">
+      <label>Your vote</label>
+      <div class="radio-row">
+        <label><input type="radio" name="vote" value="approve" checked> Approve</label>
+        <label><input type="radio" name="vote" value="needs_changes"> Needs changes</label>
+      </div>
+      <label for="vote-note">Note (optional)</label>
+      <textarea id="vote-note" maxlength="1000" placeholder="What would make it better?"></textarea>
+      <button type="submit">Cast vote</button>
+    </form>
+    <h3>Counts so far</h3>
+    <div id="vote-counts"></div>
+    <h3>Latest votes</h3>
+    <div id="votes-list"></div>
+  </section>
+
+  <section class="card" aria-labelledby="telegram-heading">
+    <h2 id="telegram-heading">Telegram postings</h2>
+    <p class="small">Main announcements go to Telegram first (<a href="https://t.me/spillt_thetea" target="_blank" rel="noopener">t.me/spillt_thetea</a>), email after. Kera keeps track here — draft it, mark it ready, then posted.</p>
+    <form id="telegram-form">
+      <label for="tg-title">Title</label>
+      <input id="tg-title" type="text" maxlength="160" required placeholder="e.g. CNY waitlist opens">
+      <label for="tg-text">Announcement text</label>
+      <textarea id="tg-text" maxlength="4000" required placeholder="The exact text to post in the Telegram group."></textarea>
+      <div class="row">
+        <div>
+          <label for="tg-date">Date (optional)</label>
+          <input id="tg-date" type="date">
+        </div>
+        <div>
+          <label for="tg-status">Status</label>
+          <select id="tg-status">
+            <option value="draft">Draft</option>
+            <option value="ready">Ready</option>
+            <option value="posted">Posted</option>
+          </select>
+        </div>
+      </div>
+      <label class="check-row"><input id="tg-pinned" type="checkbox"> Pin this posting</label>
+      <label for="tg-file">Photo, video, or PDF (optional, max 25 MB)</label>
+      <input id="tg-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,application/pdf">
+      <button type="submit">Add Telegram posting</button>
+    </form>
+    <h3>Tracker</h3>
+    <div class="filters" id="tg-filters">
+      <button type="button" data-filter="all" class="active">All</button>
+      <button type="button" data-filter="draft">Draft</button>
+      <button type="button" data-filter="ready">Ready</button>
+      <button type="button" data-filter="posted">Posted</button>
+      <button type="button" data-filter="pinned">Pinned</button>
+    </div>
+    <div id="telegram-list"></div>
+  </section>
+
+  <section class="card" aria-labelledby="channels-heading">
+    <h2 id="channels-heading">Channels</h2>
+    <p>Instagram <a href="https://instagram.com/spill.t.co" target="_blank" rel="noopener">@spill.t.co</a><br>
+    TikTok @spillt.co<br>
+    Telegram (main announcements) <a href="https://t.me/spillt_thetea" target="_blank" rel="noopener">t.me/spillt_thetea</a></p>
+  </section>
+
+  <section class="card" aria-labelledby="flavours-heading">
+    <h2 id="flavours-heading">Flavours</h2>
+    <span class="pill">Earl Grey</span><span class="pill">Matcha</span><span class="pill">Peach Oolong</span><span class="pill">Gingersnap</span><span class="pill">Dark Choc</span>
+    <p class="small">Small-batch tea-infused cookies, tea steeped in the dough. Made for sharing, not showing off.</p>
+  </section>
+
+  <section class="card" aria-labelledby="how-heading">
+    <h2 id="how-heading">How we work</h2>
+    <p>Make it good, make it you, make it matter. Warm, not cute. Cheeky, not loud. Crafted, not atas.</p>
+    <p>Telegram announcements first, email after. Nothing posts without Alison or Kera's okay.</p>
+  </section>
+
+  <footer>SpillT · Tea's in the dough. The rest is between us.</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+'use strict';
+
+/* ---- Config ------------------------------------------------------------ */
+var SUPABASE_URL = 'https://bcqhdrqtvwpdbzfeysqv.supabase.co';
+var SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_s0tYnnEBqR15bn7y8gLpNw_2be74ced';
+var UPLOAD_BUCKET = 'team-uploads';
+var MAX_FILE_BYTES = 25 * 1024 * 1024;
+var ALLOWED_TYPES = [
+  'image/jpeg', 'image/png', 'image/webp', 'image/gif',
+  'video/mp4', 'video/quicktime', 'video/webm', 'application/pdf'
+];
+
+var configured = SUPABASE_PUBLISHABLE_KEY.indexOf('__SUPABASE') !== 0;
+var client = null;
+if (configured && window.supabase && window.supabase.createClient) {
+  client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+}
+
+var state = {
+  comments: [],
+  votes: [],
+  postings: [],
+  telegramFilter: 'all'
+};
+
+/* ---- Small helpers (all user content goes through textContent) --------- */
+function $(id) { return document.getElementById(id); }
+
+function el(tag, className, text) {
+  var node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+
+function clear(node) {
+  while (node.firstChild) node.removeChild(node.firstChild);
+}
+
+function fmtDateTime(iso) {
+  if (!iso) return '';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleString('en-SG', {
+    day: 'numeric', month: 'short', year: 'numeric',
+    hour: 'numeric', minute: '2-digit'
+  });
+}
+
+function fmtDate(value) {
+  if (!value) return '';
+  var d = new Date(value + 'T00:00:00');
+  if (isNaN(d.getTime())) return value;
+  return d.toLocaleDateString('en-SG', {
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+  });
+}
+
+function showBanner(message, isError) {
+  var banner = $('banner');
+  banner.textContent = message;
+  banner.className = 'banner show' + (isError ? ' error' : '');
+}
+
+function hideBanner() {
+  $('banner').className = 'banner';
+  $('banner').textContent = '';
+}
+
+function friendlyError(err) {
+  var detail = err && err.message ? err.message : String(err || 'unknown error');
+  return 'That did not go through — the page may not be fully set up yet ' +
+    '(key or tables). Try again in a bit, or tell Alison/Alfie. (' + detail + ')';
+}
+
+function showSectionError(container, err) {
+  clear(container);
+  container.appendChild(el('p', 'error-text',
+    'Could not load this yet — the setup may not be finished. ' +
+    (err && err.message ? '(' + err.message + ')' : '')));
+}
+
+function showEmpty(container, message) {
+  clear(container);
+  container.appendChild(el('p', 'empty', message));
+}
+
+function getName() {
+  return $('name').value.trim();
+}
+
+function requireName() {
+  var name = getName();
+  if (!name) {
+    showBanner('Pop your name in at the top first, so the team knows who is spilling.', true);
+    $('name').focus();
+    return null;
+  }
+  return name;
+}
+
+function requireClient() {
+  if (!client) {
+    showBanner('This page is not connected yet — the setup key or tables still need to be added. Nothing was saved.', true);
+    return false;
+  }
+  return true;
+}
+
+function setBusy(form, busy) {
+  var buttons = form.querySelectorAll('button');
+  for (var i = 0; i < buttons.length; i++) buttons[i].disabled = busy;
+}
+
+/* ---- Latest updates feed ------------------------------------------------ */
+function lastSeen() {
+  try { return window.localStorage.getItem('spillt-team-last-seen'); }
+  catch (e) { return null; }
+}
+
+function setLastSeen(iso) {
+  try { window.localStorage.setItem('spillt-team-last-seen', iso); }
+  catch (e) { /* private mode: ignore */ }
+}
+
+function buildUpdates() {
+  var updates = [];
+  state.comments.forEach(function (c) {
+    updates.push({
+      when: c.created_at,
+      kind: 'Comment',
+      text: c.author_name + ' on “' + c.topic + '”: ' + c.body
+    });
+  });
+  state.votes.forEach(function (v) {
+    updates.push({
+      when: v.created_at,
+      kind: v.vote === 'approve' ? 'Vote · Approve' : 'Vote · Needs changes',
+      text: v.author_name + ' voted on “' + v.item + '”' +
+        (v.note ? ': ' + v.note : '')
+    });
+  });
+  state.postings.forEach(function (p) {
+    updates.push({
+      when: p.updated_at || p.created_at,
+      kind: 'Telegram · ' + p.status + (p.pinned ? ' · pinned' : ''),
+      text: p.author_name + ': ' + p.title
+    });
+  });
+  updates.sort(function (a, b) {
+    return new Date(b.when).getTime() - new Date(a.when).getTime();
+  });
+  return updates.slice(0, 12);
+}
+
+function renderUpdates() {
+  var list = $('updates-list');
+  var summary = $('updates-summary');
+  var markSeen = $('mark-seen');
+  var updates = buildUpdates();
+  var seen = lastSeen();
+  var firstVisit = !seen;
+  var seenTime = seen ? new Date(seen).getTime() : 0;
+  var newCount = 0;
+
+  clear(list);
+  if (!updates.length) {
+    list.appendChild(el('p', 'empty', 'Nothing yet — first spill wins.'));
+    summary.textContent = 'New comments, votes, and Telegram postings show up here when you open the page.';
+    markSeen.hidden = true;
+    return;
+  }
+
+  updates.forEach(function (u) {
+    var isNew = !firstVisit && new Date(u.when).getTime() > seenTime;
+    if (isNew) newCount++;
+    var item = el('div', 'item');
+    var head = el('div');
+    head.appendChild(el('span', 'pill', u.kind));
+    if (isNew) head.appendChild(el('span', 'pill new', 'New'));
+    item.appendChild(head);
+    item.appendChild(el('div', 'body', u.text));
+    item.appendChild(el('div', 'meta', fmtDateTime(u.when)));
+    list.appendChild(item);
+  });
+
+  if (firstVisit) {
+    summary.textContent = 'Welcome in. From your next visit, anything new since you last looked will be marked.';
+    setLastSeen(new Date().toISOString());
+    markSeen.hidden = true;
+  } else if (newCount > 0) {
+    summary.textContent = newCount + (newCount === 1 ? ' new update' : ' new updates') +
+      ' since your last visit.';
+    markSeen.hidden = false;
+  } else {
+    summary.textContent = 'All caught up — nothing new since your last visit.';
+    markSeen.hidden = true;
+  }
+}
+
+/* ---- Comments ----------------------------------------------------------- */
+function renderComments() {
+  var list = $('comments-list');
+  clear(list);
+  if (!state.comments.length) {
+    list.appendChild(el('p', 'empty', 'No comments yet.'));
+    return;
+  }
+  state.comments.forEach(function (c) {
+    var item = el('div', 'item');
+    item.appendChild(el('div', 'title', c.topic));
+    item.appendChild(el('div', 'meta', c.author_name + ' · ' + fmtDateTime(c.created_at)));
+    item.appendChild(el('div', 'body', c.body));
+    list.appendChild(item);
+  });
+}
+
+/* ---- Votes -------------------------------------------------------------- */
+function renderVotes() {
+  var countsBox = $('vote-counts');
+  var list = $('votes-list');
+  clear(countsBox);
+  clear(list);
+
+  if (!state.votes.length) {
+    countsBox.appendChild(el('p', 'empty', 'No votes yet.'));
+    list.appendChild(el('p', 'empty', 'No votes yet.'));
+    return;
+  }
+
+  var byItem = {};
+  var order = [];
+  state.votes.forEach(function (v) {
+    if (!byItem[v.item]) {
+      byItem[v.item] = { approve: 0, needs_changes: 0 };
+      order.push(v.item);
+    }
+    if (v.vote === 'approve') byItem[v.item].approve++;
+    else byItem[v.item].needs_changes++;
+  });
+
+  var ul = el('ul', 'counts');
+  order.forEach(function (itemName) {
+    var c = byItem[itemName];
+    var li = el('li');
+    li.appendChild(el('strong', null, itemName));
+    li.appendChild(document.createTextNode(
+      ' — ' + c.approve + ' approve · ' + c.needs_changes + ' needs changes'));
+    ul.appendChild(li);
+  });
+  countsBox.appendChild(ul);
+  countsBox.appendChild(el('p', 'small',
+    'Counts cover the latest ' + state.votes.length + ' votes.'));
+
+  state.votes.slice(0, 20).forEach(function (v) {
+    var item = el('div', 'item');
+    var head = el('div');
+    head.appendChild(el('span', 'title', v.item));
+    head.appendChild(document.createTextNode(' '));
+    head.appendChild(el('span',
+      'pill ' + (v.vote === 'approve' ? 'approve' : 'needs'),
+      v.vote === 'approve' ? 'Approve' : 'Needs changes'));
+    item.appendChild(head);
+    item.appendChild(el('div', 'meta', v.author_name + ' · ' + fmtDateTime(v.created_at)));
+    if (v.note) item.appendChild(el('div', 'body', v.note));
+    list.appendChild(item);
+  });
+}
+
+/* ---- Telegram postings -------------------------------------------------- */
+function attachmentUrl(posting) {
+  if (!client || !posting.attachment_path) return null;
+  var result = client.storage.from(UPLOAD_BUCKET).getPublicUrl(posting.attachment_path);
+  return result && result.data ? result.data.publicUrl : null;
+}
+
+function copyText(text, button) {
+  function done() {
+    var original = button.textContent;
+    button.textContent = 'Copied';
+    window.setTimeout(function () { button.textContent = original; }, 1600);
+  }
+  function fallback() {
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand('copy'); done(); }
+    catch (e) { showBanner('Copy did not work on this device — long-press the text to copy it manually.', true); }
+    document.body.removeChild(area);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, fallback);
+  } else {
+    fallback();
+  }
+}
+
+function updatePosting(posting, changes, button) {
+  if (!requireClient()) return;
+  button.disabled = true;
+  client.from('telegram_postings')
+    .update(changes)
+    .eq('id', posting.id)
+    .select()
+    .single()
+    .then(function (result) {
+      button.disabled = false;
+      if (result.error) {
+        showBanner(friendlyError(result.error), true);
+        return;
+      }
+      for (var i = 0; i < state.postings.length; i++) {
+        if (state.postings[i].id === posting.id) state.postings[i] = result.data;
+      }
+      hideBanner();
+      renderTelegram();
+      renderUpdates();
+    });
+}
+
+function renderTelegram() {
+  var list = $('telegram-list');
+  clear(list);
+  var filter = state.telegramFilter;
+  var visible = state.postings.filter(function (p) {
+    if (filter === 'all') return true;
+    if (filter === 'pinned') return !!p.pinned;
+    return p.status === filter;
+  });
+
+  if (!visible.length) {
+    list.appendChild(el('p', 'empty',
+      state.postings.length ? 'Nothing under this filter yet.' : 'No Telegram postings tracked yet.'));
+    return;
+  }
+
+  visible.forEach(function (p) {
+    var item = el('div', 'item');
+    var head = el('div');
+    head.appendChild(el('span', 'title', p.title));
+    head.appendChild(document.createTextNode(' '));
+    head.appendChild(el('span', 'pill status-' + p.status, p.status));
+    if (p.pinned) head.appendChild(el('span', 'pill', 'Pinned'));
+    item.appendChild(head);
+
+    var meta = p.author_name + ' · added ' + fmtDateTime(p.created_at);
+    if (p.posting_date) meta += ' · for ' + fmtDate(p.posting_date);
+    item.appendChild(el('div', 'meta', meta));
+    item.appendChild(el('div', 'body', p.announcement_text));
+
+    var url = attachmentUrl(p);
+    if (url) {
+      var attach = el('div', 'attach');
+      var type = p.attachment_type || '';
+      if (type.indexOf('image/') === 0) {
+        var img = document.createElement('img');
+        img.src = url;
+        img.alt = p.attachment_name || 'Telegram posting image';
+        img.loading = 'lazy';
+        attach.appendChild(img);
+      } else if (type.indexOf('video/') === 0) {
+        var video = document.createElement('video');
+        video.src = url;
+        video.controls = true;
+        video.preload = 'metadata';
+        attach.appendChild(video);
+      }
+      var link = document.createElement('a');
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = 'Open attachment' +
+        (p.attachment_name ? ' (' + p.attachment_name + ')' : '');
+      attach.appendChild(link);
+      item.appendChild(attach);
+    }
+
+    var actions = el('div', 'actions');
+    var copyBtn = el('button', 'ghost', 'Copy announcement text');
+    copyBtn.type = 'button';
+    copyBtn.addEventListener('click', function () {
+      copyText(p.announcement_text, copyBtn);
+    });
+    actions.appendChild(copyBtn);
+
+    ['draft', 'ready', 'posted'].forEach(function (status) {
+      if (status === p.status) return;
+      var btn = el('button', 'ghost', 'Mark ' + status);
+      btn.type = 'button';
+      btn.addEventListener('click', function () {
+        updatePosting(p, { status: status }, btn);
+      });
+      actions.appendChild(btn);
+    });
+
+    var pinBtn = el('button', 'ghost', p.pinned ? 'Unpin' : 'Pin');
+    pinBtn.type = 'button';
+    pinBtn.addEventListener('click', function () {
+      updatePosting(p, { pinned: !p.pinned }, pinBtn);
+    });
+    actions.appendChild(pinBtn);
+
+    item.appendChild(actions);
+    list.appendChild(item);
+  });
+}
+
+/* ---- Loading ------------------------------------------------------------ */
+function loadAll() {
+  if (!client) {
+    showBanner('This page is not connected yet — the setup key or tables still need to be added. ' +
+      'You can read the channels and flavours below; comments, votes, and the Telegram tracker will light up once setup is done.', true);
+    showEmpty($('updates-list'), 'Not connected yet.');
+    showEmpty($('comments-list'), 'Not connected yet.');
+    showEmpty($('vote-counts'), 'Not connected yet.');
+    showEmpty($('votes-list'), 'Not connected yet.');
+    showEmpty($('telegram-list'), 'Not connected yet.');
+    return Promise.resolve();
+  }
+
+  hideBanner();
+  var commentsReq = client.from('team_comments')
+    .select('*').order('created_at', { ascending: false }).limit(30);
+  var votesReq = client.from('approval_votes')
+    .select('*').order('created_at', { ascending: false }).limit(100);
+  var postingsReq = client.from('telegram_postings')
+    .select('*').order('created_at', { ascending: false }).limit(100);
+
+  return Promise.allSettled([commentsReq, votesReq, postingsReq])
+    .then(function (results) {
+      var anyError = false;
+
+      if (results[0].status === 'fulfilled' && !results[0].value.error) {
+        state.comments = results[0].value.data || [];
+        renderComments();
+      } else {
+        anyError = true;
+        showSectionError($('comments-list'),
+          results[0].status === 'fulfilled' ? results[0].value.error : results[0].reason);
+      }
+
+      if (results[1].status === 'fulfilled' && !results[1].value.error) {
+        state.votes = results[1].value.data || [];
+        renderVotes();
+      } else {
+        anyError = true;
+        var voteErr = results[1].status === 'fulfilled' ? results[1].value.error : results[1].reason;
+        showSectionError($('vote-counts'), voteErr);
+        showSectionError($('votes-list'), voteErr);
+      }
+
+      if (results[2].status === 'fulfilled' && !results[2].value.error) {
+        state.postings = results[2].value.data || [];
+        renderTelegram();
+      } else {
+        anyError = true;
+        showSectionError($('telegram-list'),
+          results[2].status === 'fulfilled' ? results[2].value.error : results[2].reason);
+      }
+
+      renderUpdates();
+      if (anyError) {
+        showBanner('Some sections could not load — the database tables may not be set up yet. ' +
+          'Anything that did load is shown below.', true);
+      }
+    });
+}
+
+/* ---- Forms -------------------------------------------------------------- */
+$('comment-form').addEventListener('submit', function (event) {
+  event.preventDefault();
+  var name = requireName();
+  if (!name || !requireClient()) return;
+  var form = event.target;
+  setBusy(form, true);
+  client.from('team_comments').insert({
+    author_name: name,
+    topic: $('comment-topic').value.trim(),
+    body: $('comment-body').value.trim()
+  }).then(function (result) {
+    setBusy(form, false);
+    if (result.error) { showBanner(friendlyError(result.error), true); return; }
+    form.reset();
+    showBanner('Comment posted. Thank you for spilling.', false);
+    loadAll();
+  });
+});
+
+$('vote-form').addEventListener('submit', function (event) {
+  event.preventDefault();
+  var name = requireName();
+  if (!name || !requireClient()) return;
+  var form = event.target;
+  var chosen = form.querySelector('input[name="vote"]:checked');
+  setBusy(form, true);
+  client.from('approval_votes').insert({
+    author_name: name,
+    item: $('vote-item').value.trim(),
+    vote: chosen ? chosen.value : 'approve',
+    note: $('vote-note').value.trim()
+  }).then(function (result) {
+    setBusy(form, false);
+    if (result.error) { showBanner(friendlyError(result.error), true); return; }
+    form.reset();
+    showBanner('Vote counted. Alison or Kera still gives the final okay before anything posts.', false);
+    loadAll();
+  });
+});
+
+function safeFileName(name) {
+  var cleaned = String(name || 'attachment').replace(/[^A-Za-z0-9._-]+/g, '-');
+  cleaned = cleaned.replace(/^-+/, '').replace(/\.+$/, '');
+  if (!cleaned) cleaned = 'attachment';
+  return cleaned.slice(-80);
+}
+
+$('telegram-form').addEventListener('submit', function (event) {
+  event.preventDefault();
+  var name = requireName();
+  if (!name || !requireClient()) return;
+  var form = event.target;
+  var fileInput = $('tg-file');
+  var file = fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+
+  if (file) {
+    if (ALLOWED_TYPES.indexOf(file.type) === -1) {
+      showBanner('That file type is not supported — please use a JPG, PNG, WebP, GIF, MP4, MOV, WebM, or PDF.', true);
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      showBanner('That file is over 25 MB — please use a smaller one.', true);
+      return;
+    }
+  }
+
+  var row = {
+    author_name: name,
+    title: $('tg-title').value.trim(),
+    announcement_text: $('tg-text').value.trim(),
+    posting_date: $('tg-date').value || null,
+    status: $('tg-status').value,
+    pinned: $('tg-pinned').checked,
+    attachment_path: null,
+    attachment_name: null,
+    attachment_type: null
+  };
+
+  setBusy(form, true);
+
+  function insertRow() {
+    return client.from('telegram_postings').insert(row).then(function (result) {
+      setBusy(form, false);
+      if (result.error) {
+        showBanner(friendlyError(result.error) +
+          (row.attachment_path ? ' The file uploaded, but the posting was not saved — tell Alison/Alfie before re-uploading.' : ''), true);
+        return;
+      }
+      form.reset();
+      showBanner('Telegram posting added to the tracker.', false);
+      loadAll();
+    });
+  }
+
+  if (!file) {
+    insertRow();
+    return;
+  }
+
+  var path = Date.now() + '-' +
+    Math.random().toString(36).slice(2, 8) + '-' + safeFileName(file.name);
+  client.storage.from(UPLOAD_BUCKET)
+    .upload(path, file, { contentType: file.type, upsert: false })
+    .then(function (result) {
+      if (result.error) {
+        setBusy(form, false);
+        showBanner(friendlyError(result.error), true);
+        return;
+      }
+      row.attachment_path = path;
+      row.attachment_name = file.name.slice(0, 255);
+      row.attachment_type = file.type;
+      insertRow();
+    });
+});
+
+/* ---- Page wiring -------------------------------------------------------- */
+(function init() {
+  var nameInput = $('name');
+  try {
+    var saved = window.localStorage.getItem('spillt-team-name');
+    if (saved) nameInput.value = saved;
+  } catch (e) { /* ignore */ }
+  nameInput.addEventListener('input', function () {
+    try { window.localStorage.setItem('spillt-team-name', nameInput.value.trim()); }
+    catch (e) { /* ignore */ }
+  });
+
+  $('refresh').addEventListener('click', function () { loadAll(); });
+
+  $('mark-seen').addEventListener('click', function () {
+    setLastSeen(new Date().toISOString());
+    renderUpdates();
+  });
+
+  var filterBox = $('tg-filters');
+  filterBox.addEventListener('click', function (event) {
+    var btn = event.target.closest ? event.target.closest('button[data-filter]') : null;
+    if (!btn) return;
+    state.telegramFilter = btn.getAttribute('data-filter');
+    var buttons = filterBox.querySelectorAll('button');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].className = buttons[i] === btn ? 'active' : '';
+    }
+    renderTelegram();
+  });
+
+  loadAll();
+})();
+</script>
+</body>
+</html>
