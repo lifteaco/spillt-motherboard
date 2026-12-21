@@ -124,7 +124,12 @@
   .alfie-composer input:focus{outline:2px solid var(--lavender);outline-offset:1px;border-color:transparent}
   #alfie-send-btn{width:46px;height:46px;flex:0 0 46px;margin:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--persimmon);color:#fff;font-size:20px;line-height:1;box-shadow:0 6px 16px rgba(255,106,61,.38)}
   #alfie-attach-btn{width:46px;height:46px;flex:0 0 46px;margin:0;padding:0;border-radius:50%;display:grid;place-items:center;background:#fffdf7;color:var(--plum);border:1.5px solid var(--line);font-size:19px;line-height:1}
-  #alfie-attach-btn:disabled{opacity:.45}
+  #alfie-attach-btn{cursor:pointer}
+  #alfie-attach-btn.is-disabled{opacity:.45;pointer-events:none}
+  .visually-hidden{position:absolute!important;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .alfie-msg select{width:100%;margin-top:9px;padding:10px;border-radius:12px;border:1.5px solid var(--lavender);background:#fffdf7;font:inherit;font-size:14px;color:var(--plum)}
+  .alfie-msg .alfie-dest-send{display:block;width:100%;margin:8px 0 1px;padding:9px 12px;font-size:13.5px;background:var(--persimmon);color:#fff}
+  .alfie-msg .alfie-dest-cancel{display:block;width:100%;margin:6px 0 1px;padding:8px 12px;font-size:13px;background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender)}
   #alfie-inbox-wrap{flex:0 0 auto;border-top:1px solid var(--line);background:#fff8ea;padding:0 12px}
   #alfie-inbox-toggle{width:100%;margin:0;padding:10px 2px;background:transparent;color:var(--ink-soft);text-align:left;font-size:13px;border-radius:0}
   #alfie-inbox{max-height:34dvh;overflow-y:auto;padding-bottom:12px}
@@ -363,8 +368,8 @@
     <button type="button" data-quick="broken">Something's broken</button>
   </div>
   <form id="alfie-chat-form" class="alfie-composer">
-    <button id="alfie-attach-btn" type="button" aria-label="Attach a file to send to Alfie" title="Send a file to Alfie">📎</button>
-    <input id="alfie-file" type="file" hidden multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,application/pdf">
+    <label id="alfie-attach-btn" for="alfie-file" aria-label="Attach a file to send to Alfie" title="Send a file to Alfie">📎</label>
+    <input id="alfie-file" type="file" class="visually-hidden" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,application/pdf,.jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm,.pdf">
     <input id="alfie-input" type="text" maxlength="500" autocomplete="off" aria-label="Message Alfie" placeholder="Ask anything…">
     <button id="alfie-send-btn" type="submit" aria-label="Send message">➤</button>
   </form>
@@ -1931,11 +1936,19 @@ function alfieLogHelp(question) {
     return !result.error;
   }).catch(function () { return false; });
 }
-function alfieUploadInbox(file) {
+function alfieInferType(file) {
+  if (file.type) return file.type;
+  var ext = String(file.name || '').toLowerCase().split('.').pop();
+  var map = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+    webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4',
+    mov: 'video/quicktime', webm: 'video/webm', pdf: 'application/pdf' };
+  return map[ext] || '';
+}
+function alfieUploadInbox(file, typeOverride) {
   var path = 'alfie-inbox/' + Date.now() + '-' + safeFileName(file.name || 'attachment');
   function attempt(p) {
     return client.storage.from(UPLOAD_BUCKET)
-      .upload(p, file, { contentType: file.type, upsert: false })
+      .upload(p, file, { contentType: typeOverride || file.type, upsert: false })
       .then(function (result) {
         if (result.error) throw result.error;
         var pub = client.storage.from(UPLOAD_BUCKET).getPublicUrl(p);
@@ -2061,9 +2074,55 @@ function alfieCompressVideo(file, maxShort, maxLong, maxBps, onProgress) {
     });
   });
 }
-function alfieSubmitFile(info) {
-  /* info: {name, size, url, path, type} — resolves {ok, where} or
-     {ok:false, detail, logged}; never rejects. */
+function alfieAskDestination(files, note) {
+  return new Promise(function (resolve) {
+    var box = $('alfie-messages');
+    var msg = el('div', 'alfie-msg');
+    var names = files.map(function (f) { return f.name; }).join(', ');
+    var span = el('span', null, 'Where should this go?' +
+      (files.length > 1 ? ' (' + files.length + ' files — one destination for all of them)' : '') +
+      '\n\uD83D\uDCCE ' + names);
+    msg.appendChild(span);
+    var select = document.createElement('select');
+    select.setAttribute('aria-label', 'Choose where to send the file');
+    function opt(value, label) {
+      var o = document.createElement('option');
+      o.value = value; o.textContent = label; select.appendChild(o);
+    }
+    opt('new', '\uFF0B New reel card');
+    itemsIn('review').forEach(function (item) {
+      opt('card:' + item.id, 'Card: ' + item.title);
+    });
+    opt('telegram', 'Telegram draft');
+    opt('inbox', 'Just send to Alfie (inbox only)');
+    msg.appendChild(select);
+    var sendBtn = el('button', 'alfie-dest-send', 'Send there');
+    sendBtn.type = 'button';
+    var cancelBtn = el('button', 'alfie-dest-cancel', 'Cancel');
+    cancelBtn.type = 'button';
+    function finish(dest) {
+      sendBtn.disabled = true; cancelBtn.disabled = true; select.disabled = true;
+      resolve(dest);
+    }
+    sendBtn.addEventListener('click', function () {
+      var v = select.value;
+      if (v.indexOf('card:') === 0) {
+        var item = itemById(v.slice(5));
+        finish({ type: 'card', id: v.slice(5), title: item ? item.title : 'card' });
+      } else {
+        finish({ type: v });
+      }
+    });
+    cancelBtn.addEventListener('click', function () { finish(null); });
+    msg.appendChild(sendBtn);
+    msg.appendChild(cancelBtn);
+    box.appendChild(msg);
+    alfieScroll();
+  });
+}
+function alfieSubmitFile(info, dest) {
+  /* info: {name, size, url, path, type}; dest: {type:'new'|'telegram'|'inbox'|'card', id?, title?}
+     resolves {ok, where} or {ok:false, detail, logged}; never rejects. */
   var who = getName() || 'Team';
   var baseTitle = String(info.name || 'Video').replace(/\.[^.]+$/, '')
     .replace(/[-_]+/g, ' ').trim().slice(0, 160) || 'Submitted video';
@@ -2078,7 +2137,22 @@ function alfieSubmitFile(info) {
     });
   }
   if (!client) return fallback(new Error('not connected'));
-  if (state.isEditor) {
+  dest = dest || { type: 'new' };
+  if (dest.type === 'inbox') {
+    return Promise.resolve({ ok: true, where: 'Sent to Alfie \u2713 \u2014 inbox only, not added to a card.' });
+  }
+  if (dest.type === 'card' && state.isEditor) {
+    return client.from('content_items')
+      .update({ media_url: info.url,
+        media_type: isVideo ? 'video' : (isImage ? 'image' : '') })
+      .eq('id', dest.id).select().then(function (result) {
+        if (result.error) return fallback(result.error);
+        if (!result.data || !result.data.length) return fallback(new Error('card not found'));
+        loadAll();
+        return { ok: true, where: 'Sent to \u201C' + dest.title + '\u201D \u2713' };
+      }).catch(fallback);
+  }
+  if (dest.type === 'new' && state.isEditor) {
     return client.from('content_items').insert({
       id: 'review-' + Date.now().toString(36),
       section: 'review',
@@ -2102,7 +2176,10 @@ function alfieSubmitFile(info) {
   return client.from('telegram_postings').insert({
     author_name: who,
     title: baseTitle,
-    announcement_text: 'Video submitted via Ask Alfie by ' + who,
+    announcement_text: dest.type === 'card'
+      ? 'File for card \u201C' + dest.title + '\u201D submitted via Ask Alfie by ' + who +
+        ' (not an editor, so it could not update the card directly)'
+      : 'Video submitted via Ask Alfie by ' + who,
     posting_date: null,
     status: 'draft',
     pinned: false,
@@ -2112,10 +2189,12 @@ function alfieSubmitFile(info) {
   }).then(function (result) {
     if (result.error) return fallback(result.error);
     loadAll();
-    return { ok: true, where: 'Uploaded straight \u2713 \u2014 saved as Telegram draft for Kera/editors.' };
+    return { ok: true, where: dest.type === 'card'
+      ? 'Saved as Telegram draft for Kera/editors \u2014 only editors (Alison/Phoebe signed in) can put it on \u201C' + dest.title + '\u201D directly.'
+      : 'Uploaded straight \u2713 \u2014 saved as Telegram draft for Kera/editors.' };
   }).catch(fallback);
 }
-function alfieFileResult(info, note) {
+function alfieFileResult(info, note, dest) {
   /* Alfie sends the file back (preview + Save/Download) and submits it
      straight to the Motherboard — no extra tap. Retry button only if
      the auto-submit fails. */
@@ -2151,7 +2230,7 @@ function alfieFileResult(info, note) {
   alfieScroll();
   function attempt(retryBtn) {
     if (retryBtn) { retryBtn.disabled = true; retryBtn.textContent = 'Retrying\u2026'; }
-    return alfieSubmitFile(info).then(function (res) {
+    return alfieSubmitFile(info, dest).then(function (res) {
       if (res.ok) {
         if (retryBtn && retryBtn.parentNode) retryBtn.parentNode.removeChild(retryBtn);
         var text = res.where + ' ' + info.name + ' (' + alfieFmtSize(info.size) + ').' +
@@ -2190,12 +2269,13 @@ function alfieBigFileFallback(file, note, why) {
       (logged ? ' I\u2019ve also logged it in the helpline inbox so editors can see it.' : ''), false);
   });
 }
-async function alfieSendOne(file, note, label) {
+async function alfieSendOne(file, note, label, dest) {
   var who = getName() || 'Team';
   var tag = label ? ' (' + label + ')' : '';
   alfieMsg('📎 ' + file.name + ' (' + alfieFmtSize(file.size) + ')' + tag +
     (note ? '\n' + note : ''), true);
-  if (ALLOWED_TYPES.indexOf(file.type) === -1) {
+  var fileType = alfieInferType(file);
+  if (ALLOWED_TYPES.indexOf(fileType) === -1) {
     alfieMsg('I can\u2019t take that file type here — please send a JPG, PNG, WebP, GIF, MP4, MOV, WebM, or PDF. For anything else, send it to Alfie in the Muse chat.', false);
     return false;
   }
@@ -2208,7 +2288,7 @@ async function alfieSendOne(file, note, label) {
     var toUpload = file;
     var compressedNote = '';
     if (file.size > MAX_FILE_BYTES) {
-      if (file.type.indexOf('video/') !== 0) {
+      if (fileType.indexOf('video/') !== 0) {
         status.remove();
         alfieBigFileFallback(file, note,
           'That file is ' + alfieFmtSize(file.size) + ' — over the 50 MB limit here, and only videos can be shrunk in this chat.');
@@ -2251,7 +2331,7 @@ async function alfieSendOne(file, note, label) {
         alfieFmtSize(toUpload.size) + ' (' + compressed.audioNote + ').';
     }
     status.set((label ? label + ': ' : '') + 'Uploading ' + toUpload.name + ' (' + alfieFmtSize(toUpload.size) + ')…');
-    var up = await alfieUploadInbox(toUpload);
+    var up = await alfieUploadInbox(toUpload, toUpload === file ? fileType : toUpload.type);
     await alfieLogHelp(
       'File sent to Alfie: ' + file.name + ' (' + alfieFmtSize(file.size) + ')' +
       (compressedNote ? ' ' + compressedNote : '') + ' ' + up.url +
@@ -2259,8 +2339,8 @@ async function alfieSendOne(file, note, label) {
     status.remove();
     await alfieFileResult({
       name: toUpload.name, size: toUpload.size, url: up.url,
-      path: up.path, type: toUpload.type
-    }, compressedNote);
+      path: up.path, type: toUpload === file ? fileType : toUpload.type
+    }, compressedNote, dest);
     return true;
   } catch (err) {
     status.remove();
@@ -2273,18 +2353,18 @@ async function alfieSendOne(file, note, label) {
     return false;
   }
 }
-async function alfieSendFiles(files, note) {
+async function alfieSendFiles(files, note, dest) {
   if (alfieFileBusy || !files.length) return;
   alfieFileBusy = true;
   var attachBtn = $('alfie-attach-btn');
-  if (attachBtn) attachBtn.disabled = true;
+  if (attachBtn) { attachBtn.classList.add('is-disabled'); attachBtn.setAttribute('aria-disabled', 'true'); }
   var sent = 0;
   try {
     for (var i = 0; i < files.length; i++) {
       var label = files.length > 1 ? (i + 1) + ' of ' + files.length : '';
       try {
         /* one bad file must not stop the rest of the queue */
-        if (await alfieSendOne(files[i], i === 0 ? note : '', label)) sent++;
+        if (await alfieSendOne(files[i], i === 0 ? note : '', label, dest)) sent++;
       } catch (err) { /* alfieSendOne already reported it in chat */ }
     }
     if (files.length > 1) {
@@ -2293,7 +2373,7 @@ async function alfieSendFiles(files, note) {
     }
   } finally {
     alfieFileBusy = false;
-    if (attachBtn) attachBtn.disabled = false;
+    if (attachBtn) { attachBtn.classList.remove('is-disabled'); attachBtn.removeAttribute('aria-disabled'); }
   }
 }
 function alfieReply(text, forceHelpline) {
@@ -2494,18 +2574,27 @@ function initAskAlfie() {
       alfieReply(prompts[kind], kind === 'broken');
     });
   });
-  $('alfie-attach-btn').addEventListener('click', function () {
-    $('alfie-file').click();
-  });
+  /* Paperclip is a <label for="alfie-file">: native label activation opens
+     the picker on Android, where .click() on a hidden input often does not. */
   $('alfie-file').addEventListener('change', function () {
     var input = $('alfie-file');
     var files = input.files ? Array.prototype.slice.call(input.files) : [];
     input.value = '';
     if (!files.length) return;
+    if (alfieFileBusy) {
+      alfieMsg('Still sending the last batch \u2014 give it a moment, then attach again.', false);
+      return;
+    }
     var noteInput = $('alfie-input');
     var note = noteInput.value.trim();
     noteInput.value = '';
-    alfieSendFiles(files, note);
+    alfieAskDestination(files, note).then(function (dest) {
+      if (!dest) {
+        alfieMsg('Cancelled \u2014 nothing was uploaded.', false);
+        return;
+      }
+      alfieSendFiles(files, note, dest);
+    });
   });
   $('alfie-chat-form').addEventListener('submit', function (event) {
     event.preventDefault();
