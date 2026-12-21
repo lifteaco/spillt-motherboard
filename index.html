@@ -130,6 +130,12 @@
   .alfie-msg select{width:100%;margin-top:9px;padding:10px;border-radius:12px;border:1.5px solid var(--lavender);background:#fffdf7;font:inherit;font-size:14px;color:var(--plum)}
   .alfie-msg .alfie-dest-send{display:block;width:100%;margin:8px 0 1px;padding:9px 12px;font-size:13.5px;background:var(--persimmon);color:#fff}
   .alfie-msg .alfie-dest-cancel{display:block;width:100%;margin:6px 0 1px;padding:8px 12px;font-size:13px;background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender)}
+  .card-upload{display:inline-flex;align-items:center;gap:5px;margin:0;padding:7px 13px;border:1.5px solid var(--plum);border-radius:999px;background:transparent;color:var(--plum);font-size:13px;font-weight:700;cursor:pointer}
+  .card-upload:hover{background:var(--mist)}
+  .alfie-msg .alfie-care-yes,.alfie-msg .alfie-care-fine{display:block;width:100%;margin:8px 0 1px;padding:9px 12px;font-size:13.5px}
+  .alfie-msg .alfie-care-yes{background:var(--persimmon);color:#fff}
+  .alfie-msg .alfie-care-fine{background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender)}
+  .alfie-msg .alfie-care-yes:disabled,.alfie-msg .alfie-care-fine:disabled{opacity:.55}
   #alfie-inbox-wrap{flex:0 0 auto;border-top:1px solid var(--line);background:#fff8ea;padding:0 12px}
   #alfie-inbox-toggle{width:100%;margin:0;padding:10px 2px;background:transparent;color:var(--ink-soft);text-align:left;font-size:13px;border-radius:0}
   #alfie-inbox{max-height:34dvh;overflow-y:auto;padding-bottom:12px}
@@ -550,6 +556,7 @@ function fmtDate(value) {
   return d.toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 }
 function showBanner(message, isError) {
+  if (isError && typeof alfieNoteFailure === 'function') alfieNoteFailure('banner:' + message);
   var banner = $('banner');
   banner.textContent = message;
   banner.className = 'banner show' + (isError ? ' error' : '');
@@ -753,6 +760,33 @@ function renderReviewItem(item) {
     qcOut.textContent = (qc.fails.length ? 'QC: fix before posting\n' : qc.warns.length ? 'QC: check these\n' : 'QC: all clear ✓\n') + qcSummary(qc);
   });
   actions.appendChild(qcBtn);
+  var cardFileId = 'card-file-' + String(item.id).replace(/[^A-Za-z0-9_-]/g, '-');
+  var cardUpload = el('label', 'card-upload', '\uD83D\uDCCE Upload media');
+  cardUpload.setAttribute('for', cardFileId);
+  cardUpload.title = 'Upload photo/video straight to this card';
+  cardUpload.setAttribute('aria-label', 'Upload media to ' + item.title);
+  var cardFile = document.createElement('input');
+  cardFile.id = cardFileId;
+  cardFile.type = 'file';
+  cardFile.className = 'visually-hidden';
+  cardFile.multiple = true;
+  cardFile.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,application/pdf,.jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm,.pdf';
+  cardFile.addEventListener('change', function () {
+    var files = cardFile.files ? Array.prototype.slice.call(cardFile.files) : [];
+    cardFile.value = '';
+    if (!files.length) return;
+    if (typeof alfieOpenChat === 'function') alfieOpenChat();
+    if (alfieFileBusy) {
+      alfieMsg('Still sending the last batch \u2014 give it a moment, then upload to \u201C' + item.title + '\u201D again.', false);
+      return;
+    }
+    alfieMsg('Sending ' + files.length + (files.length === 1 ? ' file' : ' files') +
+      ' straight to \u201C' + item.title + '\u201D.' +
+      (files.length > 1 ? ' All of them upload and get logged; the last one becomes this card\u2019s media.' : ''), false);
+    alfieSendFiles(files, '', { type: 'card', id: item.id, title: item.title });
+  });
+  actions.appendChild(cardUpload);
+  actions.appendChild(cardFile);
   card.appendChild(actions);
   card.appendChild(qcOut);
 
@@ -1913,6 +1947,88 @@ function sendToAlfie(question, button) {
 }
 /* ---- Ask Alfie file attachments: send big files to on-site Alfie ------ */
 var alfieFileBusy = false;
+var alfieSetOpen = null;
+function alfieOpenChat() {
+  if (alfieSetOpen) { alfieSetOpen(true); return; }
+  var panel = $('ask-alfie-panel');
+  if (panel) panel.hidden = false;
+}
+/* ---- Gentle frustration check-in -------------------------------------- */
+/* If someone is rapidly repeating the same tap, or the same thing keeps
+   failing, Alfie quietly offers help — at most once every 10 minutes,
+   never while an upload queue is running, never blocking the page. */
+var alfieCareLastShown = 0;
+var alfieCareClicks = {};   /* signature -> [timestamps] */
+var alfieCareFailures = []; /* [{kind, ts}] */
+function alfieCareCheck() {
+  var now = Date.now();
+  if (alfieFileBusy) return;
+  if (now - alfieCareLastShown < 10 * 60 * 1000) return;
+  alfieCareLastShown = now;
+  alfieOpenChat();
+  var text = 'Hey \u2014 looks like that\u2019s not working. Everything ok? Want me to help?';
+  var msg = el('div', 'alfie-msg');
+  msg.appendChild(el('span', null, text));
+  var yesBtn = el('button', 'alfie-care-yes', 'Yes, help me');
+  yesBtn.type = 'button';
+  var fineBtn = el('button', 'alfie-care-fine', 'I\u2019m fine');
+  fineBtn.type = 'button';
+  function settle() { yesBtn.disabled = true; fineBtn.disabled = true; }
+  yesBtn.addEventListener('click', function () {
+    settle();
+    alfieMsg('Of course \u2014 what were you trying to do? Type it below and I\u2019ll walk you through it, or send it straight to Alfie:', false, false,
+      'I need help \u2014 something on the Motherboard is not working for me.');
+    var input = $('alfie-input');
+    if (input) input.focus();
+  });
+  fineBtn.addEventListener('click', function () {
+    settle();
+    alfieMsg('Okay \u2014 I\u2019m here if you need me.', false);
+    window.setTimeout(function () { if (alfieSetOpen) alfieSetOpen(false); }, 900);
+  });
+  msg.appendChild(yesBtn);
+  msg.appendChild(fineBtn);
+  $('alfie-messages').appendChild(msg);
+  alfieRecord(text, false);
+  alfieScroll();
+}
+function alfieNoteFailure(kind) {
+  var now = Date.now();
+  alfieCareFailures = alfieCareFailures.filter(function (f) { return now - f.ts < 60000; });
+  alfieCareFailures.push({ kind: kind, ts: now });
+  var same = alfieCareFailures.filter(function (f) { return f.kind === kind; }).length;
+  if (same >= 3) {
+    alfieCareFailures = [];
+    alfieCareCheck();
+  }
+}
+document.addEventListener('click', function (event) {
+  var t = event.target;
+  if (!t || !t.closest) return;
+  if (t.closest('.alfie-care-yes, .alfie-care-fine')) return;
+  var control = t.closest('button, a, label[for]');
+  if (!control) return;
+  if (control.disabled) return;
+  var now = Date.now();
+  var sig;
+  if (control.id === 'ask-alfie-btn' || control.id === 'alfie-close') {
+    sig = 'panel-toggle';
+  } else {
+    var cardEl = control.closest('.review-item');
+    sig = (cardEl ? cardEl.id + '|' : '') +
+      (control.id || control.getAttribute('aria-label') ||
+       String(control.textContent || '').trim().slice(0, 60));
+  }
+  var windowMs = sig === 'panel-toggle' ? 5000 : 3000;
+  var hits = (alfieCareClicks[sig] || []).filter(function (ts) { return now - ts < windowMs; });
+  hits.push(now);
+  alfieCareClicks[sig] = hits;
+  if (hits.length >= 4) {
+    alfieCareClicks[sig] = [];
+    /* let the tap itself land first, then gently step in */
+    window.setTimeout(alfieCareCheck, 350);
+  }
+});
 function alfieFmtSize(bytes) {
   if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
   if (bytes >= 1024) return Math.round(bytes / 1024) + ' KB';
@@ -2347,6 +2463,7 @@ async function alfieSendOne(file, note, label, dest) {
     alfieMsg('That upload did not go through (' +
       (err && err.message ? err.message : 'error') +
       '). Please try again, or send the file to Alfie in the Muse chat.', false);
+    alfieNoteFailure('upload');
     alfieLogHelp('File upload to Alfie failed: ' + file.name + ' (' +
       alfieFmtSize(file.size) + ') — sent by ' + who + '.' +
       (note ? ' Message: ' + note : ''));
@@ -2370,6 +2487,10 @@ async function alfieSendFiles(files, note, dest) {
     if (files.length > 1) {
       alfieMsg('Done — ' + sent + ' of ' + files.length + ' files uploaded straight' +
         (sent === files.length ? ' ✓' : '. The rest are explained above.'), false);
+    }
+    if (files.length - sent >= 2) {
+      /* several files failed in one batch: offer help once queue is done */
+      window.setTimeout(alfieCareCheck, 400);
     }
   } finally {
     alfieFileBusy = false;
@@ -2438,7 +2559,7 @@ function alfieAnswer(raw) {
     return 'Put your name at the top, scroll to the exact post/reel card, then vote Approve or Needs changes and comment right under that card \u2014 it stays attached to that post, even if the card is renamed. Nothing posts without Alison or Kera\u2019s okay.';
   }
   if (has('upload', 'media', 'photo', 'replace')) {
-    return 'Tap the \uD83D\uDCCE button in this chat to send a photo/video/PDF straight to Alfie \u2014 big videos get compressed here first, then I upload it straight to the Motherboard and send it back so you can save it too. Editors can also upload via a card\u2019s \u201cReplace media\u201d (max 50 MB), Telegram postings, or the video editor.';
+    return 'Tap the \uD83D\uDCCE button in this chat to send a photo/video/PDF straight to Alfie \u2014 big videos get compressed here first, then I upload it straight to the Motherboard and send it back so you can save it too. Every card also has its own \uD83D\uDCCE Upload media button that sends files straight to that card. Editors can also upload via a card\u2019s \u201cReplace media\u201d (max 50 MB), Telegram postings, or the video editor.';
   }
   if (has('who can edit', 'who edits', 'permission', 'admin')) {
     return 'Only Alison and Phoebe (signed in with their editor emails) can change the dashboard. Everyone else with the link can comment, vote, add Telegram postings and upload \u2014 share the link only with the team.';
@@ -2545,6 +2666,7 @@ function initAskAlfie() {
       $('alfie-input').focus();
     }
   }
+  alfieSetOpen = setOpen;
   btn.addEventListener('click', function () { setOpen(panel.hidden); });
   $('alfie-close').addEventListener('click', function () {
     setOpen(false);
