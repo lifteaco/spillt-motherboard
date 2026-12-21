@@ -66,6 +66,12 @@
   .cal-dot.platform-telegram{background:#229ED9}
   .cal-dot.platform-both{background:linear-gradient(90deg,#7B2CBF 50%,#111 50%)}
   .cal-upcoming .item{cursor:pointer}
+  .brand-board{margin:18px 0}
+  .brand-board img{width:100%;border-radius:14px;border:1px solid #eadfc8;display:block}
+  .swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+  .swatch{border-radius:12px;padding:14px 12px;min-height:74px;border:1px solid #eadfc8}
+  .swatch b{display:block}
+  .brand-detail h3{margin-top:26px}
   body.is-editor .subtabs button.editor-only{display:inline-block}
   section{scroll-margin-top:64px}
   .card{background:var(--butter);color:var(--plum);border-radius:20px;padding:20px;margin:16px 0}
@@ -326,17 +332,17 @@
 
   <section class="card" id="create" aria-labelledby="create-heading">
     <h2 id="create-heading">Create</h2>
-    <div class="subtabs" role="tablist" aria-label="create sub-sections"><button type="button" data-subtab-btn="create:styles">Styles</button><button type="button" data-subtab-btn="create:carousels">Carousels</button><button type="button" data-subtab-btn="create:checklist">Checklist</button><button type="button" data-subtab-btn="create:edit-reel">Edit reel</button><button type="button" data-subtab-btn="create:templates">Templates</button><button type="button" data-subtab-btn="create:edit" class="editor-only">Edit</button></div>
+    <div class="subtabs" role="tablist" aria-label="create sub-sections"><button type="button" data-subtab-btn="create:all">All info</button><button type="button" data-subtab-btn="create:edit" class="editor-only">Edit</button></div>
     <div class="subtab-panel" data-subtab-panel="create:styles">
     <h3>Video Style Menu</h3>
     <p class="small">1080×1920. Send raw clips + a reference reel; storyboard options A/B/C, you pick, then edit here or ask Alfie for proper cuts.</p>
     <div id="create-video-styles"></div>
     </div>
-    <div class="subtab-panel" data-subtab-panel="create:carousels" hidden>
+    <div class="subtab-panel" data-subtab-panel="create:carousels">
     <h3>Carousel recipes</h3>
     <div id="create-carousel-recipes"></div>
     </div>
-    <div class="subtab-panel" data-subtab-panel="create:checklist" hidden>
+    <div class="subtab-panel" data-subtab-panel="create:checklist">
     <h3>Posting checklist</h3>
     <ul class="tight" id="create-checklist"></ul>
     </div>
@@ -344,7 +350,7 @@
     <h3>Edit Create</h3>
     <div id="edit-create"></div>
     </div>
-    <div class="subtab-panel" data-subtab-panel="create:edit-reel" hidden>
+    <div class="subtab-panel" data-subtab-panel="create:edit-reel">
     <h3>Edit a reel here</h3>
     <p class="small">Simple editor: trim + hook/caption text + cover frame, right in this website. Export is WebM — fine for review and Telegram; Alfie can convert to MP4 for Instagram/TikTok. Proper cuts still by Alfie.</p>
     <div id="video-editor">
@@ -398,7 +404,7 @@
       <p class="small">Export records in real time — keep this tab open and on screen until it finishes.</p>
     </div>
     </div>
-    <div class="subtab-panel" data-subtab-panel="create:templates" hidden>
+    <div class="subtab-panel" data-subtab-panel="create:templates">
     <h3>Templates to review</h3>
     <p class="small">Vote and comment under the exact template.</p>
     <div id="template-list"></div>
@@ -407,16 +413,16 @@
 
   <section class="card" id="ideas" aria-labelledby="ideas-heading">
     <h2 id="ideas-heading">Ideas</h2>
-    <div class="subtabs" role="tablist" aria-label="ideas sub-sections"><button type="button" data-subtab-btn="ideas:strategy">Strategy</button><button type="button" data-subtab-btn="ideas:bank">Idea bank</button><button type="button" data-subtab-btn="ideas:hooks">Hook Lab</button><button type="button" data-subtab-btn="ideas:edit" class="editor-only">Edit</button></div>
+    <div class="subtabs" role="tablist" aria-label="ideas sub-sections"><button type="button" data-subtab-btn="ideas:all">All info</button><button type="button" data-subtab-btn="ideas:edit" class="editor-only">Edit</button></div>
     <div class="subtab-panel" data-subtab-panel="ideas:strategy">
     <p id="ideas-strategy"></p>
     <div class="grid" id="ideas-tiles"></div>
     </div>
-    <div class="subtab-panel" data-subtab-panel="ideas:bank" hidden>
+    <div class="subtab-panel" data-subtab-panel="ideas:bank">
     <h3>Idea bank</h3>
     <ul class="tight" id="ideas-bank"></ul>
     </div>
-    <div class="subtab-panel" data-subtab-panel="ideas:hooks" hidden>
+    <div class="subtab-panel" data-subtab-panel="ideas:hooks">
     <h3>Hook Lab</h3>
     <div id="ideas-hooks"></div>
     </div>
@@ -439,23 +445,66 @@
   </section>
 
   <section class="card" id="brand" aria-labelledby="brand-heading">
-    <h2 id="brand-heading">Brand</h2>
-    <div class="subtabs" role="tablist" aria-label="brand sub-sections"><button type="button" data-subtab-btn="brand:voice">Voice</button><button type="button" data-subtab-btn="brand:flavours">Flavours</button><button type="button" data-subtab-btn="brand:lines">Signature lines</button><button type="button" data-subtab-btn="brand:channels">Channels</button><button type="button" data-subtab-btn="brand:edit" class="editor-only">Edit</button></div>
-    <div class="subtab-panel" data-subtab-panel="brand:voice">
+    <h2 id="brand-heading">Brand — full brand deck</h2>
+    <p class="small">All brand information stays here in full. Simplifying the tabs does not delete information.</p>
+    <div class="subtabs" role="tablist" aria-label="brand sub-sections"><button type="button" data-subtab-btn="brand:deck">Brand deck</button><button type="button" data-subtab-btn="brand:edit" class="editor-only">Edit</button></div>
+    <div class="subtab-panel brand-detail" data-subtab-panel="brand:deck">
+    <h3>SpillT — spelling & product</h3>
     <p id="brand-intro"></p>
+    <p>Brand is <b>SpillT</b> (<b>SPILLT</b> in all caps). Never Spilt, Spill T, Spill-T, Spillt or lowercase spillt. Company: Liftea Pte Ltd, Singapore. Small-batch tea-infused cookies baked in Singapore — tea steeped <b>in</b> the dough, never tea as decoration.</p>
+    <h3>Voice</h3>
     <p id="brand-voice"></p>
-    </div>
-    <div class="subtab-panel" data-subtab-panel="brand:flavours" hidden>
+    <p>One feeling: “let in” — warm, slightly cheeky, included. Audience: everyday Singaporeans, late teens to 30s. Guardrails: warm not cute, cheeky not loud, crafted not atas, calm/minimal not messy, tea in the dough not decoration, for sharing not showing off. Natural Singapore voice, no forced caricature Singlish, no Western seasonal clichés.</p>
+    <p><b>Never use:</b> indulge, elevate, artisanal delight, crafted with love, symphony of flavors, melt-in-your-mouth, guilt-free, decadent, unlock, curated experience, taste sensation, irresistible.</p>
     <h3>Flavours</h3>
     <div id="brand-flavours"></div>
-    </div>
-    <div class="subtab-panel" data-subtab-panel="brand:lines" hidden>
+    <ul class="tight">
+      <li><b>01 Earl Grey</b> — bergamot, dark chocolate. Menu name: Earl Grey Sea Salt.</li>
+      <li><b>02 Matcha</b> — Uji matcha, brown butter. Menu name: Matcha White Chocolate.</li>
+      <li><b>03 Peach Oolong</b> — toasted oolong, white peach. Menu name: Peach Oolong Mochi.</li>
+      <li><b>04 Gingersnap</b> — spiced ginger, molasses. One word: Gingersnap.</li>
+      <li><b>05 Dark Choc</b> — steeped black tea, dark chunks. Menu name: Chocognito.</li>
+    </ul>
     <h3>Signature lines</h3>
     <ul class="tight" id="brand-lines"></ul>
+    <h3>Colours</h3>
+    <div class="swatches">
+      <div class="swatch" style="background:#FAF1DD;color:#1E1631"><b>Warm Butter Parchment</b>#FAF1DD · 45%</div>
+      <div class="swatch" style="background:#1E1631;color:#FAF1DD"><b>Deep Plum Ink</b>#1E1631 · 25%</div>
+      <div class="swatch" style="background:#C9B6F5;color:#1E1631"><b>Dusty Lavender</b>#C9B6F5 · 22%</div>
+      <div class="swatch" style="background:#F6F3FC;color:#1E1631"><b>Pale Mist</b>#F6F3FC · 5%</div>
+      <div class="swatch" style="background:#FF6A3D;color:#fff"><b>Persimmon</b>#FF6A3D · 3% — one drop only</div>
     </div>
-    <div class="subtab-panel" data-subtab-panel="brand:channels" hidden>
+    <p>Flavour accents only: Matcha #5E8E43, Amber #CE842A, Peach Berry #CE4B6D, Butter #FFF3D6. Accents never replace the master persimmon drop.</p>
+    <h3>Logo — The Teapot T</h3>
+    <p>SpillT wordmark, final T is a teapot (domed lid/knob, C-handle, pouring spout) with exactly one persimmon drop #FF6A3D. Clearspace 1x = T stem width. Minimum sizes: digital ≥32px, print ≥15mm, cookie stamp ≥35mm. Colourways: plum on butter #FAF1DD, plum on lavender #C9B6F5, reversed butter #FFF3D6 on plum #1E1631, 1-colour stamp die.</p>
+    <p><b>Logo misuse — never:</b> misspell, stretch/rotate/distort, gradients/3D bevels/drop shadows, low-contrast tan on lavender, faces/steam swirls/multiple drops, detach or reposition teapot elements.</p>
+    <h3>Typography</h3>
+    <p>Fraunces display (SOFT=100, WONK=0, weight 600–700) for headlines. DM Sans 400/500/700 for body, UI, captions and labels.</p>
+    <h3>Photography</h3>
+    <p>Warm 5200K morning Singapore daylight, soft window shadows, matte terrazzo / butter parchment / pale oak / marble, real crumbs and tea flecks, film grain. Break-apart, pull-to-spill unboxing, kopitiam-to-café pairing, ingredients flatlay. No blue flash, no plastic AI food sheen.</p>
+    <p>AI image prompts: write millimetres, not “close-up” — 24mm wide/everything fits, 50mm medium, 85mm portrait, 135mm close-up, 200mm close-up from far.</p>
+    <h3>Social</h3>
+    <p>9:16 safe zones: keep top 250px and bottom 420px clear of text. 3×3 grid alternating warm photo + graphic tiles. Stories: Fresh Batch Friday, Flavour Spotlight, Community Poll “SPILL IT: Earl Grey or Matcha?”</p>
+    <h3>Packaging</h3>
+    <p>Lavender rigid gift box with PULL TO SPILL tear strip, inside lid “Tea's in the dough. The rest is between us.” Brass cookie stamp, 5-flavour batch cards, kraft bag, “Don't eat this alone.” thank-you insert.</p>
     <h3>Channels</h3>
     <p id="brand-channels"></p>
+    <p>Instagram <b>@spill.t.co</b> (real handle — brand boards showing @spillt.sg are mockups). TikTok <b>@spillt.co</b>. Telegram <b>t.me/spillt_thetea</b> is where main announcements go first, email after. Alison or Kera approving exact text/media is enough to post/send.</p>
+    <h3>Never guess — confirm first</h3>
+    <p>MUIS Halal certification, pork/lard-free status, nut/dairy/egg/gluten allergens, SGD prices, delivery fees, self-collection address, promo codes, shelf-life/reheat times. Escalate food safety/allergy issues, refunds/damaged boxes, legal/trademark, media interviews and bulk corporate discounts.</p>
+    <h3>Brand deck boards (full files)</h3>
+    <p class="small">All 8 brand boards from the brand kit Alison supplied 21 Dec 2026, shown in full below. The 53 MB guidelines PDF is over the 50 MB upload limit, so its details are written out above and in these boards.</p>
+    <figure class="brand-board"><img src="https://bcqhdrqtvwpdbzfeysqv.supabase.co/storage/v1/object/public/team-uploads/alfie-inbox/brand-01_logo_anatomy_and_clearspace_12_kfbj.png" alt="01 · Logo anatomy & clearspace" loading="lazy"><figcaption class="small">01 · Logo anatomy & clearspace — tap/hold to save, or open image full size.</figcaption></figure>
+    <figure class="brand-board"><img src="https://bcqhdrqtvwpdbzfeysqv.supabase.co/storage/v1/object/public/team-uploads/alfie-inbox/brand-02_logo_misuse_guardrails_13_n2vp.png" alt="02 · Logo misuse guardrails" loading="lazy"><figcaption class="small">02 · Logo misuse guardrails — tap/hold to save, or open image full size.</figcaption></figure>
+    <figure class="brand-board"><img src="https://bcqhdrqtvwpdbzfeysqv.supabase.co/storage/v1/object/public/team-uploads/alfie-inbox/brand-03_color_hierarchy_and_typography_14_09do.png" alt="03 · Colour hierarchy & typography" loading="lazy"><figcaption class="small">03 · Colour hierarchy & typography — tap/hold to save, or open image full size.</figcaption></figure>
+    <figure class="brand-board"><img src="https://bcqhdrqtvwpdbzfeysqv.supabase.co/storage/v1/object/public/team-uploads/alfie-inbox/brand-04_brand_world_v4_master_15_gxgj.png" alt="04 · Brand world v4 master" loading="lazy"><figcaption class="small">04 · Brand world v4 master — tap/hold to save, or open image full size.</figcaption></figure>
+    <figure class="brand-board"><img src="https://bcqhdrqtvwpdbzfeysqv.supabase.co/storage/v1/object/public/team-uploads/alfie-inbox/brand-05_social_grid_and_story_kit_16_nat6.png" alt="05 · Social grid & story kit" loading="lazy"><figcaption class="small">05 · Social grid & story kit — tap/hold to save, or open image full size.</figcaption></figure>
+    <figure class="brand-board"><img src="https://bcqhdrqtvwpdbzfeysqv.supabase.co/storage/v1/object/public/team-uploads/alfie-inbox/brand-06_photography_art_direction_17_z5bq.png" alt="06 · Photography art direction" loading="lazy"><figcaption class="small">06 · Photography art direction — tap/hold to save, or open image full size.</figcaption></figure>
+    <figure class="brand-board"><img src="https://bcqhdrqtvwpdbzfeysqv.supabase.co/storage/v1/object/public/team-uploads/alfie-inbox/brand-07_packaging_and_stamp_closeup_18_uq69.png" alt="07 · Packaging & stamp close-up" loading="lazy"><figcaption class="small">07 · Packaging & stamp close-up — tap/hold to save, or open image full size.</figcaption></figure>
+    <figure class="brand-board"><img src="https://bcqhdrqtvwpdbzfeysqv.supabase.co/storage/v1/object/public/team-uploads/alfie-inbox/brand-08_phase2_tea_cafe_north_star_19_zizd.png" alt="08 · Phase 2 tea café north star" loading="lazy"><figcaption class="small">08 · Phase 2 tea café north star — tap/hold to save, or open image full size.</figcaption></figure>
+    <h3>Phase 2 north star</h3>
+    <p>Neighbourhood Singapore tea café, shophouse blade sign, café drinkware, gift tin/tote, tea canisters — future vision, not a current offering.</p>
     </div>
     <div class="subtab-panel" data-subtab-panel="brand:edit" hidden>
     <h3>Edit Brand</h3>
@@ -931,7 +980,8 @@ function showSubtab(tab, sub) {
   if (!panels.length) return;
   var found = false;
   panels.forEach(function (panel) {
-    var match = panel.getAttribute('data-subtab-panel') === tab + ':' + sub;
+    var key = panel.getAttribute('data-subtab-panel');
+    var match = sub === 'all' ? !/:edit$/.test(key) : key === tab + ':' + sub;
     panel.hidden = !match;
     if (match) found = true;
   });
