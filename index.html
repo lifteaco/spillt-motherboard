@@ -104,6 +104,8 @@
   .alfie-header-text strong{display:block;font-size:16px;line-height:1.15}
   .alfie-header-text span{display:block;font-size:12.5px;color:#d9cfee;margin-top:2px}
   #alfie-close{width:34px;height:34px;flex:0 0 34px;margin:0;padding:0;border-radius:50%;background:rgba(250,241,221,.12);color:var(--butter);font-size:20px;line-height:1}
+  #alfie-clear{flex:0 0 auto;margin:0;padding:6px 10px;border-radius:999px;background:transparent;color:#d9cfee;font-size:12px;font-weight:700}
+  #alfie-clear:hover{background:rgba(250,241,221,.12);color:var(--butter)}
   #alfie-messages{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:16px 13px 10px;background:linear-gradient(180deg,#fdf6e7,var(--butter));scrollbar-width:thin}
   .alfie-msg{max-width:84%;align-self:flex-start;background:#fffdf7;border:1px solid rgba(30,22,49,.07);border-radius:17px 17px 17px 5px;padding:9px 12px;box-shadow:0 2px 7px rgba(30,22,49,.08);white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.42}
   .alfie-msg.me{align-self:flex-end;background:var(--plum);color:var(--butter);border-color:var(--plum);border-radius:17px 17px 5px 17px}
@@ -343,6 +345,7 @@
       <strong>Ask Alfie</strong>
       <span>Quick answers · helpline</span>
     </div>
+    <button id="alfie-clear" type="button" aria-label="Clear chat history">Clear</button>
     <button id="alfie-close" type="button" aria-label="Close Ask Alfie">×</button>
   </div>
   <div id="alfie-messages" aria-live="polite"></div>
@@ -1790,11 +1793,66 @@ var alfiePendingGen = null;
 var alfieLastQuestion = '';
 var alfieAnswerWasFallback = false;
 var alfieInboxOpen = false;
+var ALFIE_CHAT_KEY = 'spillt-alfie-chat-v1';
+var ALFIE_CHAT_MAX_AGE_MS = 24 * 60 * 60 * 1000; /* refresh after a day */
+var ALFIE_CHAT_MAX_MSGS = 100;
+var ALFIE_GREETING = 'Hello, I\u2019m Alfie\u2019s in-site helper. Ask me anything \u2014 if I can\u2019t fix it, I\u2019ll offer to send it to Alfie.';
+var alfieHistory = []; /* [{role:'me'|'alfie', text, ts}] */
 function alfieScroll() {
   var box = $('alfie-messages');
   if (box) box.scrollTop = box.scrollHeight;
 }
+function alfieSaveHistory() {
+  alfieHistory = alfieHistory.slice(-ALFIE_CHAT_MAX_MSGS);
+  try {
+    window.localStorage.setItem(ALFIE_CHAT_KEY, JSON.stringify(alfieHistory));
+  } catch (e) {
+    /* storage full/unavailable: keep the newest half and retry once */
+    try {
+      alfieHistory = alfieHistory.slice(-Math.ceil(alfieHistory.length / 2));
+      window.localStorage.setItem(ALFIE_CHAT_KEY, JSON.stringify(alfieHistory));
+    } catch (e2) { /* chat still works, it just will not persist */ }
+  }
+}
+function alfieClearStoredHistory() {
+  alfieHistory = [];
+  try { window.localStorage.removeItem(ALFIE_CHAT_KEY); } catch (e) { /* ignore */ }
+}
+function alfieHistoryExpired() {
+  if (!alfieHistory.length) return false;
+  var newest = alfieHistory[alfieHistory.length - 1].ts || 0;
+  return (Date.now() - newest) > ALFIE_CHAT_MAX_AGE_MS;
+}
+function alfieLoadHistory() {
+  var raw = null;
+  try { raw = window.localStorage.getItem(ALFIE_CHAT_KEY); } catch (e) { return []; }
+  if (!raw) return [];
+  var parsed;
+  try { parsed = JSON.parse(raw); } catch (e) { alfieClearStoredHistory(); return []; }
+  if (!Array.isArray(parsed)) { alfieClearStoredHistory(); return []; }
+  var clean = parsed.filter(function (m) {
+    return m && (m.role === 'me' || m.role === 'alfie') &&
+      typeof m.text === 'string' && m.text && typeof m.ts === 'number';
+  }).slice(-ALFIE_CHAT_MAX_MSGS);
+  alfieHistory = clean;
+  if (!clean.length || alfieHistoryExpired()) {
+    /* newest message is over a day old: refresh and start fresh */
+    alfieClearStoredHistory();
+    return [];
+  }
+  return clean;
+}
 function alfieMsg(text, mine, copyable, sendQuestion) {
+  var msg = alfieRenderMsg(text, mine, copyable, sendQuestion);
+  alfieHistory.push({
+    role: mine ? 'me' : 'alfie',
+    text: String(text).slice(0, 4000),
+    ts: Date.now()
+  });
+  alfieSaveHistory();
+  return msg;
+}
+function alfieRenderMsg(text, mine, copyable, sendQuestion) {
   var box = $('alfie-messages');
   var msg = el('div', 'alfie-msg' + (mine ? ' me' : ''));
   msg.appendChild(el('span', null, text));
@@ -1981,13 +2039,25 @@ function initAskAlfie() {
   var btn = $('ask-alfie-btn'), panel = $('ask-alfie-panel');
   if (!btn || !panel) return;
   var greeted = false;
+  /* Restore the last day's chat so closing/reloading never loses it. */
+  alfieLoadHistory().forEach(function (m) {
+    alfieRenderMsg(m.text, m.role === 'me');
+    if (m.role === 'me') alfieLastQuestion = m.text;
+  });
+  if (alfieHistory.length) greeted = true;
   function setOpen(open) {
     panel.hidden = !open;
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) {
+      if (alfieHistoryExpired()) {
+        /* a day has passed since the last message: refresh the chat */
+        alfieClearStoredHistory();
+        $('alfie-messages').textContent = '';
+        greeted = false;
+      }
       if (!greeted) {
         greeted = true;
-        alfieMsg('Hello, I\u2019m Alfie\u2019s in-site helper. Ask me anything \u2014 if I can\u2019t fix it, I\u2019ll offer to send it to Alfie.', false);
+        alfieMsg(ALFIE_GREETING, false);
       }
       renderHelpInbox();
       alfieScroll();
@@ -1998,6 +2068,16 @@ function initAskAlfie() {
   $('alfie-close').addEventListener('click', function () {
     setOpen(false);
     btn.focus();
+  });
+  $('alfie-clear').addEventListener('click', function () {
+    if (!window.confirm('Clear this chat?')) return;
+    alfieClearStoredHistory();
+    $('alfie-messages').textContent = '';
+    alfiePendingGen = null;
+    alfieLastQuestion = '';
+    greeted = true;
+    alfieMsg(ALFIE_GREETING, false);
+    $('alfie-input').focus();
   });
   $('alfie-inbox-toggle').addEventListener('click', function () {
     alfieInboxOpen = !alfieInboxOpen;
