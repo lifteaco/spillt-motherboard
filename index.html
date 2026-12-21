@@ -29,7 +29,7 @@
   .small{font-size:13px;color:var(--ink-soft)}
   a{color:#8a3b12;font-weight:700}
   label{display:block;font-weight:700;margin:14px 0 6px;font-size:14px}
-  input[type="text"],input[type="date"],textarea,select{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#fffdf7;color:var(--plum)}
+  input[type="text"],input[type="email"],input[type="number"],input[type="date"],textarea,select{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#fffdf7;color:var(--plum)}
   textarea{min-height:72px;resize:vertical}
   textarea.small-box{min-height:52px}
   input[type="file"]{width:100%;padding:8px 0;font:inherit}
@@ -83,6 +83,24 @@
   .plan-list{margin:8px 0;padding-left:22px}
   .plan-list li{margin:7px 0}
   footer{color:#cfc4e8;font-size:13px;margin-top:28px;text-align:center}
+  .editor-box{background:var(--mist);border:1.5px solid var(--lavender);border-radius:16px;padding:14px;margin:14px 0}
+  .editor-box h3{margin-top:0}
+  .edit-form{background:var(--mist);border:1.5px dashed var(--lavender);border-radius:14px;padding:14px;margin-top:14px}
+  .edit-form h4{margin:0 0 4px}
+  button.danger{background:#f6d9c8;color:#7a2d0e;margin-top:0}
+  .ve-canvas{width:min(100%,360px);aspect-ratio:9/16;background:var(--plum);border-radius:16px;display:block;margin:12px auto}
+  .ve-source{width:min(100%,360px);max-height:220px;display:block;margin:8px auto;border-radius:12px;background:#000}
+  .ve-result{width:min(100%,360px);display:block;margin:10px auto;border-radius:12px;background:#000}
+  input[type="range"]{width:100%}
+  .trim-grid{display:grid;grid-template-columns:1fr 90px;gap:10px;align-items:end}
+  .status-line{font-weight:700}
+  #ask-alfie-btn{position:fixed;right:16px;bottom:16px;z-index:40;margin:0;background:var(--persimmon);color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.35)}
+  #ask-alfie-panel{position:fixed;right:16px;bottom:76px;z-index:40;width:min(92vw,390px);max-height:76vh;overflow:auto;background:var(--butter);color:var(--plum);border-radius:20px;padding:16px;box-shadow:0 16px 40px rgba(0,0,0,.4)}
+  #ask-alfie-panel h3{margin:0 0 6px}
+  .alfie-msg{background:var(--mist);border-radius:14px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
+  .alfie-msg.me{background:#e8e2d4;margin-left:36px}
+  .quick-row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .quick-row button{margin-top:0;padding:7px 11px;font-size:13px;background:var(--lavender);color:var(--plum)}
   @media (max-width:520px){h1{font-size:31px}.card{padding:16px}}
 </style>
 </head>
@@ -91,7 +109,7 @@
   <p class="eyebrow">SPILLT MOTHERBOARD</p>
   <h1>Tea's in the dough.<br>The rest is between us.</h1>
   <p class="lede">One dashboard for the team. See each post and reel, comment on that exact one, vote approve or needs changes.</p>
-  <p class="lede">Nothing posts without Alison or Kera's okay. Telegram announcements first, email after. Full editing stays with Alison and Phoebe — Alfie updates the details.</p>
+  <p class="lede">Nothing posts without Alison or Kera's okay. Telegram announcements first, email after. Alison and Phoebe can change everything here in the site — no need to go through anyone. Alfie is only needed for proper video cuts/conversion or adding a new editor email.</p>
 
   <nav aria-label="Motherboard sections">
     <a href="#home">Home</a><a href="#review" class="hot">Posts &amp; reels to review</a><a href="#plan">Plan</a><a href="#create">Create</a><a href="#ideas">Ideas</a><a href="#results">Results</a><a href="#brand">Brand</a><a href="#telegram">Telegram</a>
@@ -107,16 +125,12 @@
     <div class="row"><button id="refresh" type="button" class="secondary">Refresh latest</button></div>
 
     <h3>This week's focus</h3>
-    <p><strong>Post the baking reel, then start the flavour intro series.</strong> Weekly goal: 3 posts.</p>
+    <p id="home-focus"></p>
 
-    <div class="stats">
-      <div class="stat"><b>114</b><span>IG followers @spill.t.co</span></div>
-      <div class="stat"><b>40</b><span>following · 3 posts</span></div>
-      <div class="stat"><b>394</b><span>plays, five-flavours reel</span></div>
-      <div class="stat"><b>31 · 16</b><span>likes · comments (21 Dec)</span></div>
-    </div>
-    <p><strong>What's working:</strong> Comments are strongest on the logo launch carousel (13 comments, 18 Dec). The five-flavours reel reached 394 plays — about 3.5× our 114 followers.</p>
-    <p class="small">TikTok @spillt.co — not connected yet. Telegram <a href="https://t.me/spillt_thetea" target="_blank" rel="noopener">t.me/spillt_thetea</a> is where main announcements go first.</p>
+    <div class="stats" id="home-stats"></div>
+    <p id="home-working"></p>
+    <p class="small" id="home-tiktok-note"></p>
+    <div id="edit-home"></div>
 
     <h3>Latest updates</h3>
     <p class="small" id="updates-summary">New comments, votes, and Telegram postings show up here when you open the page.</p>
@@ -127,6 +141,22 @@
   <section class="card" id="review" aria-labelledby="review-heading">
     <h2 id="review-heading">Posts &amp; reels to review</h2>
     <p class="small">Each card is one planned post or reel. Watch/read it, then vote and comment right under that card — your comment stays attached to that exact post.</p>
+    <div class="editor-box" id="editor-box">
+      <h3>Editor sign-in (Alison &amp; Phoebe)</h3>
+      <p class="small">Only Alison's and Phoebe's emails can edit everything on this dashboard. Phoebe's email will be added by Alfie once she supplies it — after that, no need to ask Alfie to change things. Team comments and votes need no sign-in — just your name at the top.</p>
+      <form id="editor-signin-form">
+        <label for="editor-email">Editor email</label>
+        <input id="editor-email" type="email" autocomplete="email" placeholder="you@example.com">
+        <button type="submit" class="secondary">Email me a sign-in link</button>
+      </form>
+      <p class="small status-line" id="editor-status">Not signed in as an editor.</p>
+      <div class="actions">
+        <button id="editor-signout" type="button" class="ghost" hidden>Sign out</button>
+        <button id="add-review-item" type="button" class="secondary" hidden>Add post/reel</button>
+        <button id="add-create-item" type="button" class="ghost" hidden>Add template card</button>
+      </div>
+      <p class="small" id="items-source-note"></p>
+    </div>
     <div id="review-list"></div>
 
     <h3>General comment</h3>
@@ -142,41 +172,72 @@
   <section class="card" id="plan" aria-labelledby="plan-heading">
     <h2 id="plan-heading">Plan</h2>
     <p class="small">Tap a title to jump to its review card.</p>
-    <ol class="plan-list">
-      <li><a href="#review-1">Baking process reel</a> — edited, ready to post</li>
-      <li><a href="#review-2">Flavour intro — 01 Earl Grey</a></li>
-      <li><a href="#review-3">Flavour intro — 02 Matcha</a></li>
-      <li><a href="#review-4">Flavour intro — 03 Peach Oolong</a></li>
-      <li><a href="#review-5">Flavour intro — 04 Gingersnap</a></li>
-      <li><a href="#review-6">Flavour intro — 05 Dark Choc</a></li>
-      <li><a href="#review-7">Pop-up recap — sold out</a></li>
-      <li><a href="#review-8">Christmas gifting</a> — before 25 Dec</li>
-      <li><a href="#review-9">CNY pop-up teaser</a> — ahead of Sat 23 Jan 2027</li>
-    </ol>
+    <ol class="plan-list" id="plan-list"></ol>
     <p>Order: baking reel first, then the five flavour intros, pop-up recap, Christmas gifting, CNY teaser.</p>
   </section>
 
   <section class="card" id="create" aria-labelledby="create-heading">
     <h2 id="create-heading">Create</h2>
     <h3>Video Style Menu</h3>
-    <p class="small">1080×1920. Send Alfie raw clips + a reference reel; Alfie storyboards options A/B/C, you pick, Alfie edits.</p>
-    <div>
-      <span class="pill">Baking Process</span><span class="pill">Flavour Reveal</span><span class="pill">Quote Card Motion</span><span class="pill">Drop Alert</span><span class="pill">Poll This-or-That</span>
-    </div>
+    <p class="small">1080×1920. Send raw clips + a reference reel; storyboard options A/B/C, you pick, then edit here or ask Alfie for proper cuts.</p>
+    <div id="create-video-styles"></div>
     <h3>Carousel recipes</h3>
-    <div>
-      <span class="pill">Flavour Intro</span><span class="pill">Pop-up Recap</span><span class="pill">Christmas Gifting</span><span class="pill">CNY Teaser</span>
-    </div>
+    <div id="create-carousel-recipes"></div>
     <h3>Posting checklist</h3>
-    <ul class="tight">
-      <li>Hook lands in the first 3 seconds</li>
-      <li>Captions / on-screen text on</li>
-      <li>Cover frame chosen, safe zones clear</li>
-      <li>Trending audio added (Instagram / TikTok)</li>
-      <li>Caption + call to action written</li>
-      <li>Post time picked</li>
-      <li>Reply to comments after posting</li>
-    </ul>
+    <ul class="tight" id="create-checklist"></ul>
+    <div id="edit-create"></div>
+    <h3>Edit a reel here</h3>
+    <p class="small">Simple editor: trim + hook/caption text + cover frame, right in this website. Export is WebM — fine for review and Telegram; Alfie can convert to MP4 for Instagram/TikTok. Proper cuts still by Alfie.</p>
+    <div id="video-editor">
+      <label for="ve-file">Pick a video from your phone/computer</label>
+      <input id="ve-file" type="file" accept="video/*">
+      <div class="actions">
+        <button id="ve-load-baking" type="button" class="secondary">Load the Baking process reel</button>
+      </div>
+      <video id="ve-source" class="ve-source" controls playsinline preload="metadata" crossorigin="anonymous"></video>
+      <canvas id="ve-canvas" class="ve-canvas" width="540" height="960" aria-label="9:16 reel preview with text overlay"></canvas>
+      <div class="trim-grid">
+        <div>
+          <label for="ve-start-range">Trim start (seconds)</label>
+          <input id="ve-start-range" type="range" min="0" max="0" step="0.1" value="0">
+        </div>
+        <div>
+          <label for="ve-start">Start</label>
+          <input id="ve-start" type="number" min="0" step="0.1" value="0">
+        </div>
+        <div>
+          <label for="ve-end-range">Trim end (seconds)</label>
+          <input id="ve-end-range" type="range" min="0" max="0" step="0.1" value="0">
+        </div>
+        <div>
+          <label for="ve-end">End</label>
+          <input id="ve-end" type="number" min="0" step="0.1" value="0">
+        </div>
+      </div>
+      <label for="ve-hook">Hook text (top)</label>
+      <input id="ve-hook" type="text" maxlength="120" placeholder="Tea's in the dough.">
+      <label for="ve-caption">Caption text (bottom)</label>
+      <input id="ve-caption" type="text" maxlength="160" placeholder="Don't eat this alone.">
+      <label for="ve-text-size">Text size</label>
+      <input id="ve-text-size" type="range" min="28" max="72" step="2" value="44">
+      <div class="actions">
+        <button id="ve-play" type="button">Play trimmed preview</button>
+        <button id="ve-cover" type="button" class="secondary">Download cover frame (PNG)</button>
+        <button id="ve-export" type="button" class="secondary">Export edited reel (WebM)</button>
+      </div>
+      <p class="small status-line" id="ve-status">Pick a video or load the Baking process reel to start.</p>
+      <video id="ve-result" class="ve-result" controls playsinline hidden></video>
+      <div class="actions">
+        <a id="ve-download" href="#" download="spillt-reel.webm" hidden>Download exported WebM</a>
+      </div>
+      <label for="ve-card">Save edited video to this card (editor sign-in needed)</label>
+      <select id="ve-card"></select>
+      <div class="actions">
+        <button id="ve-save-card" type="button" disabled>Save edited video to card</button>
+        <button id="ve-upload-only" type="button" class="ghost" disabled>Upload edited video only</button>
+      </div>
+      <p class="small">Export records in real time — keep this tab open and on screen until it finishes.</p>
+    </div>
     <h3>Templates to review</h3>
     <p class="small">Same as the posts above — vote and comment under the exact template.</p>
     <div id="template-list"></div>
@@ -184,64 +245,32 @@
 
   <section class="card" id="ideas" aria-labelledby="ideas-heading">
     <h2 id="ideas-heading">Ideas</h2>
-    <p><strong>Make it good, make it you, make it matter.</strong></p>
-    <div class="grid">
-      <div class="tile"><h3>Likes</h3><p>Aesthetic, humour, authenticity.</p></div>
-      <div class="tile"><h3>Comments</h3><p>Tension and impact — give people something to answer.</p></div>
-      <div class="tile"><h3>Shares / saves</h3><p>Relatability and value.</p></div>
-      <div class="tile"><h3>Follows</h3><p>Vision and payoff — why stay for the next one.</p></div>
-      <div class="tile"><h3>Sound</h3><p>Our differentiator: bake sounds, the pull-to-spill tear, trending audio chosen on purpose.</p></div>
-    </div>
+    <p id="ideas-strategy"></p>
+    <div class="grid" id="ideas-tiles"></div>
     <h3>Idea bank</h3>
-    <ul class="tight">
-      <li><strong>Alfie 🤝 Canva</strong> — blank slide to finished SpillT carousel.</li>
-      <li><strong>PULL TO SPILL</strong> — box tear-strip close-up, first 3 seconds.</li>
-      <li><strong>POV: the pantry break just got better</strong> — office pantry, 3pm.</li>
-      <li><strong>Don't eat this alone</strong> — box passed across the table.</li>
-      <li><strong>Good gossip deserves better cookies</strong> — two friends, one box, mid-conversation.</li>
-      <li><strong>Tea's in the dough</strong> — steeping shot first, then the crumb.</li>
-    </ul>
+    <ul class="tight" id="ideas-bank"></ul>
     <h3>Hook Lab</h3>
-    <div>
-      <span class="pill">Tea's in the dough. The rest is between us.</span>
-      <span class="pill">PULL TO SPILL</span>
-      <span class="pill">Good gossip deserves better cookies.</span>
-      <span class="pill">Don't eat this alone.</span>
-      <span class="pill">This cookie starts as a cup of tea.</span>
-      <span class="pill">We steep it before we bake it.</span>
-      <span class="pill">Five flavours. One box. Who are you sharing with?</span>
-      <span class="pill">SpillT lets you in.</span>
-    </div>
+    <div id="ideas-hooks"></div>
+    <div id="edit-ideas"></div>
   </section>
 
   <section class="card" id="results" aria-labelledby="results-heading">
     <h2 id="results-heading">Results</h2>
-    <div class="grid">
-      <div class="tile"><h3>18 Dec · Logo launch carousel</h3><p><strong>12 likes · 13 comments</strong></p><p class="small">Strongest comments of the first posts — reveal posts get people talking.</p></div>
-      <div class="tile"><h3>19 Dec · Five-flavours reel</h3><p><strong>394 plays · 9 likes · 3 comments</strong></p><p class="small">Plays are about 3.5× our 114 followers — reels travel beyond followers.</p></div>
-      <div class="tile"><h3>20 Dec · Christmas orders wrapped carousel</h3><p><strong>10 likes · 0 comments</strong></p></div>
-      <div class="tile"><h3>18 Dec · Pop-up</h3><p><strong>Sold out</strong></p><p class="small">Kera's pop-up sold out — post the thank-you while it's fresh.</p></div>
-    </div>
+    <div class="grid" id="results-grid"></div>
+    <div id="edit-results"></div>
   </section>
 
   <section class="card" id="brand" aria-labelledby="brand-heading">
     <h2 id="brand-heading">Brand</h2>
-    <p><strong>SpillT</strong> — spelling locked. Small-batch tea-infused cookies, tea steeped <em>in</em> the dough, never decoration.</p>
-    <p>Warm not cute. Cheeky not loud. Crafted not atas. For sharing, not showing off.</p>
+    <p id="brand-intro"></p>
+    <p id="brand-voice"></p>
     <h3>Flavours</h3>
-    <span class="pill">Earl Grey</span><span class="pill">Matcha</span><span class="pill">Peach Oolong</span><span class="pill">Gingersnap</span><span class="pill">Dark Choc</span>
+    <div id="brand-flavours"></div>
     <h3>Signature lines</h3>
-    <ul class="tight">
-      <li>SpillT lets you in.</li>
-      <li>Tea's in the dough. The rest is between us.</li>
-      <li>Good gossip deserves better cookies.</li>
-      <li>Don't eat this alone.</li>
-      <li>PULL TO SPILL</li>
-    </ul>
+    <ul class="tight" id="brand-lines"></ul>
     <h3>Channels</h3>
-    <p>Instagram <a href="https://instagram.com/spill.t.co" target="_blank" rel="noopener">@spill.t.co</a><br>
-    TikTok @spillt.co<br>
-    Telegram (main announcements) <a href="https://t.me/spillt_thetea" target="_blank" rel="noopener">t.me/spillt_thetea</a></p>
+    <p id="brand-channels"></p>
+    <div id="edit-brand"></div>
   </section>
 
   <section class="card" id="telegram" aria-labelledby="telegram-heading">
@@ -285,6 +314,34 @@
   <footer>SpillT · Tea's in the dough. The rest is between us.</footer>
 </main>
 
+<button id="ask-alfie-btn" type="button" aria-expanded="false">Ask Alfie</button>
+<div id="ask-alfie-panel" hidden role="dialog" aria-label="Ask Alfie helpline">
+  <h3>Ask Alfie</h3>
+  <p class="small">I'm the in-site helper for quick answers. For anything I can't fix, send it to Alfie here and he'll pick it up.</p>
+  <div id="alfie-messages" aria-live="polite"></div>
+  <div class="quick-row">
+    <button type="button" data-quick="edit">How do I edit a reel?</button>
+    <button type="button" data-quick="hook">Write me a hook</button>
+    <button type="button" data-quick="caption">Write a caption</button>
+    <button type="button" data-quick="video">Video editor help</button>
+    <button type="button" data-quick="broken">Something's broken</button>
+  </div>
+  <form id="alfie-chat-form">
+    <label for="alfie-input">Ask a question</label>
+    <input id="alfie-input" type="text" maxlength="500" placeholder="e.g. How do I delete a card?">
+    <button type="submit" class="secondary">Ask</button>
+  </form>
+  <h3>Helpline — send to Alfie</h3>
+  <form id="alfie-help-form">
+    <label for="alfie-help-name">Your name</label>
+    <input id="alfie-help-name" type="text" maxlength="60" placeholder="e.g. Kera">
+    <label for="alfie-help-question">What do you need help with?</label>
+    <textarea id="alfie-help-question" class="small-box" maxlength="2000" required placeholder="Tell Alfie what's stuck."></textarea>
+    <button type="submit">Send to Alfie</button>
+  </form>
+  <div id="alfie-inbox"></div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
@@ -305,7 +362,10 @@ if (window.supabase && window.supabase.createClient) {
   client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 }
 
-var state = { comments: [], votes: [], postings: [], telegramFilter: 'all' };
+var EDITOR_EMAILS = ['liftea.co@gmail.com', 'alisonhengzl@gmail.com'];
+var state = { comments: [], votes: [], postings: [], telegramFilter: 'all',
+  items: null, itemsFromDb: false, siteContent: {}, user: null, isEditor: false,
+  editingItemId: null, editingSection: null, editingTelegramId: null };
 
 /* ---- Review items: comment topic / vote item = exact title ------------- */
 var REVIEW_ITEMS = [
@@ -369,7 +429,67 @@ var TEMPLATE_ITEMS = [
     target: 'Follows', image: MEDIA_BASE + 'story-cover.png' }
 ];
 
-var ALL_ITEMS = REVIEW_ITEMS.concat(TEMPLATE_ITEMS);
+function normalizeBuiltin(item, section, idx) {
+  return { id: item.id, section: section, title: item.title, format: item.format,
+    platform: item.platform, status: item.status, date_label: item.dateLabel,
+    hook: item.hook, caption: item.caption || '', notes: item.notes || '',
+    target_metric: item.target, media_url: item.video || item.image || '',
+    media_type: item.video ? 'video' : (item.image ? 'image' : ''), sort_order: idx + 1 };
+}
+function builtinItems() {
+  return REVIEW_ITEMS.map(function (i, n) { return normalizeBuiltin(i, 'review', n); })
+    .concat(TEMPLATE_ITEMS.map(function (i, n) { return normalizeBuiltin(i, 'create', n); }));
+}
+state.items = builtinItems();
+function allItems() { return state.items || []; }
+function itemsIn(section) {
+  return allItems().filter(function (i) { return i.section === section; })
+    .sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+}
+function itemById(id) {
+  var found = null;
+  allItems().forEach(function (i) { if (i.id === id) found = i; });
+  return found;
+}
+function titleForRef(ref) {
+  var item = itemById(ref);
+  return item ? item.title : ref;
+}
+function statusClassFor(status) {
+  var t = String(status || '').toLowerCase();
+  if (t.indexOf('posted') !== -1) return 'posted';
+  if (t.indexOf('edited') !== -1 || t.indexOf('ready') !== -1) return 'edited';
+  if (t.indexOf('draft') !== -1) return 'draft';
+  return 'idea';
+}
+var DEFAULT_SITE = {
+  home: { focus: 'Post the baking reel, then start the flavour intro series.', weekly_goal: '3 posts',
+    ig_followers: '114', ig_following_posts: '40 following · 3 posts', ig_plays: '394',
+    ig_likes_comments: '31 · 16',
+    whats_working: "What's working: Comments are strongest on the logo launch carousel (13 comments, 18 Dec). The five-flavours reel reached 394 plays — about 3.5× our 114 followers.",
+    tiktok_note: 'TikTok @spillt.co — not connected yet. Telegram t.me/spillt_thetea is where main announcements go first.' },
+  create: { video_styles: ['Baking Process','Flavour Reveal','Quote Card Motion','Drop Alert','Poll This-or-That'],
+    carousel_recipes: ['Flavour Intro','Pop-up Recap','Christmas Gifting','CNY Teaser'],
+    checklist: ['Hook lands in the first 3 seconds','Captions / on-screen text on','Cover frame chosen, safe zones clear','Trending audio added (Instagram / TikTok)','Caption + call to action written','Post time picked','Reply to comments after posting'] },
+  ideas: { strategy: 'Make it good, make it you, make it matter.',
+    tiles: ['Likes | Aesthetic, humour, authenticity.','Comments | Tension and impact — give people something to answer.','Shares / saves | Relatability and value.','Follows | Vision and payoff — why stay for the next one.','Sound | Our differentiator: bake sounds, the pull-to-spill tear, trending audio chosen on purpose.'],
+    idea_bank: ['Alfie 🤝 Canva — blank slide to finished SpillT carousel.','PULL TO SPILL — box tear-strip close-up, first 3 seconds.','POV: the pantry break just got better — office pantry, 3pm.',"Don't eat this alone — box passed across the table.",'Good gossip deserves better cookies — two friends, one box, mid-conversation.',"Tea's in the dough — steeping shot first, then the crumb."],
+    hooks: ["Tea's in the dough. The rest is between us.",'PULL TO SPILL','Good gossip deserves better cookies.',"Don't eat this alone.",'This cookie starts as a cup of tea.','We steep it before we bake it.','Five flavours. One box. Who are you sharing with?','SpillT lets you in.'] },
+  results: { entries: ['18 Dec · Logo launch carousel | 12 likes · 13 comments | Strongest comments of the first posts — reveal posts get people talking.','19 Dec · Five-flavours reel | 394 plays · 9 likes · 3 comments | Plays are about 3.5× our 114 followers — reels travel beyond followers.','20 Dec · Christmas orders wrapped carousel | 10 likes · 0 comments | ','18 Dec · Pop-up | Sold out | Kera\'s pop-up sold out — post the thank-you while it\'s fresh.'] },
+  brand: { intro: 'SpillT — spelling locked. Small-batch tea-infused cookies, tea steeped in the dough, never decoration.',
+    voice: 'Warm not cute. Cheeky not loud. Crafted not atas. For sharing, not showing off.',
+    flavours: ['Earl Grey','Matcha','Peach Oolong','Gingersnap','Dark Choc'],
+    lines: ['SpillT lets you in.',"Tea's in the dough. The rest is between us.",'Good gossip deserves better cookies.',"Don't eat this alone.",'PULL TO SPILL'],
+    channels: 'Instagram @spill.t.co\nTikTok @spillt.co\nTelegram (main announcements) t.me/spillt_thetea' }
+};
+function siteVal(key) {
+  var base = DEFAULT_SITE[key] || {};
+  var over = state.siteContent[key] || {};
+  var out = {};
+  Object.keys(base).forEach(function (k) { out[k] = base[k]; });
+  Object.keys(over).forEach(function (k) { out[k] = over[k]; });
+  return out;
+}
 
 /* ---- Helpers (user content only via textContent) ----------------------- */
 function $(id) { return document.getElementById(id); }
@@ -427,13 +547,14 @@ function setBusy(form, busy) {
   var buttons = form.querySelectorAll('button');
   for (var i = 0; i < buttons.length; i++) buttons[i].disabled = busy;
 }
-function commentsFor(title) {
-  return state.comments.filter(function (c) { return c.topic === title; });
+function matchesItem(ref, item) { return ref === item.id || ref === item.title; }
+function commentsFor(item) {
+  return state.comments.filter(function (c) { return matchesItem(c.topic, item); });
 }
-function voteCountsFor(title) {
+function voteCountsFor(item) {
   var counts = { approve: 0, needs_changes: 0 };
   state.votes.forEach(function (v) {
-    if (v.item !== title) return;
+    if (!matchesItem(v.item, item)) return;
     if (v.vote === 'approve') counts.approve++; else counts.needs_changes++;
   });
   return counts;
@@ -460,7 +581,7 @@ function submitVote(item, vote, noteInput, buttons) {
   if (!name || !requireClient()) return;
   buttons.forEach(function (b) { b.disabled = true; });
   client.from('approval_votes').insert({
-    author_name: name, item: item.title, vote: vote, note: noteInput.value.trim()
+    author_name: name, item: item.id, vote: vote, note: noteInput.value.trim()
   }).then(function (result) {
     buttons.forEach(function (b) { b.disabled = false; });
     if (result.error) { showBanner(friendlyError(result.error), true); return; }
@@ -477,7 +598,7 @@ function submitComment(item, bodyInput, button) {
   if (!body) { showBanner('Write your comment on “' + item.title + '” first.', true); bodyInput.focus(); return; }
   button.disabled = true;
   client.from('team_comments').insert({
-    author_name: name, topic: item.title, body: body
+    author_name: name, topic: item.id, body: body
   }).then(function (result) {
     button.disabled = false;
     if (result.error) { showBanner(friendlyError(result.error), true); return; }
@@ -495,23 +616,23 @@ function renderReviewItem(item) {
   var pills = el('div');
   pills.appendChild(el('span', 'pill', item.format));
   pills.appendChild(el('span', 'pill', item.platform));
-  pills.appendChild(el('span', 'pill status-' + item.statusClass, item.status));
-  pills.appendChild(el('span', 'pill target', 'Targets: ' + item.target));
+  pills.appendChild(el('span', 'pill status-' + statusClassFor(item.status), item.status));
+  pills.appendChild(el('span', 'pill target', 'Targets: ' + (item.target_metric || '')));
   card.appendChild(pills);
-  card.appendChild(el('p', 'small', item.dateLabel));
+  card.appendChild(el('p', 'small', item.date_label || ''));
 
-  if (item.video) {
+  if (item.media_type === 'video' && item.media_url) {
     var video = document.createElement('video');
-    video.src = item.video;
+    video.src = item.media_url;
     video.controls = true;
     video.preload = 'metadata';
     video.playsInline = true;
     card.appendChild(video);
   }
-  if (item.image) {
+  if (item.media_type === 'image' && item.media_url) {
     var img = document.createElement('img');
     img.className = 'media';
-    img.src = item.image;
+    img.src = item.media_url;
     img.alt = item.title;
     img.loading = 'lazy';
     card.appendChild(img);
@@ -521,7 +642,7 @@ function renderReviewItem(item) {
   if (item.caption) card.appendChild(el('p', null, 'Caption: ' + item.caption));
   if (item.notes) card.appendChild(el('p', 'small', item.notes));
 
-  var counts = voteCountsFor(item.title);
+  var counts = voteCountsFor(item);
   card.appendChild(el('p', 'vote-counts',
     counts.approve + ' approve · ' + counts.needs_changes + ' needs changes'));
 
@@ -530,7 +651,7 @@ function renderReviewItem(item) {
   noteInput.type = 'text';
   noteInput.maxLength = 1000;
   noteInput.placeholder = 'What would make “' + item.title + '” better?';
-  noteInput.setAttribute('data-draft-key', item.title + '|note');
+  noteInput.setAttribute('data-draft-key', item.id + '|note');
   card.appendChild(noteLabel);
   card.appendChild(noteInput);
 
@@ -554,7 +675,7 @@ function renderReviewItem(item) {
   commentInput.className = 'small-box';
   commentInput.maxLength = 2000;
   commentInput.placeholder = 'Your comment on “' + item.title + '”…';
-  commentInput.setAttribute('data-draft-key', item.title + '|comment');
+  commentInput.setAttribute('data-draft-key', item.id + '|comment');
   card.appendChild(commentLabel);
   card.appendChild(commentInput);
   var commentBtn = el('button', 'secondary', 'Post comment on this');
@@ -566,8 +687,8 @@ function renderReviewItem(item) {
 
   var box = el('div', 'comments-under');
   box.appendChild(el('h4', null, 'Comments on “' + item.title + '”'));
-  var itemComments = commentsFor(item.title);
-  var itemVotes = state.votes.filter(function (v) { return v.item === item.title && v.note; });
+  var itemComments = commentsFor(item);
+  var itemVotes = state.votes.filter(function (v) { return matchesItem(v.item, item) && v.note; });
   if (!itemComments.length && !itemVotes.length) {
     box.appendChild(el('p', 'empty', 'No comments yet — first spill wins.'));
   }
@@ -575,6 +696,11 @@ function renderReviewItem(item) {
     var row = el('div', 'item');
     row.appendChild(el('div', 'meta', c.author_name + ' · ' + fmtDateTime(c.created_at)));
     row.appendChild(el('div', 'body', c.body));
+    if (state.isEditor) {
+      var delC = el('button', 'danger', 'Delete comment'); delC.type = 'button';
+      delC.addEventListener('click', function () { deleteModeration('team_comments', c.id, 'comment', delC); });
+      row.appendChild(delC);
+    }
     box.appendChild(row);
   });
   itemVotes.forEach(function (v) {
@@ -582,20 +708,212 @@ function renderReviewItem(item) {
     row.appendChild(el('div', 'meta',
       v.author_name + ' · ' + (v.vote === 'approve' ? 'Approve' : 'Needs changes') + ' · ' + fmtDateTime(v.created_at)));
     row.appendChild(el('div', 'body', v.note));
+    if (state.isEditor) {
+      var delV = el('button', 'danger', 'Delete vote'); delV.type = 'button';
+      delV.addEventListener('click', function () { deleteModeration('approval_votes', v.id, 'vote', delV); });
+      row.appendChild(delV);
+    }
     box.appendChild(row);
   });
   card.appendChild(box);
+  if (state.isEditor) {
+    var editActions = el('div', 'actions');
+    var editBtn = el('button', 'ghost', state.editingItemId === item.id ? 'Close editor' : 'Edit this card');
+    editBtn.type = 'button';
+    editBtn.addEventListener('click', function () {
+      state.editingItemId = state.editingItemId === item.id ? null : item.id;
+      renderReview();
+    });
+    editActions.appendChild(editBtn);
+    card.appendChild(editActions);
+    if (state.editingItemId === item.id) card.appendChild(renderItemEditForm(item));
+  }
   return card;
 }
 
+function editorError(err) {
+  var detail = err && err.message ? err.message : String(err || '');
+  if (/row-level security|permission denied|policy/i.test(detail)) {
+    return "That email isn't an editor yet — ask Alfie to add it.";
+  }
+  return friendlyError(err);
+}
+function field(labelText, input) {
+  var wrap = document.createElement('div');
+  wrap.appendChild(el('label', null, labelText));
+  wrap.appendChild(input);
+  return wrap;
+}
+function textInput(value, max) {
+  var i = document.createElement('input'); i.type = 'text'; i.value = value || '';
+  if (max) i.maxLength = max; return i;
+}
+function areaInput(value, max) {
+  var i = document.createElement('textarea'); i.className = 'small-box'; i.value = value || '';
+  if (max) i.maxLength = max; return i;
+}
+function selectInput(options, value) {
+  var sel = document.createElement('select');
+  options.forEach(function (o) {
+    var opt = document.createElement('option'); opt.value = o[0]; opt.textContent = o[1];
+    if (o[0] === value) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  return sel;
+}
+function uploadToBucket(file, folder) {
+  var path = folder + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '-' + safeFileName(file.name || 'upload');
+  return client.storage.from(UPLOAD_BUCKET).upload(path, file, { contentType: file.type, upsert: false })
+    .then(function (result) {
+      if (result.error) throw result.error;
+      var pub = client.storage.from(UPLOAD_BUCKET).getPublicUrl(path);
+      return { path: path, url: pub.data.publicUrl };
+    });
+}
+function storagePathFromUrl(url) {
+  var marker = '/storage/v1/object/public/' + UPLOAD_BUCKET + '/';
+  var idx = String(url || '').indexOf(marker);
+  return idx === -1 ? null : decodeURIComponent(String(url).slice(idx + marker.length));
+}
+function renderItemEditForm(item) {
+  var isNew = !item.id;
+  var form = el('form', 'edit-form');
+  form.appendChild(el('h4', null, isNew ? 'Add post/reel card' : 'Edit “' + item.title + '”'));
+  form.appendChild(el('p', 'small', 'Changes save to the dashboard for everyone. Comments and votes stay attached even if you rename it.'));
+  var title = textInput(item.title, 160);
+  var section = selectInput([['review','Posts & reels to review'],['create','Create / templates']], item.section || 'review');
+  var format = textInput(item.format, 80);
+  var platform = textInput(item.platform, 80);
+  var status = textInput(item.status, 80);
+  var dateLabel = textInput(item.date_label, 120);
+  var hook = areaInput(item.hook, 500);
+  var caption = areaInput(item.caption, 2000);
+  var notes = areaInput(item.notes, 2000);
+  var target = textInput(item.target_metric, 60);
+  var sortOrder = document.createElement('input'); sortOrder.type = 'number'; sortOrder.step = '1';
+  sortOrder.value = item.sort_order || 99;
+  var mediaUrl = textInput(item.media_url, 1000);
+  var mediaType = selectInput([['','No media'],['video','Video'],['image','Image']], item.media_type || '');
+  var file = document.createElement('input'); file.type = 'file';
+  file.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm';
+  [field('Title', title), field('Section', section), field('Format', format),
+   field('Platform', platform), field('Status', status), field('Date label', dateLabel),
+   field('Hook', hook), field('Caption', caption), field('Notes', notes),
+   field('Targets metric', target), field('Sort order', sortOrder),
+   field('Media URL', mediaUrl), field('Media type', mediaType),
+   field('Replace media (upload photo/video, max 25 MB)', file)
+  ].forEach(function (n) { form.appendChild(n); });
+  var actions = el('div', 'actions');
+  var saveBtn = el('button', null, isNew ? 'Add card' : 'Save changes'); saveBtn.type = 'submit';
+  var cancelBtn = el('button', 'ghost', 'Cancel'); cancelBtn.type = 'button';
+  cancelBtn.addEventListener('click', function () { state.editingItemId = null; renderReview(); });
+  actions.appendChild(saveBtn); actions.appendChild(cancelBtn);
+  if (!isNew) {
+    var delBtn = el('button', 'danger', 'Delete card'); delBtn.type = 'button';
+    delBtn.addEventListener('click', function () {
+      if (!window.confirm('Delete “' + item.title + '” from the dashboard? Its comments/votes stay in the database but will no longer show on a card.')) return;
+      delBtn.disabled = true;
+      client.from('content_items').delete().eq('id', item.id).then(function (result) {
+        delBtn.disabled = false;
+        if (result.error) { showBanner(editorError(result.error), true); return; }
+        state.editingItemId = null;
+        showBanner('Card deleted.', false);
+        loadAll();
+      });
+    });
+    actions.appendChild(delBtn);
+    var existingPath = storagePathFromUrl(item.media_url);
+    if (existingPath) {
+      var delFileBtn = el('button', 'danger', 'Delete uploaded media file'); delFileBtn.type = 'button';
+      delFileBtn.addEventListener('click', function () {
+        if (!window.confirm('Delete this uploaded media file from storage? The card will keep its media URL until you clear/replace it.')) return;
+        delFileBtn.disabled = true;
+        client.storage.from(UPLOAD_BUCKET).remove([existingPath]).then(function (result) {
+          delFileBtn.disabled = false;
+          if (result.error) { showBanner(editorError(result.error), true); return; }
+          showBanner('Media file deleted. Clear or replace the media URL, then Save.', false);
+        });
+      });
+      actions.appendChild(delFileBtn);
+    }
+  }
+  form.appendChild(actions);
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (!requireClient()) return;
+    var chosen = file.files && file.files[0] ? file.files[0] : null;
+    if (chosen && chosen.size > MAX_FILE_BYTES) { showBanner('That file is over 25 MB — please use a smaller one.', true); return; }
+    setBusy(form, true);
+    var payload = {
+      id: item.id || ('item-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+      section: section.value, title: title.value.trim(), format: format.value.trim(),
+      platform: platform.value.trim(), status: status.value.trim(), date_label: dateLabel.value.trim(),
+      hook: hook.value.trim(), caption: caption.value.trim(), notes: notes.value.trim(),
+      target_metric: target.value.trim(), sort_order: parseInt(sortOrder.value, 10) || 99,
+      media_url: mediaUrl.value.trim(), media_type: mediaType.value
+    };
+    if (!payload.title) { setBusy(form, false); showBanner('Give the card a title first.', true); return; }
+    var uploadStep = chosen ? uploadToBucket(chosen, 'content').then(function (up) {
+      payload.media_url = up.url;
+      payload.media_type = chosen.type.indexOf('video/') === 0 ? 'video' : 'image';
+    }) : Promise.resolve();
+    uploadStep.then(function () {
+      return client.from('content_items').upsert(payload).select().single();
+    }).then(function (result) {
+      setBusy(form, false);
+      if (result.error) { showBanner(editorError(result.error), true); return; }
+      state.editingItemId = null;
+      showBanner('Card saved — everyone sees the update.', false);
+      loadAll();
+    }).catch(function (err) {
+      setBusy(form, false);
+      showBanner(editorError(err), true);
+    });
+  });
+  return form;
+}
+function deleteModeration(table, id, label, button) {
+  if (!window.confirm('Delete this ' + label + '?')) return;
+  button.disabled = true;
+  client.from(table).delete().eq('id', id).then(function (result) {
+    button.disabled = false;
+    if (result.error) { showBanner(editorError(result.error), true); return; }
+    showBanner(label + ' deleted.', false);
+    loadAll();
+  });
+}
+
+function renderPlan() {
+  var list = $('plan-list');
+  if (!list) return;
+  clear(list);
+  itemsIn('review').forEach(function (item) {
+    var li = document.createElement('li');
+    var a = document.createElement('a');
+    a.href = '#' + item.id;
+    a.textContent = item.title;
+    li.appendChild(a);
+    li.appendChild(document.createTextNode(' — ' + (item.status || '') +
+      (item.date_label ? ' · ' + item.date_label : '')));
+    list.appendChild(li);
+  });
+}
 function renderReview() {
   var drafts = captureDrafts();
   var reviewList = $('review-list');
   var templateList = $('template-list');
   clear(reviewList);
   clear(templateList);
-  REVIEW_ITEMS.forEach(function (item) { reviewList.appendChild(renderReviewItem(item)); });
-  TEMPLATE_ITEMS.forEach(function (item) { templateList.appendChild(renderReviewItem(item)); });
+  if (state.isEditor && state.editingItemId === '__new_review') {
+    reviewList.appendChild(renderItemEditForm({ section: 'review', sort_order: itemsIn('review').length + 1 }));
+  }
+  itemsIn('review').forEach(function (item) { reviewList.appendChild(renderReviewItem(item)); });
+  if (state.isEditor && state.editingItemId === '__new_create') {
+    templateList.appendChild(renderItemEditForm({ section: 'create', sort_order: itemsIn('create').length + 1 }));
+  }
+  itemsIn('create').forEach(function (item) { templateList.appendChild(renderReviewItem(item)); });
+  renderPlan();
+  renderVideoCardOptions();
   restoreDrafts(drafts);
 }
 
@@ -603,7 +921,7 @@ function renderGeneral() {
   var list = $('general-list');
   clear(list);
   var known = {};
-  ALL_ITEMS.forEach(function (item) { known[item.title] = true; });
+  allItems().forEach(function (item) { known[item.title] = true; known[item.id] = true; });
   var general = state.comments.filter(function (c) { return !known[c.topic]; });
   if (!general.length) {
     list.appendChild(el('p', 'empty', 'No general comments yet.'));
@@ -611,9 +929,14 @@ function renderGeneral() {
   }
   general.slice(0, 20).forEach(function (c) {
     var row = el('div', 'item');
-    row.appendChild(el('div', 'title', c.topic));
+    row.appendChild(el('div', 'title', titleForRef(c.topic)));
     row.appendChild(el('div', 'meta', c.author_name + ' · ' + fmtDateTime(c.created_at)));
     row.appendChild(el('div', 'body', c.body));
+    if (state.isEditor) {
+      var delG = el('button', 'danger', 'Delete comment'); delG.type = 'button';
+      delG.addEventListener('click', function () { deleteModeration('team_comments', c.id, 'comment', delG); });
+      row.appendChild(delG);
+    }
     list.appendChild(row);
   });
 }
@@ -628,13 +951,13 @@ function setLastSeen(iso) {
 function buildUpdates() {
   var updates = [];
   state.comments.forEach(function (c) {
-    updates.push({ when: c.created_at, kind: 'Comment', text: c.author_name + ' on “' + c.topic + '”: ' + c.body });
+    updates.push({ when: c.created_at, kind: 'Comment', text: c.author_name + ' on “' + titleForRef(c.topic) + '”: ' + c.body });
   });
   state.votes.forEach(function (v) {
     updates.push({
       when: v.created_at,
       kind: v.vote === 'approve' ? 'Vote · Approve' : 'Vote · Needs changes',
-      text: v.author_name + ' voted on “' + v.item + '”' + (v.note ? ': ' + v.note : '')
+      text: v.author_name + ' voted on “' + titleForRef(v.item) + '”' + (v.note ? ': ' + v.note : '')
     });
   });
   state.postings.forEach(function (p) {
@@ -730,6 +1053,61 @@ function updatePosting(posting, changes, button) {
       renderUpdates();
     });
 }
+function renderTelegramEditForm(p) {
+  var form = el('form', 'edit-form');
+  form.appendChild(el('h4', null, 'Edit Telegram posting'));
+  var title = textInput(p.title, 160);
+  var text = areaInput(p.announcement_text, 4000);
+  var date = document.createElement('input'); date.type = 'date'; date.value = p.posting_date || '';
+  var status = selectInput([['draft','Draft'],['ready','Ready'],['posted','Posted']], p.status);
+  var pinnedWrap = el('label', 'check-row');
+  var pinned = document.createElement('input'); pinned.type = 'checkbox'; pinned.checked = !!p.pinned;
+  pinnedWrap.appendChild(pinned);
+  pinnedWrap.appendChild(document.createTextNode(' Pin this posting'));
+  var file = document.createElement('input'); file.type = 'file';
+  file.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,application/pdf';
+  [field('Title', title), field('Announcement text', text), field('Date', date),
+   field('Status', status), pinnedWrap,
+   field('Replace attachment (optional, max 25 MB)', file)
+  ].forEach(function (n) { form.appendChild(n); });
+  var actions = el('div', 'actions');
+  var save = el('button', null, 'Save posting'); save.type = 'submit';
+  var cancel = el('button', 'ghost', 'Cancel'); cancel.type = 'button';
+  cancel.addEventListener('click', function () { state.editingTelegramId = null; renderTelegram(); });
+  actions.appendChild(save); actions.appendChild(cancel);
+  form.appendChild(actions);
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var chosen = file.files && file.files[0] ? file.files[0] : null;
+    if (chosen && ALLOWED_TYPES.indexOf(chosen.type) === -1) {
+      showBanner('That file type is not supported.', true); return;
+    }
+    if (chosen && chosen.size > MAX_FILE_BYTES) {
+      showBanner('That file is over 25 MB — please use a smaller one.', true); return;
+    }
+    setBusy(form, true);
+    var changes = { title: title.value.trim(), announcement_text: text.value.trim(),
+      posting_date: date.value || null, status: status.value, pinned: pinned.checked };
+    var step = chosen ? uploadToBucket(chosen, 'telegram').then(function (up) {
+      changes.attachment_path = up.path;
+      changes.attachment_name = chosen.name.slice(0, 255);
+      changes.attachment_type = chosen.type;
+    }) : Promise.resolve();
+    step.then(function () {
+      return client.from('telegram_postings').update(changes).eq('id', p.id).select().single();
+    }).then(function (result) {
+      setBusy(form, false);
+      if (result.error) { showBanner(editorError(result.error), true); return; }
+      state.editingTelegramId = null;
+      showBanner('Telegram posting saved.', false);
+      loadAll();
+    }).catch(function (err) {
+      setBusy(form, false);
+      showBanner(editorError(err), true);
+    });
+  });
+  return form;
+}
 function renderTelegram() {
   var list = $('telegram-list');
   clear(list);
@@ -799,15 +1177,708 @@ function renderTelegram() {
     pinBtn.type = 'button';
     pinBtn.addEventListener('click', function () { updatePosting(p, { pinned: !p.pinned }, pinBtn); });
     actions.appendChild(pinBtn);
+    if (state.isEditor) {
+      var editTgBtn = el('button', 'ghost', state.editingTelegramId === p.id ? 'Close editor' : 'Edit posting');
+      editTgBtn.type = 'button';
+      editTgBtn.addEventListener('click', function () {
+        state.editingTelegramId = state.editingTelegramId === p.id ? null : p.id;
+        renderTelegram();
+      });
+      actions.appendChild(editTgBtn);
+      var delTgBtn = el('button', 'danger', 'Delete posting');
+      delTgBtn.type = 'button';
+      delTgBtn.addEventListener('click', function () {
+        if (!window.confirm('Delete Telegram posting “' + p.title + '”?')) return;
+        delTgBtn.disabled = true;
+        client.from('telegram_postings').delete().eq('id', p.id).then(function (result) {
+          delTgBtn.disabled = false;
+          if (result.error) { showBanner(editorError(result.error), true); return; }
+          showBanner('Telegram posting deleted.', false);
+          loadAll();
+        });
+      });
+      actions.appendChild(delTgBtn);
+    }
     item.appendChild(actions);
+    if (state.isEditor && state.editingTelegramId === p.id) {
+      item.appendChild(renderTelegramEditForm(p));
+    }
     list.appendChild(item);
   });
 }
+
+/* ---- Site content (Home/Create/Ideas/Results/Brand) -------------------- */
+function pillsInto(id, list) {
+  var box = $(id); if (!box) return; clear(box);
+  (list || []).forEach(function (t) { box.appendChild(el('span', 'pill', t)); });
+}
+function listInto(id, list) {
+  var box = $(id); if (!box) return; clear(box);
+  (list || []).forEach(function (t) { box.appendChild(el('li', null, t)); });
+}
+function renderSiteContent() {
+  var home = siteVal('home');
+  $('home-focus').textContent = '';
+  var strong = el('strong', null, home.focus || '');
+  $('home-focus').appendChild(strong);
+  $('home-focus').appendChild(document.createTextNode(' Weekly goal: ' + (home.weekly_goal || '') + '.'));
+  var stats = $('home-stats'); clear(stats);
+  [[home.ig_followers, 'IG followers @spill.t.co'],
+   [String(home.ig_following_posts || '').split(' ')[0], home.ig_following_posts],
+   [home.ig_plays, 'plays, five-flavours reel'],
+   [home.ig_likes_comments, 'likes · comments (21 Dec)']].forEach(function (pair) {
+    var d = el('div', 'stat');
+    d.appendChild(el('b', null, pair[0] || ''));
+    d.appendChild(el('span', null, pair[1] || ''));
+    stats.appendChild(d);
+  });
+  $('home-working').textContent = home.whats_working || '';
+  $('home-tiktok-note').textContent = home.tiktok_note || '';
+
+  var create = siteVal('create');
+  pillsInto('create-video-styles', create.video_styles);
+  pillsInto('create-carousel-recipes', create.carousel_recipes);
+  listInto('create-checklist', create.checklist);
+
+  var ideas = siteVal('ideas');
+  $('ideas-strategy').textContent = '';
+  $('ideas-strategy').appendChild(el('strong', null, ideas.strategy || ''));
+  var tiles = $('ideas-tiles'); clear(tiles);
+  (ideas.tiles || []).forEach(function (line) {
+    var parts = String(line).split('|');
+    var tile = el('div', 'tile');
+    tile.appendChild(el('h3', null, (parts[0] || '').trim()));
+    tile.appendChild(el('p', null, (parts.slice(1).join('|') || '').trim()));
+    tiles.appendChild(tile);
+  });
+  listInto('ideas-bank', ideas.idea_bank);
+  pillsInto('ideas-hooks', ideas.hooks);
+
+  var results = siteVal('results');
+  var grid = $('results-grid'); clear(grid);
+  (results.entries || []).forEach(function (line) {
+    var parts = String(line).split('|');
+    var tile = el('div', 'tile');
+    tile.appendChild(el('h3', null, (parts[0] || '').trim()));
+    var p = el('p'); p.appendChild(el('strong', null, (parts[1] || '').trim())); tile.appendChild(p);
+    if ((parts[2] || '').trim()) tile.appendChild(el('p', 'small', parts[2].trim()));
+    grid.appendChild(tile);
+  });
+
+  var brand = siteVal('brand');
+  $('brand-intro').textContent = brand.intro || '';
+  $('brand-voice').textContent = brand.voice || '';
+  pillsInto('brand-flavours', brand.flavours);
+  listInto('brand-lines', brand.lines);
+  $('brand-channels').textContent = '';
+  String(brand.channels || '').split('\n').forEach(function (line, i) {
+    if (i) $('brand-channels').appendChild(document.createElement('br'));
+    $('brand-channels').appendChild(document.createTextNode(line));
+  });
+  renderSiteEditors();
+}
+function linesOf(text) {
+  return String(text || '').split('\n').map(function (x) { return x.trim(); })
+    .filter(function (x) { return x.length; });
+}
+function saveSiteContent(key, value, form) {
+  if (!requireClient()) return;
+  setBusy(form, true);
+  client.from('site_content').upsert({ key: key, value: value }).select().single()
+    .then(function (result) {
+      setBusy(form, false);
+      if (result.error) { showBanner(editorError(result.error), true); return; }
+      state.siteContent[key] = value;
+      state.editingSection = null;
+      showBanner('Saved — everyone sees the update.', false);
+      renderSiteContent();
+    });
+}
+function siteEditorForm(key, title, fields, build) {
+  var wrap = document.createElement('div');
+  if (!state.isEditor) return wrap;
+  if (state.editingSection !== key) {
+    var btn = el('button', 'ghost', 'Edit ' + title); btn.type = 'button';
+    btn.addEventListener('click', function () { state.editingSection = key; renderSiteContent(); });
+    wrap.appendChild(btn);
+    return wrap;
+  }
+  var form = el('form', 'edit-form');
+  form.appendChild(el('h4', null, 'Edit ' + title));
+  form.appendChild(el('p', 'small', 'One item per line for lists. Save and everyone sees it — no need to ask Alfie.'));
+  var inputs = {};
+  fields.forEach(function (f) {
+    var input = f.area ? areaInput(f.value, 4000) : textInput(f.value, 500);
+    inputs[f.name] = input;
+    form.appendChild(field(f.label, input));
+  });
+  var actions = el('div', 'actions');
+  var save = el('button', null, 'Save ' + title); save.type = 'submit';
+  var cancel = el('button', 'ghost', 'Cancel'); cancel.type = 'button';
+  cancel.addEventListener('click', function () { state.editingSection = null; renderSiteContent(); });
+  actions.appendChild(save); actions.appendChild(cancel);
+  form.appendChild(actions);
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    saveSiteContent(key, build(inputs), form);
+  });
+  wrap.appendChild(form);
+  return wrap;
+}
+function renderSiteEditors() {
+  var home = siteVal('home'), create = siteVal('create'), ideas = siteVal('ideas'),
+      results = siteVal('results'), brand = siteVal('brand');
+  function mount(id, node) { var box = $(id); if (box) { clear(box); box.appendChild(node); } }
+  mount('edit-home', siteEditorForm('home', 'Home', [
+    { name: 'focus', label: "This week's focus", value: home.focus, area: true },
+    { name: 'weekly_goal', label: 'Weekly goal', value: home.weekly_goal },
+    { name: 'ig_followers', label: 'IG followers', value: home.ig_followers },
+    { name: 'ig_following_posts', label: 'Following · posts', value: home.ig_following_posts },
+    { name: 'ig_plays', label: 'Reel plays', value: home.ig_plays },
+    { name: 'ig_likes_comments', label: 'Likes · comments', value: home.ig_likes_comments },
+    { name: 'whats_working', label: "What's working", value: home.whats_working, area: true },
+    { name: 'tiktok_note', label: 'TikTok / Telegram note', value: home.tiktok_note, area: true }
+  ], function (i) {
+    return { focus: i.focus.value.trim(), weekly_goal: i.weekly_goal.value.trim(),
+      ig_followers: i.ig_followers.value.trim(), ig_following_posts: i.ig_following_posts.value.trim(),
+      ig_plays: i.ig_plays.value.trim(), ig_likes_comments: i.ig_likes_comments.value.trim(),
+      whats_working: i.whats_working.value.trim(), tiktok_note: i.tiktok_note.value.trim() };
+  }));
+  mount('edit-create', siteEditorForm('create', 'Create', [
+    { name: 'video_styles', label: 'Video styles (one per line)', value: (create.video_styles || []).join('\n'), area: true },
+    { name: 'carousel_recipes', label: 'Carousel recipes (one per line)', value: (create.carousel_recipes || []).join('\n'), area: true },
+    { name: 'checklist', label: 'Posting checklist (one per line)', value: (create.checklist || []).join('\n'), area: true }
+  ], function (i) {
+    return { video_styles: linesOf(i.video_styles.value),
+      carousel_recipes: linesOf(i.carousel_recipes.value), checklist: linesOf(i.checklist.value) };
+  }));
+  mount('edit-ideas', siteEditorForm('ideas', 'Ideas', [
+    { name: 'strategy', label: 'Content strategy line', value: ideas.strategy, area: true },
+    { name: 'tiles', label: 'Strategy tiles (Title | note, one per line)', value: (ideas.tiles || []).join('\n'), area: true },
+    { name: 'idea_bank', label: 'Idea bank (one per line)', value: (ideas.idea_bank || []).join('\n'), area: true },
+    { name: 'hooks', label: 'Hook Lab lines (one per line)', value: (ideas.hooks || []).join('\n'), area: true }
+  ], function (i) {
+    return { strategy: i.strategy.value.trim(), tiles: linesOf(i.tiles.value),
+      idea_bank: linesOf(i.idea_bank.value), hooks: linesOf(i.hooks.value) };
+  }));
+  mount('edit-results', siteEditorForm('results', 'Results', [
+    { name: 'entries', label: 'Results (Date · title | numbers | note, one per line)', value: (results.entries || []).join('\n'), area: true }
+  ], function (i) { return { entries: linesOf(i.entries.value) }; }));
+  mount('edit-brand', siteEditorForm('brand', 'Brand', [
+    { name: 'intro', label: 'Brand intro', value: brand.intro, area: true },
+    { name: 'voice', label: 'Voice', value: brand.voice, area: true },
+    { name: 'flavours', label: 'Flavours (one per line)', value: (brand.flavours || []).join('\n'), area: true },
+    { name: 'lines', label: 'Signature lines (one per line)', value: (brand.lines || []).join('\n'), area: true },
+    { name: 'channels', label: 'Channels (one per line)', value: brand.channels, area: true }
+  ], function (i) {
+    return { intro: i.intro.value.trim(), voice: i.voice.value.trim(),
+      flavours: linesOf(i.flavours.value), lines: linesOf(i.lines.value),
+      channels: i.channels.value.trim() };
+  }));
+}
+
+/* ---- Editor auth -------------------------------------------------------- */
+function renderEditorUI() {
+  var status = $('editor-status');
+  var signout = $('editor-signout');
+  var addReview = $('add-review-item');
+  var addCreate = $('add-create-item');
+  if (state.user && state.user.email) {
+    status.textContent = state.isEditor
+      ? 'Signed in as editor: ' + state.user.email + ' — you can change everything here.'
+      : 'Signed in as ' + state.user.email + " — that email isn't an editor yet, ask Alfie to add it. You can still comment and vote.";
+    signout.hidden = false;
+  } else {
+    status.textContent = 'Not signed in as an editor.';
+    signout.hidden = true;
+  }
+  addReview.hidden = !state.isEditor;
+  addCreate.hidden = !state.isEditor;
+}
+function applySession(session) {
+  state.user = session && session.user ? session.user : null;
+  var email = state.user && state.user.email ? state.user.email.toLowerCase() : '';
+  state.isEditor = EDITOR_EMAILS.indexOf(email) !== -1;
+  if (!state.isEditor) { state.editingItemId = null; state.editingSection = null; state.editingTelegramId = null; }
+  renderEditorUI();
+  renderReview();
+  renderGeneral();
+  renderSiteContent();
+  renderTelegram();
+  renderHelpInbox();
+}
+function initAuth() {
+  if (!client || !client.auth) { renderEditorUI(); return; }
+  client.auth.getSession().then(function (result) {
+    applySession(result && result.data ? result.data.session : null);
+  });
+  client.auth.onAuthStateChange(function (_event, session) { applySession(session); });
+}
+
+/* ---- Simple video editor ------------------------------------------------ */
+var ve = { blob: null, blobUrl: null, recording: false, raf: null };
+function veVideo() { return $('ve-source'); }
+function veStatus(msg) { $('ve-status').textContent = msg; }
+function veTrim() {
+  var start = parseFloat($('ve-start').value) || 0;
+  var end = parseFloat($('ve-end').value) || 0;
+  return { start: start, end: end };
+}
+function wrapCanvasText(ctx, text, maxWidth) {
+  var words = String(text || '').split(/\s+/).filter(Boolean);
+  var lines = [], line = '';
+  words.forEach(function (word) {
+    var test = line ? line + ' ' + word : word;
+    if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = word; }
+    else line = test;
+  });
+  if (line) lines.push(line);
+  return lines.slice(0, 4);
+}
+function drawVe() {
+  var canvas = $('ve-canvas'), video = veVideo();
+  var ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#1E1631'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (video && video.videoWidth) {
+    var scale = Math.max(canvas.width / video.videoWidth, canvas.height / video.videoHeight);
+    var w = video.videoWidth * scale, h = video.videoHeight * scale;
+    ctx.drawImage(video, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+  } else {
+    ctx.fillStyle = '#FAF1DD'; ctx.font = '700 34px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('Pick a video to preview', canvas.width / 2, canvas.height / 2);
+  }
+  var size = parseInt($('ve-text-size').value, 10) || 44;
+  ctx.font = '800 ' + size + 'px system-ui';
+  ctx.textAlign = 'center';
+  function overlay(text, top) {
+    if (!text) return;
+    var lines = wrapCanvasText(ctx, text, canvas.width - 64);
+    var lineH = size * 1.18;
+    var blockH = lines.length * lineH + 28;
+    var y = top ? 36 : canvas.height - 36 - blockH;
+    ctx.fillStyle = 'rgba(30,22,49,0.72)';
+    ctx.fillRect(20, y, canvas.width - 40, blockH);
+    ctx.fillStyle = '#FAF1DD';
+    lines.forEach(function (line, i) {
+      ctx.fillText(line, canvas.width / 2, y + 14 + size + i * lineH);
+    });
+  }
+  overlay($('ve-hook').value.trim(), true);
+  overlay($('ve-caption').value.trim(), false);
+}
+function veLoop() {
+  drawVe();
+  var video = veVideo(), trim = veTrim();
+  if (video && !video.paused && trim.end > trim.start && video.currentTime >= trim.end) {
+    video.pause();
+    if (!ve.recording) veStatus('Preview paused at trim end (' + trim.end.toFixed(1) + 's).');
+  }
+  ve.raf = window.requestAnimationFrame(veLoop);
+}
+function syncTrim(fromRange) {
+  var video = veVideo();
+  var dur = video && isFinite(video.duration) ? video.duration : 0;
+  var start = parseFloat(fromRange ? $('ve-start-range').value : $('ve-start').value) || 0;
+  var end = parseFloat(fromRange ? $('ve-end-range').value : $('ve-end').value) || 0;
+  start = Math.max(0, Math.min(start, dur || start));
+  end = Math.max(start, Math.min(end || dur, dur || end));
+  $('ve-start').value = start.toFixed(1); $('ve-start-range').value = start;
+  $('ve-end').value = end.toFixed(1); $('ve-end-range').value = end;
+  drawVe();
+}
+function loadVeSource(src, label) {
+  var video = veVideo();
+  video.crossOrigin = 'anonymous';
+  video.src = src;
+  video.load();
+  veStatus('Loading ' + label + '…');
+}
+function renderVideoCardOptions() {
+  var sel = $('ve-card');
+  if (!sel) return;
+  var current = sel.value;
+  clear(sel);
+  var none = document.createElement('option');
+  none.value = ''; none.textContent = '— No card (upload only) —';
+  sel.appendChild(none);
+  allItems().forEach(function (item) {
+    var opt = document.createElement('option');
+    opt.value = item.id; opt.textContent = item.title;
+    sel.appendChild(opt);
+  });
+  if (current) sel.value = current;
+}
+function downloadBlob(blob, filename) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  window.setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+}
+function exportVe() {
+  var video = veVideo(), canvas = $('ve-canvas'), trim = veTrim();
+  if (!video || !video.videoWidth) { veStatus('Pick a video first, then export.'); return; }
+  if (!window.MediaRecorder || !canvas.captureStream) {
+    veStatus('This browser cannot export video here. Try Chrome/Edge, or send the clip to Alfie to convert/edit.');
+    return;
+  }
+  if (trim.end <= trim.start) { veStatus('Set a trim end after the start first.'); return; }
+  var stream = canvas.captureStream(30);
+  var audioNote = 'video only (no audio track found)';
+  try {
+    var srcStream = video.captureStream ? video.captureStream()
+      : (video.mozCaptureStream ? video.mozCaptureStream() : null);
+    if (srcStream) {
+      srcStream.getAudioTracks().forEach(function (track) { stream.addTrack(track); });
+      if (srcStream.getAudioTracks().length) audioNote = 'with source audio';
+    }
+  } catch (e) { /* video-only export */ }
+  var mime = '';
+  ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].forEach(function (m) {
+    if (!mime && window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(m)) mime = m;
+  });
+  var chunks = [];
+  var recorder;
+  try { recorder = new window.MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }
+  catch (e) { veStatus('This browser cannot export video here. Try Chrome/Edge, or send the clip to Alfie.'); return; }
+  ve.recording = true;
+  $('ve-export').disabled = true;
+  recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+  recorder.onstop = function () {
+    ve.recording = false;
+    $('ve-export').disabled = false;
+    ve.blob = new Blob(chunks, { type: 'video/webm' });
+    if (ve.blobUrl) URL.revokeObjectURL(ve.blobUrl);
+    ve.blobUrl = URL.createObjectURL(ve.blob);
+    var result = $('ve-result');
+    result.src = ve.blobUrl; result.hidden = false;
+    var dl = $('ve-download');
+    dl.href = ve.blobUrl; dl.hidden = false;
+    $('ve-save-card').disabled = false;
+    $('ve-upload-only').disabled = false;
+    veStatus('Exported WebM (' + audioNote + ', ' + Math.round(ve.blob.size / 1024) + ' KB). Download it, save it to a card, or upload it. Alfie can convert to MP4 for Instagram/TikTok.');
+  };
+  video.pause();
+  video.currentTime = trim.start;
+  var started = false;
+  function begin() {
+    if (started) return; started = true;
+    recorder.start(250);
+    video.play();
+    veStatus('Exporting in real time (' + audioNote + ') — keep this tab open and on screen… 0%');
+    var timer = window.setInterval(function () {
+      var pct = Math.min(100, Math.round(((video.currentTime - trim.start) / (trim.end - trim.start)) * 100));
+      veStatus('Exporting in real time — keep this tab open and on screen… ' + pct + '%');
+      if (video.currentTime >= trim.end || video.ended) {
+        window.clearInterval(timer);
+        video.pause();
+        if (recorder.state !== 'inactive') recorder.stop();
+      }
+    }, 200);
+  }
+  video.addEventListener('seeked', begin, { once: true });
+  window.setTimeout(begin, 800);
+}
+function saveEditedVe(toCard) {
+  if (!ve.blob) { veStatus('Export the edited reel first.'); return; }
+  if (!requireClient()) return;
+  var cardId = $('ve-card').value;
+  if (toCard && !cardId) { veStatus('Pick a card first, or use “Upload edited video only”.'); return; }
+  if (toCard && !state.isEditor) {
+    veStatus('Sign in as an editor above to save this video onto a card. You can still download or upload it.');
+    return;
+  }
+  var file = new File([ve.blob], 'spillt-reel-' + Date.now() + '.webm', { type: 'video/webm' });
+  if (file.size > MAX_FILE_BYTES) { veStatus('Exported file is over 25 MB — trim it shorter, or download and send it to Alfie.'); return; }
+  $('ve-save-card').disabled = true; $('ve-upload-only').disabled = true;
+  uploadToBucket(file, 'edited').then(function (up) {
+    if (!toCard) {
+      veStatus('Uploaded edited video: ' + up.url);
+      return null;
+    }
+    return client.from('content_items')
+      .update({ media_url: up.url, media_type: 'video' }).eq('id', cardId).select().single()
+      .then(function (result) {
+        if (result.error) throw result.error;
+        veStatus('Saved edited video to “' + titleForRef(cardId) + '”. Everyone sees it on that card.');
+        loadAll();
+      });
+  }).catch(function (err) {
+    veStatus(editorError(err));
+  }).then(function () {
+    $('ve-save-card').disabled = false; $('ve-upload-only').disabled = false;
+  });
+}
+function initVideoEditor() {
+  var video = veVideo();
+  if (!video) return;
+  if (!window.MediaRecorder || !$('ve-canvas').captureStream) {
+    veStatus('Simple video export is not supported in this browser. You can still preview/trim and download a cover frame; try Chrome/Edge for export, or send clips to Alfie.');
+  }
+  $('ve-file').addEventListener('change', function () {
+    var file = $('ve-file').files && $('ve-file').files[0];
+    if (!file) return;
+    loadVeSource(URL.createObjectURL(file), file.name);
+  });
+  $('ve-load-baking').addEventListener('click', function () {
+    loadVeSource(MEDIA_BASE + 'baking-process-reel.mp4', 'the Baking process reel');
+    if (!$('ve-hook').value) $('ve-hook').value = "Tea's in the dough.";
+    if (!$('ve-caption').value) $('ve-caption').value = "Don't eat this alone.";
+  });
+  video.addEventListener('loadedmetadata', function () {
+    var dur = isFinite(video.duration) ? video.duration : 0;
+    ['ve-start-range', 've-end-range'].forEach(function (id) { $(id).max = dur; });
+    $('ve-start').value = '0.0'; $('ve-start-range').value = 0;
+    $('ve-end').value = dur.toFixed(1); $('ve-end-range').value = dur;
+    veStatus('Loaded (' + dur.toFixed(1) + 's). Set trim + text, preview, then export.');
+    drawVe();
+  });
+  video.addEventListener('error', function () {
+    veStatus('That video could not load here. Try picking the file from your device instead.');
+  });
+  ['ve-start-range', 've-end-range'].forEach(function (id) {
+    $(id).addEventListener('input', function () { syncTrim(true); });
+  });
+  ['ve-start', 've-end'].forEach(function (id) {
+    $(id).addEventListener('input', function () { syncTrim(false); });
+  });
+  ['ve-hook', 've-caption', 've-text-size'].forEach(function (id) {
+    $(id).addEventListener('input', drawVe);
+  });
+  $('ve-play').addEventListener('click', function () {
+    if (!video.videoWidth) { veStatus('Pick a video first.'); return; }
+    if (!video.paused) { video.pause(); $('ve-play').textContent = 'Play trimmed preview'; return; }
+    var trim = veTrim();
+    if (video.currentTime < trim.start || video.currentTime >= trim.end) video.currentTime = trim.start;
+    video.play();
+    $('ve-play').textContent = 'Pause preview';
+  });
+  video.addEventListener('pause', function () { $('ve-play').textContent = 'Play trimmed preview'; });
+  $('ve-cover').addEventListener('click', function () {
+    drawVe();
+    $('ve-canvas').toBlob(function (blob) {
+      if (blob) { downloadBlob(blob, 'spillt-cover.png'); veStatus('Cover frame downloaded as PNG.'); }
+    }, 'image/png');
+  });
+  $('ve-export').addEventListener('click', exportVe);
+  $('ve-save-card').addEventListener('click', function () { saveEditedVe(true); });
+  $('ve-upload-only').addEventListener('click', function () { saveEditedVe(false); });
+  renderVideoCardOptions();
+  drawVe();
+  if (!ve.raf) veLoop();
+}
+
+
+
+/* ---- Ask Alfie in-site helper (quick answers, not live AI) ------------- */
+var alfiePendingGen = null;
+function alfieMsg(text, mine, copyable) {
+  var box = $('alfie-messages');
+  var msg = el('div', 'alfie-msg' + (mine ? ' me' : ''), text);
+  box.appendChild(msg);
+  if (copyable) {
+    var btn = el('button', 'ghost', 'Copy this');
+    btn.type = 'button';
+    btn.addEventListener('click', function () { copyText(text, btn); });
+    box.appendChild(btn);
+  }
+  var panel = $('ask-alfie-panel');
+  panel.scrollTop = panel.scrollHeight;
+  return msg;
+}
+function alfieGenerate(kind, topic) {
+  var t = String(topic || '').trim() || 'SpillT cookies';
+  var lower = t.toLowerCase();
+  var note = 'tea steeped right into the dough';
+  if (lower.indexOf('earl') !== -1) note = 'bergamot and dark chocolate, tea in the dough';
+  else if (lower.indexOf('matcha') !== -1) note = 'Uji matcha and brown butter, tea in the dough';
+  else if (lower.indexOf('peach') !== -1 || lower.indexOf('oolong') !== -1) note = 'toasted oolong and white peach, tea in the dough';
+  else if (lower.indexOf('ginger') !== -1) note = 'spiced ginger and molasses, warmth in every bite';
+  else if (lower.indexOf('choc') !== -1) note = 'steeped black tea and dark chunks, tea in the dough';
+  var options;
+  if (kind === 'hook') {
+    options = [
+      t + ', but make it tea-first. Tea\u2019s in the dough.',
+      'Good gossip deserves better cookies \u2014 starting with ' + t + '.',
+      'Don\u2019t eat ' + t + ' alone. SpillT lets you in.'
+    ];
+  } else {
+    options = [
+      t + ' \u2014 ' + note + '. Small-batch, baked in Singapore, made for sharing. Don\u2019t eat this alone.',
+      'Tea\u2019s in the dough. The rest is between us. ' + t + ', ready to split across the table.',
+      'Good gossip deserves better cookies. ' + t + ' is our latest spill \u2014 who are you sharing with?'
+    ];
+  }
+  alfieMsg('Here are 3 ' + (kind === 'hook' ? 'hooks' : 'captions') + ' for \u201c' + t + '\u201d. Pick one, tweak it, copy it:', false);
+  options.forEach(function (opt, i) { alfieMsg((i + 1) + '. ' + opt, false, true); });
+  alfieMsg('I never guess prices, Halal status, or allergens \u2014 check those with Alison before posting.', false);
+}
+function alfieAnswer(raw) {
+  var q = String(raw || '').toLowerCase();
+  function has() {
+    for (var i = 0; i < arguments.length; i++) if (q.indexOf(arguments[i]) !== -1) return true;
+    return false;
+  }
+  if (has('hook')) { alfiePendingGen = 'hook'; return 'Sure \u2014 which flavour or topic? Type it below (e.g. Earl Grey, CNY pop-up, pantry break).'; }
+  if (has('caption')) { alfiePendingGen = 'caption'; return 'Sure \u2014 which flavour or topic is the caption for? Type it below.'; }
+  if (has('sign in', 'sign-in', 'login', 'log in', 'magic link', 'editor access', 'not an editor', 'phoebe')) {
+    return 'Editors sign in at the top of Posts & reels to review: enter your email, tap \u201cEmail me a sign-in link\u201d, then open the link on this device. Only Alison\u2019s and Phoebe\u2019s emails can edit \u2014 Phoebe\u2019s email gets added by Alfie once she supplies it. Team comments/votes need no sign-in, just your name at the top.';
+  }
+  if (has('delete') && has('card', 'reel', 'post')) {
+    return 'Sign in as an editor, open the card, tap \u201cEdit this card\u201d, then \u201cDelete card\u201d at the bottom and confirm. Comments/votes on it stay in the database but stop showing. Editors can also delete individual comments/votes under any card.';
+  }
+  if (has('edit', 'change', 'add') && has('card', 'reel', 'post', 'template')) {
+    return 'Sign in as an editor (top of Posts & reels to review), then tap \u201cEdit this card\u201d on any post/reel to change title, hook, caption, status, date, notes, or replace its photo/video. \u201cAdd post/reel\u201d makes a new card. Home, Create, Ideas, Results and Brand each have their own Edit button too \u2014 everything can be changed in this site, no need to ask Alfie.';
+  }
+  if (has('video', 'trim', 'export', 'webm', 'mp4', 'cover frame', 'text overlay')) {
+    return 'In Create \u2192 \u201cEdit a reel here\u201d: pick a video or load the Baking process reel, set trim start/end, add hook text (top) and caption text (bottom), preview, then Export. Export records in real time as WebM \u2014 keep the tab open. WebM is fine for review/Telegram; Alfie can convert to MP4 for Instagram/TikTok. \u201cDownload cover frame\u201d saves a PNG. Editors can save the edited video straight onto a card.';
+  }
+  if (has('telegram')) {
+    return 'Telegram section: add a posting with title + exact announcement text, date, status and optional photo/video/PDF. Copy the text into t.me/spillt_thetea, then mark it Ready/Posted. Main announcements go to Telegram first, email after. Editors can edit or delete any posting in-site.';
+  }
+  if (has('comment', 'vote', 'approve', 'needs changes')) {
+    return 'Put your name at the top, scroll to the exact post/reel card, then vote Approve or Needs changes and comment right under that card \u2014 it stays attached to that post, even if the card is renamed. Nothing posts without Alison or Kera\u2019s okay.';
+  }
+  if (has('upload', 'media', 'photo', 'replace')) {
+    return 'Editors: open a card\u2019s editor and use \u201cReplace media\u201d to upload a photo/video (max 25 MB), then Save. Telegram postings and the video editor upload too. Editors can delete an uploaded media file from the card editor.';
+  }
+  if (has('who can edit', 'who edits', 'permission', 'admin')) {
+    return 'Only Alison and Phoebe (signed in with their editor emails) can change the dashboard. Everyone else with the link can comment, vote, add Telegram postings and upload \u2014 share the link only with the team.';
+  }
+  if (has('brand', 'voice', 'spelling', 'flavour', 'flavor')) {
+    return 'SpillT spelling is locked. Tea-infused cookies, tea in the dough. Warm not cute, cheeky not loud, crafted not atas, for sharing. Flavours: Earl Grey, Matcha, Peach Oolong, Gingersnap, Dark Choc. Lines: \u201cSpillT lets you in.\u201d \u201cTea\u2019s in the dough. The rest is between us.\u201d Never guess Halal status, allergens, prices, delivery or shelf-life.';
+  }
+  if (has('channel', 'handle', 'instagram', 'tiktok', 'where')) {
+    return 'Instagram @spill.t.co, TikTok @spillt.co, Telegram t.me/spillt_thetea (main announcements first, email after).';
+  }
+  if (has('broken', 'not working', 'error', 'stuck', 'help', 'fix')) {
+    return 'Sorry it\u2019s stuck. Try Refresh latest at the top, check you\u2019re signed in with an editor email for editing, and keep files under 25 MB. Still broken? Use \u201cSend to Alfie\u201d below with what you tapped and what happened \u2014 he\u2019ll pick it up.';
+  }
+  if (has('hello', 'hi', 'hey')) {
+    return 'Hello! I can help with editing cards, hooks/captions, the video editor, Telegram, or anything broken. Tap a quick button or type your question.';
+  }
+  return 'I can help with: editing/adding/deleting cards, sign-in, comments/votes, Telegram postings, video trim/text/cover/export, uploads, brand voice, and writing hooks/captions. For anything else, send it to Alfie with the helpline form below and he\u2019ll pick it up.';
+}
+function renderHelpInbox() {
+  var box = $('alfie-inbox');
+  if (!box) return;
+  clear(box);
+  if (!state.isEditor || !client) return;
+  box.appendChild(el('h3', null, 'Helpline inbox (editors)'));
+  var list = el('div');
+  box.appendChild(list);
+  client.from('help_requests').select('*')
+    .eq('status', 'open').order('created_at', { ascending: false }).limit(50)
+    .then(function (result) {
+      clear(list);
+      if (result.error) {
+        list.appendChild(el('p', 'small', 'Helpline inbox is not live yet \u2014 Alfie needs to finish the one-time database setup.'));
+        return;
+      }
+      var rows = result.data || [];
+      if (!rows.length) { list.appendChild(el('p', 'empty', 'No open help requests.')); return; }
+      rows.forEach(function (r) {
+        var item = el('div', 'item');
+        item.appendChild(el('div', 'meta', r.name + ' \u00b7 ' + fmtDateTime(r.created_at)));
+        item.appendChild(el('div', 'body', r.question));
+        var actions = el('div', 'actions');
+        var resolveBtn = el('button', 'ghost', 'Mark resolved'); resolveBtn.type = 'button';
+        resolveBtn.addEventListener('click', function () {
+          resolveBtn.disabled = true;
+          client.from('help_requests').update({ status: 'resolved' }).eq('id', r.id)
+            .then(function (res) {
+              resolveBtn.disabled = false;
+              if (res.error) { showBanner(editorError(res.error), true); return; }
+              renderHelpInbox();
+            });
+        });
+        var delBtn = el('button', 'danger', 'Delete'); delBtn.type = 'button';
+        delBtn.addEventListener('click', function () {
+          if (!window.confirm('Delete this help request?')) return;
+          delBtn.disabled = true;
+          client.from('help_requests').delete().eq('id', r.id).then(function (res) {
+            delBtn.disabled = false;
+            if (res.error) { showBanner(editorError(res.error), true); return; }
+            renderHelpInbox();
+          });
+        });
+        actions.appendChild(resolveBtn); actions.appendChild(delBtn);
+        item.appendChild(actions);
+        list.appendChild(item);
+      });
+    });
+}
+function initAskAlfie() {
+  var btn = $('ask-alfie-btn'), panel = $('ask-alfie-panel');
+  if (!btn || !panel) return;
+  var greeted = false;
+  btn.addEventListener('click', function () {
+    var open = panel.hidden;
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && !greeted) {
+      greeted = true;
+      alfieMsg('Hello, I\u2019m Alfie\u2019s in-site helper. Quick answers here; anything I can\u2019t fix, send it to Alfie below and he\u2019ll pick it up.', false);
+    }
+    if (open) {
+      if (!$('alfie-help-name').value && getName()) $('alfie-help-name').value = getName();
+      renderHelpInbox();
+    }
+  });
+  panel.querySelectorAll('[data-quick]').forEach(function (q) {
+    q.addEventListener('click', function () {
+      var kind = q.getAttribute('data-quick');
+      var prompts = { edit: 'How do I edit a reel?', hook: 'Write me a hook',
+        caption: 'Write a caption', video: 'Video editor help', broken: "Something's broken" };
+      alfieMsg(prompts[kind], true);
+      alfieMsg(alfieAnswer(prompts[kind]), false);
+    });
+  });
+  $('alfie-chat-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var input = $('alfie-input');
+    var text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    alfieMsg(text, true);
+    if (alfiePendingGen) {
+      var kind = alfiePendingGen;
+      alfiePendingGen = null;
+      alfieGenerate(kind, text);
+      return;
+    }
+    alfieMsg(alfieAnswer(text), false);
+  });
+  $('alfie-help-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (!requireClient()) return;
+    var name = $('alfie-help-name').value.trim() || getName();
+    var question = $('alfie-help-question').value.trim();
+    if (!name) { alfieMsg('Pop your name in first so Alfie knows who to help.', false); return; }
+    if (!question) { alfieMsg('Tell Alfie what you need help with first.', false); return; }
+    var form = event.target;
+    setBusy(form, true);
+    client.from('help_requests').insert({ name: name, question: question })
+      .then(function (result) {
+        setBusy(form, false);
+        if (result.error) {
+          alfieMsg('That did not send \u2014 the helpline may not be live yet. Tell Alison/Alfie directly for now. (' +
+            (result.error.message || 'error') + ')', false);
+          return;
+        }
+        $('alfie-help-question').value = '';
+        alfieMsg('Sent to Alfie. He\u2019ll pick it up \u2014 editors can see it in the helpline inbox here.', false);
+        renderHelpInbox();
+      });
+  });
+}
+
 
 /* ---- Loading ------------------------------------------------------------ */
 function loadAll() {
   renderReview();
   renderGeneral();
+  renderSiteContent();
   if (!client) {
     showBanner('This page is not connected yet. You can read the dashboard; comments, votes, and Telegram will light up once setup is done.', true);
     showEmpty($('updates-list'), 'Not connected yet.');
@@ -820,8 +1891,11 @@ function loadAll() {
     .select('*').order('created_at', { ascending: false }).limit(300);
   var postingsReq = client.from('telegram_postings')
     .select('*').order('created_at', { ascending: false }).limit(100);
+  var itemsReq = client.from('content_items')
+    .select('*').order('section', { ascending: true }).order('sort_order', { ascending: true });
+  var siteReq = client.from('site_content').select('*');
 
-  return Promise.allSettled([commentsReq, votesReq, postingsReq]).then(function (results) {
+  return Promise.allSettled([commentsReq, votesReq, postingsReq, itemsReq, siteReq]).then(function (results) {
     var anyError = false;
     if (results[0].status === 'fulfilled' && !results[0].value.error) {
       state.comments = results[0].value.data || [];
@@ -836,8 +1910,23 @@ function loadAll() {
       anyError = true;
       showEmpty($('telegram-list'), 'Could not load Telegram postings yet.');
     }
+    if (results[3].status === 'fulfilled' && !results[3].value.error &&
+        results[3].value.data && results[3].value.data.length) {
+      state.items = results[3].value.data;
+      state.itemsFromDb = true;
+      $('items-source-note').textContent = 'Cards are live from the dashboard database — editor changes show for everyone.';
+    } else {
+      state.items = builtinItems();
+      state.itemsFromDb = false;
+      $('items-source-note').textContent = 'Showing built-in cards. Editing setup is not live yet — Alfie needs to finish the one-time database setup, then editors can change everything here.';
+    }
+    if (results[4].status === 'fulfilled' && !results[4].value.error && results[4].value.data) {
+      state.siteContent = {};
+      results[4].value.data.forEach(function (row) { state.siteContent[row.key] = row.value || {}; });
+    }
     renderReview();
     renderGeneral();
+    renderSiteContent();
     renderUpdates();
     if (anyError) {
       showBanner('Some sections could not load yet. Anything that did load is shown on this page.', true);
@@ -954,6 +2043,39 @@ $('telegram-form').addEventListener('submit', function (event) {
     }
     renderTelegram();
   });
+  $('editor-signin-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (!requireClient()) return;
+    var email = $('editor-email').value.trim();
+    if (!email) { showBanner('Enter your editor email first.', true); return; }
+    var form = event.target;
+    setBusy(form, true);
+    client.auth.signInWithOtp({
+      email: email,
+      options: { emailRedirectTo: window.location.origin + window.location.pathname }
+    }).then(function (result) {
+      setBusy(form, false);
+      if (result.error) { showBanner(editorError(result.error), true); return; }
+      showBanner('Sign-in link sent to ' + email + ' — open it on this device to edit everything here.', false);
+    });
+  });
+  $('editor-signout').addEventListener('click', function () {
+    if (client && client.auth) client.auth.signOut();
+  });
+  $('add-review-item').addEventListener('click', function () {
+    state.editingItemId = '__new_review';
+    renderReview();
+    $('review').scrollIntoView({ behavior: 'smooth' });
+  });
+  $('add-create-item').addEventListener('click', function () {
+    state.editingItemId = '__new_create';
+    renderReview();
+    $('create').scrollIntoView({ behavior: 'smooth' });
+  });
+  renderSiteContent();
+  initVideoEditor();
+  initAskAlfie();
+  initAuth();
   loadAll();
 })();
 </script>
