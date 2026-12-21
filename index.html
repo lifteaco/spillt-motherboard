@@ -319,7 +319,7 @@
         </div>
       </div>
       <label class="check-row"><input id="tg-pinned" type="checkbox"> Pin this posting</label>
-      <label for="tg-file">Photo, video, or PDF (optional, max 25 MB)</label>
+      <label for="tg-file">Photo, video, or PDF (optional, max 50 MB)</label>
       <input id="tg-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,application/pdf">
       <button type="submit">Add Telegram posting</button>
     </form>
@@ -374,7 +374,7 @@
 var SUPABASE_URL = 'https://bcqhdrqtvwpdbzfeysqv.supabase.co';
 var SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_s0tYnnEBqR15bn7y8gLpNw_2be74ced';
 var UPLOAD_BUCKET = 'team-uploads';
-var MAX_FILE_BYTES = 25 * 1024 * 1024;
+var MAX_FILE_BYTES = 50 * 1024 * 1024;
 var ALLOWED_TYPES = [
   'image/jpeg', 'image/png', 'image/webp', 'image/gif',
   'video/mp4', 'video/quicktime', 'video/webm', 'application/pdf'
@@ -874,7 +874,7 @@ function renderItemEditForm(item) {
    field('Hook', hook), field('Caption', caption), field('Notes', notes),
    field('Targets metric', target), field('Sort order', sortOrder),
    field('Media URL', mediaUrl), field('Media type', mediaType),
-   field('Replace media (upload photo/video, max 25 MB)', file)
+   field('Replace media (upload photo/video, max 50 MB)', file)
   ].forEach(function (n) { form.appendChild(n); });
   var actions = el('div', 'actions');
   var saveBtn = el('button', null, isNew ? 'Add card' : 'Save changes'); saveBtn.type = 'submit';
@@ -915,7 +915,7 @@ function renderItemEditForm(item) {
     event.preventDefault();
     if (!requireClient()) return;
     var chosen = file.files && file.files[0] ? file.files[0] : null;
-    if (chosen && chosen.size > MAX_FILE_BYTES) { showBanner('That file is over 25 MB — please use a smaller one.', true); return; }
+    if (chosen && chosen.size > MAX_FILE_BYTES) { showBanner('That file is over 50 MB — please use a smaller one.', true); return; }
     setBusy(form, true);
     var payload = {
       id: item.id || ('item-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
@@ -1141,7 +1141,7 @@ function renderTelegramEditForm(p) {
   file.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,application/pdf';
   [field('Title', title), field('Announcement text', text), field('Date', date),
    field('Status', status), pinnedWrap,
-   field('Replace attachment (optional, max 25 MB)', file)
+   field('Replace attachment (optional, max 50 MB)', file)
   ].forEach(function (n) { form.appendChild(n); });
   var actions = el('div', 'actions');
   var save = el('button', null, 'Save posting'); save.type = 'submit';
@@ -1156,7 +1156,7 @@ function renderTelegramEditForm(p) {
       showBanner('That file type is not supported.', true); return;
     }
     if (chosen && chosen.size > MAX_FILE_BYTES) {
-      showBanner('That file is over 25 MB — please use a smaller one.', true); return;
+      showBanner('That file is over 50 MB — please use a smaller one.', true); return;
     }
     setBusy(form, true);
     var changes = { title: title.value.trim(), announcement_text: text.value.trim(),
@@ -1707,7 +1707,7 @@ function saveEditedVe(toCard) {
     return;
   }
   var file = new File([ve.blob], 'spillt-reel-' + Date.now() + '.webm', { type: 'video/webm' });
-  if (file.size > MAX_FILE_BYTES) { veStatus('Exported file is over 25 MB — trim it shorter, or download and send it to Alfie.'); return; }
+  if (file.size > MAX_FILE_BYTES) { veStatus('Exported file is over 50 MB — trim it shorter, or download and send it to Alfie.'); return; }
   $('ve-save-card').disabled = true; $('ve-upload-only').disabled = true;
   uploadToBucket(file, 'edited').then(function (up) {
     if (!toCard) {
@@ -1957,7 +1957,7 @@ function alfieAnswer(raw) {
     return 'Put your name at the top, scroll to the exact post/reel card, then vote Approve or Needs changes and comment right under that card \u2014 it stays attached to that post, even if the card is renamed. Nothing posts without Alison or Kera\u2019s okay.';
   }
   if (has('upload', 'media', 'photo', 'replace')) {
-    return 'Editors: open a card\u2019s editor and use \u201cReplace media\u201d to upload a photo/video (max 25 MB), then Save. Telegram postings and the video editor upload too. Editors can delete an uploaded media file from the card editor.';
+    return 'Editors: open a card\u2019s editor and use \u201cReplace media\u201d to upload a photo/video (max 50 MB), then Save. Telegram postings and the video editor upload too. Editors can delete an uploaded media file from the card editor.';
   }
   if (has('who can edit', 'who edits', 'permission', 'admin')) {
     return 'Only Alison and Phoebe (signed in with their editor emails) can change the dashboard. Everyone else with the link can comment, vote, add Telegram postings and upload \u2014 share the link only with the team.';
@@ -1969,7 +1969,7 @@ function alfieAnswer(raw) {
     return 'Instagram @spill.t.co, TikTok @spillt.co, Telegram t.me/spillt_thetea (main announcements first, email after).';
   }
   if (has('broken', 'not working', 'error', 'stuck', 'help', 'fix')) {
-    return 'Sorry it\u2019s stuck. Try Refresh latest at the top, check you\u2019re signed in with an editor email for editing, and keep files under 25 MB. Still broken? Tell me what you tapped and what happened, or send this to Alfie and he\u2019ll pick it up.';
+    return 'Sorry it\u2019s stuck. Try Refresh latest at the top, check you\u2019re signed in with an editor email for editing, and keep files under 50 MB. Still broken? Tell me what you tapped and what happened, or send this to Alfie and he\u2019ll pick it up.';
   }
   if (has('hello', 'hi', 'hey')) {
     return 'Hello! I can help with editing cards, hooks/captions, the video editor, Telegram, or anything broken. Tap a quick button or type your question.';
@@ -2219,7 +2219,7 @@ $('telegram-form').addEventListener('submit', function (event) {
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
-      showBanner('That file is over 25 MB — please use a smaller one.', true);
+      showBanner('That file is over 50 MB — please use a smaller one.', true);
       return;
     }
   }

@@ -260,7 +260,7 @@ create policy "editors can delete telegram postings"
 -- ---------------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
-  'team-uploads', 'team-uploads', true, 26214400,
+  'team-uploads', 'team-uploads', true, 52428800,
   array['image/jpeg','image/png','image/webp','image/gif',
         'video/mp4','video/quicktime','video/webm','application/pdf']
 )

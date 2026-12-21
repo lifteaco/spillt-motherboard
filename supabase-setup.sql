@@ -181,7 +181,7 @@ create policy "anon can update telegram status and pinned"
 
 -- ---------------------------------------------------------------------------
 -- Storage bucket for Telegram posting attachments
--- Public bucket, 25 MB per file, images / video / PDF only.
+-- Public bucket, 50 MB per file, images / video / PDF only.
 -- Anon can read and upload; no update or delete policy is created.
 -- ---------------------------------------------------------------------------
 
@@ -190,7 +190,7 @@ values (
   'team-uploads',
   'team-uploads',
   true,
-  26214400,
+  52428800,
   array[
     'image/jpeg',
     'image/png',
