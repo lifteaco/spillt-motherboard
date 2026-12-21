@@ -2061,34 +2061,25 @@ function alfieCompressVideo(file, maxShort, maxLong, maxBps, onProgress) {
     });
   });
 }
-function alfieSubmitFile(info, button) {
-  /* info: {name, size, url, path, type} */
+function alfieSubmitFile(info) {
+  /* info: {name, size, url, path, type} — resolves {ok, where} or
+     {ok:false, detail, logged}; never rejects. */
   var who = getName() || 'Team';
   var baseTitle = String(info.name || 'Video').replace(/\.[^.]+$/, '')
     .replace(/[-_]+/g, ' ').trim().slice(0, 160) || 'Submitted video';
   var isVideo = info.type.indexOf('video/') === 0;
   var isImage = info.type.indexOf('image/') === 0;
-  button.disabled = true;
-  button.textContent = 'Submitting…';
-  function landed(where) {
-    button.textContent = 'Submitted ✓';
-    alfieMsg(where, false);
-  }
   function fallback(err) {
     var detail = err && err.message ? err.message : String(err || 'error');
-    alfieLogHelp('File submitted via Ask Alfie by ' + who + ': ' + info.name +
+    return alfieLogHelp('File submitted via Ask Alfie by ' + who + ': ' + info.name +
       ' (' + alfieFmtSize(info.size) + ') ' + info.url +
       ' — direct submit failed: ' + detail).then(function (logged) {
-      button.disabled = false;
-      button.textContent = 'Submit to Motherboard';
-      alfieMsg(logged
-        ? 'Direct submit hit a snag (' + detail + '), so I\u2019ve put it in the helpline inbox for Alfie/editors instead — it\u2019s saved at ' + info.url
-        : 'Submit failed (' + detail + ') and the helpline did not save either. Your file is saved at ' + info.url + ' — please tell Alfie/Alison directly.', false);
+      return { ok: false, detail: detail, logged: logged };
     });
   }
-  if (!client) { fallback(new Error('not connected')); return; }
+  if (!client) return fallback(new Error('not connected'));
   if (state.isEditor) {
-    client.from('content_items').insert({
+    return client.from('content_items').insert({
       id: 'review-' + Date.now().toString(36),
       section: 'review',
       title: baseTitle,
@@ -2103,13 +2094,12 @@ function alfieSubmitFile(info, button) {
       media_type: isVideo ? 'video' : (isImage ? 'image' : ''),
       sort_order: 99
     }).then(function (result) {
-      if (result.error) { fallback(result.error); return; }
-      landed('Submitted as a reel card ✓ — find it in Posts & reels to review.');
+      if (result.error) return fallback(result.error);
       loadAll();
+      return { ok: true, where: 'Uploaded straight to Motherboard \u2713 \u2014 reel card in Posts & reels to review.' };
     }).catch(fallback);
-    return;
   }
-  client.from('telegram_postings').insert({
+  return client.from('telegram_postings').insert({
     author_name: who,
     title: baseTitle,
     announcement_text: 'Video submitted via Ask Alfie by ' + who,
@@ -2120,18 +2110,21 @@ function alfieSubmitFile(info, button) {
     attachment_name: String(info.name || '').slice(0, 255),
     attachment_type: info.type
   }).then(function (result) {
-    if (result.error) { fallback(result.error); return; }
-    landed('Submitted ✓ — saved as a draft in the Telegram section for Kera/editors to pick up.');
+    if (result.error) return fallback(result.error);
     loadAll();
+    return { ok: true, where: 'Uploaded straight \u2713 \u2014 saved as Telegram draft for Kera/editors.' };
   }).catch(fallback);
 }
 function alfieFileResult(info, note) {
-  /* Alfie sends the file back: preview + Save/Download + Submit. */
+  /* Alfie sends the file back (preview + Save/Download) and submits it
+     straight to the Motherboard — no extra tap. Retry button only if
+     the auto-submit fails. */
   var box = $('alfie-messages');
   var msg = el('div', 'alfie-msg');
-  var text = 'Here it is back for you: ' + info.name + ' (' + alfieFmtSize(info.size) + ').' +
-    (note ? ' ' + note : '') + ' Save it to your phone, or submit it to the Motherboard.';
-  msg.appendChild(el('span', null, text));
+  var span = el('span', null, 'Here it is back for you: ' + info.name +
+    ' (' + alfieFmtSize(info.size) + ').' + (note ? ' ' + note : '') +
+    ' Uploading it straight to the Motherboard\u2026');
+  msg.appendChild(span);
   if (info.type.indexOf('video/') === 0) {
     var video = document.createElement('video');
     video.src = info.url;
@@ -2152,15 +2145,41 @@ function alfieFileResult(info, note) {
   dl.download = info.name;
   dl.target = '_blank';
   dl.rel = 'noopener';
-  dl.textContent = '⬇ Save / Download (' + alfieFmtSize(info.size) + ')';
+  dl.textContent = '\u2B07 Save / Download (' + alfieFmtSize(info.size) + ')';
   msg.appendChild(dl);
-  var submit = el('button', 'alfie-submit', 'Submit to Motherboard');
-  submit.type = 'button';
-  submit.addEventListener('click', function () { alfieSubmitFile(info, submit); });
-  msg.appendChild(submit);
   box.appendChild(msg);
-  alfieRecord(text + ' ' + info.url, false);
   alfieScroll();
+  function attempt(retryBtn) {
+    if (retryBtn) { retryBtn.disabled = true; retryBtn.textContent = 'Retrying\u2026'; }
+    return alfieSubmitFile(info).then(function (res) {
+      if (res.ok) {
+        if (retryBtn && retryBtn.parentNode) retryBtn.parentNode.removeChild(retryBtn);
+        var text = res.where + ' ' + info.name + ' (' + alfieFmtSize(info.size) + ').' +
+          (note ? ' ' + note : '') + ' Save it to your phone with the button below.';
+        span.textContent = text;
+        alfieRecord(text + ' ' + info.url, false);
+      } else {
+        var failText = 'Your file is saved (' + info.name + ', ' + alfieFmtSize(info.size) +
+          '), but uploading it straight hit a snag (' + res.detail + ').' +
+          (res.logged
+            ? ' I\u2019ve put it in the helpline inbox for Alfie/editors \u2014 or tap Retry submit.'
+            : ' The helpline did not save either \u2014 tap Retry submit, or tell Alfie/Alison directly.');
+        span.textContent = failText;
+        alfieRecord(failText + ' ' + info.url, false);
+        if (!retryBtn) {
+          retryBtn = el('button', 'alfie-submit', 'Retry submit');
+          retryBtn.type = 'button';
+          retryBtn.addEventListener('click', function () { attempt(retryBtn); });
+          msg.appendChild(retryBtn);
+        } else {
+          retryBtn.disabled = false;
+          retryBtn.textContent = 'Retry submit';
+        }
+      }
+      alfieScroll();
+    });
+  }
+  return attempt(null);
 }
 function alfieBigFileFallback(file, note, why) {
   var who = getName() || 'Team';
@@ -2233,13 +2252,12 @@ async function alfieSendOne(file, note, label) {
     }
     status.set((label ? label + ': ' : '') + 'Uploading ' + toUpload.name + ' (' + alfieFmtSize(toUpload.size) + ')…');
     var up = await alfieUploadInbox(toUpload);
-    var logged = await alfieLogHelp(
+    await alfieLogHelp(
       'File sent to Alfie: ' + file.name + ' (' + alfieFmtSize(file.size) + ')' +
       (compressedNote ? ' ' + compressedNote : '') + ' ' + up.url +
       ' — sent by ' + who + '.' + (note ? ' Message: ' + note : ''));
     status.remove();
-    alfieMsg('Sent to Alfie ✓' + (logged ? ' Editors can see it in the helpline inbox.' : ''), false);
-    alfieFileResult({
+    await alfieFileResult({
       name: toUpload.name, size: toUpload.size, url: up.url,
       path: up.path, type: toUpload.type
     }, compressedNote);
@@ -2270,7 +2288,7 @@ async function alfieSendFiles(files, note) {
       } catch (err) { /* alfieSendOne already reported it in chat */ }
     }
     if (files.length > 1) {
-      alfieMsg('Done — ' + sent + ' of ' + files.length + ' files sent to Alfie' +
+      alfieMsg('Done — ' + sent + ' of ' + files.length + ' files uploaded straight' +
         (sent === files.length ? ' ✓' : '. The rest are explained above.'), false);
     }
   } finally {
@@ -2340,7 +2358,7 @@ function alfieAnswer(raw) {
     return 'Put your name at the top, scroll to the exact post/reel card, then vote Approve or Needs changes and comment right under that card \u2014 it stays attached to that post, even if the card is renamed. Nothing posts without Alison or Kera\u2019s okay.';
   }
   if (has('upload', 'media', 'photo', 'replace')) {
-    return 'Tap the \uD83D\uDCCE button in this chat to send a photo/video/PDF straight to Alfie \u2014 big videos get compressed here first, then I send the file back so you can save it and submit it to the Motherboard. Editors can also upload via a card\u2019s \u201cReplace media\u201d (max 50 MB), Telegram postings, or the video editor.';
+    return 'Tap the \uD83D\uDCCE button in this chat to send a photo/video/PDF straight to Alfie \u2014 big videos get compressed here first, then I upload it straight to the Motherboard and send it back so you can save it too. Editors can also upload via a card\u2019s \u201cReplace media\u201d (max 50 MB), Telegram postings, or the video editor.';
   }
   if (has('who can edit', 'who edits', 'permission', 'admin')) {
     return 'Only Alison and Phoebe (signed in with their editor emails) can change the dashboard. Everyone else with the link can comment, vote, add Telegram postings and upload \u2014 share the link only with the team.';
