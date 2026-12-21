@@ -72,6 +72,16 @@
   .swatch{border-radius:12px;padding:14px 12px;min-height:74px;border:1px solid #eadfc8}
   .swatch b{display:block}
   .brand-detail h3{margin-top:26px}
+  .carousel{position:relative;margin:10px 0}
+  .carousel-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:14px;scrollbar-width:none}
+  .carousel-track::-webkit-scrollbar{display:none}
+  .carousel-slide{flex:0 0 100%;scroll-snap-align:start;position:relative;background:#000}
+  .carousel-slide img,.carousel-slide video{width:100%;max-height:560px;object-fit:contain;display:block;margin:0;border-radius:0}
+  .carousel-badge{position:absolute;top:10px;right:10px;background:rgba(30,22,49,.85);color:#fff;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800;z-index:2}
+  .carousel-seq{position:absolute;top:10px;left:10px;background:var(--persimmon);color:#fff;border-radius:999px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-weight:900;z-index:2}
+  .carousel-dots{text-align:center;font-size:18px;letter-spacing:4px;color:var(--muted);line-height:1}
+  .media-manager .item{display:flex;align-items:center;gap:8px}
+  .media-manager .item button{margin:0;padding:6px 10px}
   body.is-editor .subtabs button.editor-only{display:inline-block}
   section{scroll-margin-top:64px}
   .card{background:var(--butter);color:var(--plum);border-radius:20px;padding:20px;margin:16px 0}
@@ -1585,6 +1595,22 @@ function qcRunFull(opts, outEl, btn) {
     if (btn) btn.disabled = false;
   });
 }
+function mediaList(item) {
+  if (!item || !item.media_url) return [];
+  var raw = String(item.media_url).trim();
+  if (raw.charAt(0) === '[') {
+    try {
+      var parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter(function (m) { return m && m.url; });
+    } catch (e) { /* fall through */ }
+  }
+  return [{ url: raw, type: item.media_type || '' }];
+}
+function encodeMedia(list) {
+  if (!list.length) return { media_url: '', media_type: '' };
+  if (list.length === 1) return { media_url: list[0].url, media_type: list[0].type || '' };
+  return { media_url: JSON.stringify(list), media_type: 'carousel' };
+}
 function renderReviewItem(item) {
   var card = el('article', 'review-item');
   card.id = item.id;
@@ -1600,21 +1626,31 @@ function renderReviewItem(item) {
   card.appendChild(pills);
   card.appendChild(el('p', 'small', item.date_label || ''));
 
-  if (item.media_type === 'video' && item.media_url) {
-    var video = document.createElement('video');
-    video.src = item.media_url;
-    video.controls = true;
-    video.preload = 'metadata';
-    video.playsInline = true;
-    card.appendChild(video);
-  }
-  if (item.media_type === 'image' && item.media_url) {
-    var img = document.createElement('img');
-    img.className = 'media';
-    img.src = item.media_url;
-    img.alt = item.title;
-    img.loading = 'lazy';
-    card.appendChild(img);
+  var media = mediaList(item);
+  if (media.length) {
+    var carousel = el('div', 'carousel');
+    var track = el('div', 'carousel-track');
+    media.forEach(function (m, idx) {
+      var slide = el('div', 'carousel-slide');
+      slide.appendChild(el('span', 'carousel-seq', String(idx + 1)));
+      slide.appendChild(el('span', 'carousel-badge', (idx + 1) + '/' + media.length));
+      if (m.type === 'video') {
+        var video = document.createElement('video');
+        video.src = m.url; video.controls = true; video.preload = 'metadata'; video.playsInline = true;
+        slide.appendChild(video);
+      } else {
+        var img = document.createElement('img');
+        img.className = 'media'; img.src = m.url; img.alt = item.title + ' ' + (idx + 1) + ' of ' + media.length; img.loading = 'lazy';
+        slide.appendChild(img);
+      }
+      track.appendChild(slide);
+    });
+    carousel.appendChild(track);
+    if (media.length > 1) {
+      carousel.appendChild(el('div', 'carousel-dots', media.map(function () { return '\u2022'; }).join('')));
+      carousel.appendChild(el('p', 'small', media.length + ' photos/reels in this post — swipe sideways like Instagram. Numbers show the posting sequence.'));
+    }
+    card.appendChild(carousel);
   }
 
   card.appendChild(el('p', 'hook', 'Hook: “' + item.hook + '”'));
@@ -1652,11 +1688,11 @@ function renderReviewItem(item) {
     qcRunFull({ title: item.title, hook: item.hook, caption: item.caption,
       notes: item.notes, hasMedia: !!item.media_url, status: item.status,
       needsChanges: counts.needs_changes, approves: counts.approve,
-      mediaUrl: item.media_url, mediaType: item.media_type, qcKey: 'card:' + item.id }, qcOut, qcBtn);
+      mediaUrl: media.length ? media[0].url : '', mediaType: media.length ? media[0].type : '', qcKey: 'card:' + item.id }, qcOut, qcBtn);
   });
   actions.appendChild(qcBtn);
   var cardFileId = 'card-file-' + String(item.id).replace(/[^A-Za-z0-9_-]/g, '-');
-  var cardUpload = el('label', 'card-upload', '\uD83D\uDCCE Upload final media');
+  var cardUpload = el('label', 'card-upload', '\uD83D\uDCCE Add photos/reels');
   cardUpload.setAttribute('for', cardFileId);
   cardUpload.title = 'Upload photo/video straight to this card';
   cardUpload.setAttribute('aria-label', 'Upload media to ' + item.title);
@@ -1664,7 +1700,8 @@ function renderReviewItem(item) {
   cardFile.id = cardFileId;
   cardFile.type = 'file';
   cardFile.className = 'visually-hidden';
-  cardFile.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,application/pdf,.jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm,.pdf';
+  cardFile.multiple = true;
+  cardFile.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,.jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm';
   cardFile.addEventListener('change', function () {
     var files = cardFile.files ? Array.prototype.slice.call(cardFile.files) : [];
     cardFile.value = '';
@@ -1674,7 +1711,10 @@ function renderReviewItem(item) {
       alfieMsg('Still sending the last batch \u2014 give it a moment, then upload to \u201C' + item.title + '\u201D again.', false);
       return;
     }
-    alfieMsg('Sending the final file straight to \u201C' + item.title + '\u201D. Wrong file? Tap Undo upload straight after.', false);
+    var startSeq = mediaList(item).length;
+    alfieMsg('Adding to \u201C' + item.title + '\u201D in this sequence:\n' +
+      files.map(function (f, i) { return (startSeq + i + 1) + '. ' + f.name; }).join('\n') +
+      '\nUnlimited photos/reels per card, like Instagram. Wrong one? Tap Undo upload straight after.', false);
     alfieSendFiles(files, '', { type: 'card', id: item.id, title: item.title });
   });
   actions.appendChild(cardUpload);
@@ -1823,16 +1863,36 @@ function renderItemEditForm(item) {
   var target = textInput(item.target_metric, 60);
   var sortOrder = document.createElement('input'); sortOrder.type = 'number'; sortOrder.step = '1';
   sortOrder.value = item.sort_order || 99;
-  var mediaUrl = textInput(item.media_url, 1000);
-  var mediaType = selectInput([['','No media'],['video','Video'],['image','Image']], item.media_type || '');
-  var file = document.createElement('input'); file.type = 'file';
+  var mediaItems = mediaList(item).slice();
+  var mediaManager = el('div', 'media-manager');
+  function renderMediaManager() {
+    clear(mediaManager);
+    if (!mediaItems.length) mediaManager.appendChild(el('p', 'empty', 'No photos/reels yet — add unlimited below, like Instagram.'));
+    mediaItems.forEach(function (m, idx) {
+      var row = el('div', 'item');
+      row.appendChild(el('b', null, String(idx + 1) + '.'));
+      row.appendChild(el('span', 'small', (m.type || 'media') + ' · ' + String(m.url).split('/').pop()));
+      var up = el('button', 'ghost', '\u2191'); up.type = 'button'; up.title = 'Move earlier';
+      up.disabled = idx === 0;
+      up.addEventListener('click', function () { var t = mediaItems[idx - 1]; mediaItems[idx - 1] = mediaItems[idx]; mediaItems[idx] = t; renderMediaManager(); });
+      var down = el('button', 'ghost', '\u2193'); down.type = 'button'; down.title = 'Move later';
+      down.disabled = idx === mediaItems.length - 1;
+      down.addEventListener('click', function () { var t = mediaItems[idx + 1]; mediaItems[idx + 1] = mediaItems[idx]; mediaItems[idx] = t; renderMediaManager(); });
+      var remove = el('button', 'danger', 'Remove'); remove.type = 'button';
+      remove.addEventListener('click', function () { mediaItems.splice(idx, 1); renderMediaManager(); });
+      row.appendChild(up); row.appendChild(down); row.appendChild(remove);
+      mediaManager.appendChild(row);
+    });
+  }
+  renderMediaManager();
+  var file = document.createElement('input'); file.type = 'file'; file.multiple = true;
   file.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm';
   [field('Title', title), field('Section', section), field('Format', format),
    field('Platform', platform), field('Status', status), field('Scheduled posting date', scheduledDate), field('Date note (optional)', dateLabel),
    field('Hook', hook), field('Caption', caption), field('Notes', notes),
    field('Targets metric', target), field('Sort order', sortOrder),
-   field('Media URL', mediaUrl), field('Media type', mediaType),
-   field('Replace media (upload photo/video, max 50 MB)', file)
+   field('Photos/reels in this post (sequence order)', mediaManager),
+   field('Add more photos/reels (unlimited, max 50 MB each)', file)
   ].forEach(function (n) { form.appendChild(n); });
   var actions = el('div', 'actions');
   var saveBtn = el('button', null, isNew ? 'Add card' : 'Save changes'); saveBtn.type = 'submit';
@@ -1853,7 +1913,7 @@ function renderItemEditForm(item) {
       });
     });
     actions.appendChild(delBtn);
-    var existingPath = storagePathFromUrl(item.media_url);
+    var existingPath = mediaItems.length === 1 ? storagePathFromUrl(mediaItems[0].url) : null;
     if (existingPath) {
       var delFileBtn = el('button', 'danger', 'Delete uploaded media file'); delFileBtn.type = 'button';
       delFileBtn.addEventListener('click', function () {
@@ -1872,8 +1932,9 @@ function renderItemEditForm(item) {
   form.addEventListener('submit', function (event) {
     event.preventDefault();
     if (!requireClient()) return;
-    var chosen = file.files && file.files[0] ? file.files[0] : null;
-    if (chosen && chosen.size > MAX_FILE_BYTES) { showBanner('That file is over 50 MB — please use a smaller one.', true); return; }
+    var chosenFiles = file.files ? Array.prototype.slice.call(file.files) : [];
+    var chosen = chosenFiles[0] || null;
+    if (chosenFiles.some(function (f) { return f.size > MAX_FILE_BYTES; })) { showBanner('One file is over 50 MB — please use a smaller one.', true); return; }
     setBusy(form, true);
     var payload = {
       id: item.id || ('item-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
@@ -1882,15 +1943,20 @@ function renderItemEditForm(item) {
       date_label: scheduledDate.value ? scheduledDate.value + (dateLabel.value.trim() ? ' · ' + dateLabel.value.trim() : '') : dateLabel.value.trim(),
       hook: hook.value.trim(), caption: caption.value.trim(), notes: notes.value.trim(),
       target_metric: target.value.trim(), sort_order: parseInt(sortOrder.value, 10) || 99,
-      media_url: mediaUrl.value.trim(), media_type: mediaType.value
+      media_url: encodeMedia(mediaItems).media_url, media_type: encodeMedia(mediaItems).media_type
     };
     if (!payload.title) { setBusy(form, false); showBanner('Give the card a title first.', true); return; }
     var uploadedPath = null;
-    var uploadStep = chosen ? uploadToBucket(chosen, 'content').then(function (up) {
-      payload.media_url = up.url;
-      payload.media_type = chosen.type.indexOf('video/') === 0 ? 'video' : 'image';
-      uploadedPath = up.path;
-    }) : Promise.resolve();
+    var uploadStep = chosenFiles.reduce(function (chain, f) {
+      return chain.then(function () {
+        return uploadToBucket(f, 'content').then(function (up) {
+          mediaItems.push({ url: up.url, type: f.type.indexOf('video/') === 0 ? 'video' : 'image' });
+          uploadedPath = up.path;
+          var encoded = encodeMedia(mediaItems);
+          payload.media_url = encoded.media_url; payload.media_type = encoded.media_type;
+        });
+      });
+    }, Promise.resolve());
     uploadStep.then(function () {
       return client.from('content_items').upsert(payload).select().single();
     }).then(function (result) {
@@ -3299,7 +3365,7 @@ function alfieAskDestination(files, note) {
   return new Promise(function (resolve) {
     var box = $('alfie-messages');
     var msg = el('div', 'alfie-msg');
-    var names = files.map(function (f) { return f.name; }).join(', ');
+    var names = files.map(function (f, i) { return (i + 1) + '. ' + f.name; }).join('\n');
     var span = el('span', null, 'Where should this go?' +
       (files.length > 1 ? ' (' + files.length + ' files — one destination for all of them)' : '') +
       '\n\uD83D\uDCCE ' + names);
@@ -3370,18 +3436,20 @@ function alfieSubmitFile(info, dest) {
     return client.from('content_items').select('media_url,media_type')
       .eq('id', dest.id).single().then(function (before) {
         if (before.error) return fallback(before.error);
+        var list = mediaList(before.data);
+        list.push({ url: info.url, type: isVideo ? 'video' : (isImage ? 'image' : '') });
+        var encoded = encodeMedia(list);
         return client.from('content_items')
-          .update({ media_url: info.url,
-            media_type: isVideo ? 'video' : (isImage ? 'image' : '') })
+          .update(encoded)
           .eq('id', dest.id).select().then(function (result) {
             if (result.error) return fallback(result.error);
             if (!result.data || !result.data.length) return fallback(new Error('card not found'));
             loadAll();
-            return { ok: true, where: 'Sent to \u201C' + dest.title + '\u201D \u2713',
+            return { ok: true, where: 'Added as #' + list.length + ' to \u201C' + dest.title + '\u201D \u2713 (' + list.length + ' in this post)',
               undo: { kind: 'card-media', cardId: dest.id,
                 prevUrl: before.data.media_url || '', prevType: before.data.media_type || '',
-                newUrl: info.url, path: info.path,
-                label: 'Photo/reel uploaded to \u201C' + dest.title + '\u201D. Wrong one?' } };
+                newUrl: encoded.media_url, path: info.path,
+                label: 'Photo/reel #' + list.length + ' added to \u201C' + dest.title + '\u201D. Wrong one?' } };
           });
       }).catch(fallback);
   }
@@ -3404,7 +3472,8 @@ function alfieSubmitFile(info, dest) {
     }).select().single().then(function (result) {
       if (result.error) return fallback(result.error);
       loadAll();
-      return { ok: true, where: 'Uploaded straight to Motherboard \u2713 \u2014 reel card in Posts & reels to review.',
+      dest.type = 'card'; dest.id = newCardId; dest.title = baseTitle;
+      return { ok: true, where: 'Uploaded straight to Motherboard \u2713 \u2014 new final-post card, this is #1. More selected files will be added to the same card in sequence.',
         undo: { kind: 'new-card', cardId: newCardId, path: info.path,
           label: 'New reel card created from \u201C' + info.name + '\u201D. Wrong one?' } };
     }).catch(fallback);
