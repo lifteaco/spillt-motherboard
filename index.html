@@ -44,6 +44,17 @@
   .more-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
   .more-grid button{margin:0;padding:18px 12px;background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender);text-align:left}
   .more-grid button span{display:block;font-weight:500;font-size:13px;margin-top:4px}
+  .cal-month{margin:16px 0}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal-dow{font-size:11px;font-weight:800;text-align:center;color:var(--muted);padding:4px 0}
+  .cal-day{min-height:58px;border:1px solid #eadfc8;border-radius:10px;padding:4px;background:#fffdf7;overflow:hidden}
+  .cal-day.empty{background:transparent;border-color:transparent}
+  .cal-day.today{border:2px solid var(--persimmon)}
+  .cal-num{font-size:12px;font-weight:800}
+  .cal-chip{display:block;width:100%;margin:3px 0 0;padding:3px 4px;border-radius:6px;background:var(--lavender);color:var(--plum);font-size:10px;line-height:1.25;text-align:left;overflow:hidden}
+  .cal-chip.telegram{background:var(--persimmon);color:#fff}
+  .cal-chip.notfinal{background:var(--mist);color:var(--muted)}
+  .cal-upcoming .item{cursor:pointer}
   body.is-editor .subtabs button.editor-only{display:inline-block}
   section{scroll-margin-top:64px}
   .card{background:var(--butter);color:var(--plum);border-radius:20px;padding:20px;margin:16px 0}
@@ -212,7 +223,7 @@
       <button type="button" data-go-tab="telegram" class="secondary">Telegram postings</button>
     </div>
     <div class="row"><button id="refresh" type="button" class="ghost">Refresh latest</button></div>
-    <div class="subtabs" role="tablist" aria-label="home sub-sections"><button type="button" data-subtab-btn="home:focus">Focus</button><button type="button" data-subtab-btn="home:needs">Needs review</button><button type="button" data-subtab-btn="home:updates">Updates</button><button type="button" data-subtab-btn="home:edit" class="editor-only">Edit</button></div>
+    <div class="subtabs" role="tablist" aria-label="home sub-sections"><button type="button" data-subtab-btn="home:focus">Focus</button><button type="button" data-subtab-btn="home:calendar">Calendar</button><button type="button" data-subtab-btn="home:needs">Needs review</button><button type="button" data-subtab-btn="home:updates">Updates</button><button type="button" data-subtab-btn="home:edit" class="editor-only">Edit</button></div>
     <div class="subtab-panel" data-subtab-panel="home:focus">
     <h3>This week's focus</h3>
     <p id="home-focus"></p>
@@ -220,6 +231,13 @@
     <div class="stats" id="home-stats"></div>
     <p id="home-working"></p>
     <p class="small" id="home-tiktok-note"></p>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="home:calendar" hidden>
+    <h3>Posting calendar</h3>
+    <p class="small">Scheduled final posts and Telegram postings. Tap any item to jump to it. Editors set a date in “Edit on this page” → Scheduled posting date.</p>
+    <div id="calendar-upcoming"></div>
+    <div id="calendar-months"></div>
+    <div id="calendar-nodate"></div>
     </div>
     <div class="subtab-panel" data-subtab-panel="home:needs" hidden>
     <h3>Needs your review</h3>
@@ -1727,7 +1745,11 @@ function renderItemEditForm(item) {
     statusOptions.unshift([item.status, item.status]);
   }
   var status = selectInput(statusOptions, item.status || 'Not final yet');
-  var dateLabel = textInput(item.date_label, 120);
+  var scheduledMatch = /^(\d{4}-\d{2}-\d{2})(?:\s*·\s*)?(.*)$/.exec(item.date_label || '');
+  var scheduledDate = document.createElement('input');
+  scheduledDate.type = 'date';
+  scheduledDate.value = scheduledMatch ? scheduledMatch[1] : '';
+  var dateLabel = textInput(scheduledMatch ? scheduledMatch[2] : item.date_label, 120);
   var hook = areaInput(item.hook, 500);
   var caption = areaInput(item.caption, 2000);
   var notes = areaInput(item.notes, 2000);
@@ -1739,7 +1761,7 @@ function renderItemEditForm(item) {
   var file = document.createElement('input'); file.type = 'file';
   file.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm';
   [field('Title', title), field('Section', section), field('Format', format),
-   field('Platform', platform), field('Status', status), field('Date label', dateLabel),
+   field('Platform', platform), field('Status', status), field('Scheduled posting date', scheduledDate), field('Date note (optional)', dateLabel),
    field('Hook', hook), field('Caption', caption), field('Notes', notes),
    field('Targets metric', target), field('Sort order', sortOrder),
    field('Media URL', mediaUrl), field('Media type', mediaType),
@@ -1789,7 +1811,8 @@ function renderItemEditForm(item) {
     var payload = {
       id: item.id || ('item-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
       section: section.value, title: title.value.trim(), format: format.value.trim(),
-      platform: platform.value.trim(), status: status.value.trim(), date_label: dateLabel.value.trim(),
+      platform: platform.value.trim(), status: status.value.trim(),
+      date_label: scheduledDate.value ? scheduledDate.value + (dateLabel.value.trim() ? ' · ' + dateLabel.value.trim() : '') : dateLabel.value.trim(),
       hook: hook.value.trim(), caption: caption.value.trim(), notes: notes.value.trim(),
       target_metric: target.value.trim(), sort_order: parseInt(sortOrder.value, 10) || 99,
       media_url: mediaUrl.value.trim(), media_type: mediaType.value
@@ -1936,8 +1959,109 @@ function buildUpdates() {
   updates.sort(function (a, b) { return new Date(b.when).getTime() - new Date(a.when).getTime(); });
   return updates.slice(0, 12);
 }
+function parseScheduledDate(item) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(item.date_label || '');
+  if (m) return { date: new Date(+m[1], +m[2] - 1, +m[3]), exact: true };
+  var text = (item.date_label || '') + ' ' + (item.status || '');
+  var months = { jan:0, feb:1, mar:2, apr:3, may:4, jun:5, jul:6, aug:7, sep:8, oct:9, nov:10, dec:11 };
+  var d = /(before|ahead of|by)\s+(?:\w+\s+)?(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)(?:\s+(\d{4}))?/i.exec(text);
+  if (d) {
+    var now = new Date();
+    var year = d[4] ? +d[4] : now.getFullYear();
+    var date = new Date(year, months[d[3].toLowerCase()], +d[2]);
+    if (!d[4] && date < new Date(now.getFullYear(), now.getMonth(), now.getDate())) date.setFullYear(year + 1);
+    return { date: date, exact: false };
+  }
+  return null;
+}
+function calendarEntries() {
+  var entries = [];
+  itemsIn('review').forEach(function (item) {
+    if (/posted/i.test(item.status || '')) return;
+    var parsed = parseScheduledDate(item);
+    entries.push({ title: item.title, date: parsed ? parsed.date : null,
+      exact: parsed ? parsed.exact : false, kind: isFinalItem(item) ? 'final' : 'notfinal',
+      label: isFinalItem(item) ? 'Final post' : 'Not final yet', target: item.id });
+  });
+  state.postings.forEach(function (posting) {
+    if (posting.status === 'posted') return;
+    var date = null;
+    if (posting.posting_date) {
+      var parts = posting.posting_date.split('-');
+      date = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+    }
+    entries.push({ title: posting.title, date: date, exact: !!date, kind: 'telegram',
+      label: 'Telegram · ' + posting.status, target: 'telegram-' + posting.id });
+  });
+  return entries;
+}
+function fmtCalDate(date) {
+  return date.toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+function renderCalendar() {
+  var upcoming = $('calendar-upcoming');
+  var monthsBox = $('calendar-months');
+  var nodateBox = $('calendar-nodate');
+  if (!upcoming || !monthsBox || !nodateBox) return;
+  clear(upcoming); clear(monthsBox); clear(nodateBox);
+  var today = new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  var entries = calendarEntries();
+  var dated = entries.filter(function (e) { return e.date && e.date >= today; })
+    .sort(function (a, b) { return a.date - b.date; });
+  upcoming.appendChild(el('h4', null, 'Coming up'));
+  var list = el('div', 'cal-upcoming');
+  if (!dated.length) list.appendChild(el('p', 'empty', 'Nothing scheduled yet. Set a Scheduled posting date on a final post.'));
+  dated.slice(0, 12).forEach(function (entry) {
+    var row = el('div', 'item');
+    row.appendChild(el('div', 'title', (entry.exact ? fmtCalDate(entry.date) : 'By ' + fmtCalDate(entry.date)) + ' — ' + entry.title));
+    row.appendChild(el('div', 'meta', entry.label));
+    row.addEventListener('click', function () { jumpToId(entry.target); });
+    list.appendChild(row);
+  });
+  upcoming.appendChild(list);
+  [0, 1].forEach(function (offset) {
+    var first = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+    var wrap = el('div', 'cal-month');
+    wrap.appendChild(el('h4', null, first.toLocaleDateString('en-SG', { month: 'long', year: 'numeric' })));
+    var grid = el('div', 'cal-grid');
+    ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(function (d) { grid.appendChild(el('div', 'cal-dow', d)); });
+    var lead = (first.getDay() + 6) % 7;
+    for (var i = 0; i < lead; i++) grid.appendChild(el('div', 'cal-day empty'));
+    var days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    for (var day = 1; day <= days; day++) {
+      var cellDate = new Date(first.getFullYear(), first.getMonth(), day);
+      var cell = el('div', 'cal-day' + (cellDate.getTime() === today.getTime() ? ' today' : ''));
+      cell.appendChild(el('div', 'cal-num', String(day)));
+      entries.filter(function (e) {
+        return e.exact && e.date && e.date.getFullYear() === cellDate.getFullYear() &&
+          e.date.getMonth() === cellDate.getMonth() && e.date.getDate() === day;
+      }).forEach(function (entry) {
+        var chip = el('button', 'cal-chip' + (entry.kind === 'telegram' ? ' telegram' : entry.kind === 'notfinal' ? ' notfinal' : ''), entry.title);
+        chip.type = 'button';
+        chip.title = entry.label + ' — ' + entry.title;
+        chip.addEventListener('click', function () { jumpToId(entry.target); });
+        cell.appendChild(chip);
+      });
+      grid.appendChild(cell);
+    }
+    wrap.appendChild(grid);
+    monthsBox.appendChild(wrap);
+  });
+  var nodate = entries.filter(function (e) { return !e.date; });
+  if (nodate.length) {
+    nodateBox.appendChild(el('h4', null, 'No date set yet'));
+    nodate.forEach(function (entry) {
+      var row = el('div', 'item');
+      row.appendChild(el('div', 'title', entry.title));
+      row.appendChild(el('div', 'meta', entry.label));
+      row.addEventListener('click', function () { jumpToId(entry.target); });
+      nodateBox.appendChild(row);
+    });
+  }
+}
 function renderUpdates() {
   renderNeedsReview();
+  renderCalendar();
   var list = $('updates-list');
   var summary = $('updates-summary');
   var markSeen = $('mark-seen');
