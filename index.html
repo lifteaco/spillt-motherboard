@@ -112,6 +112,10 @@
   .alfie-msg .alfie-copy,.alfie-msg .alfie-send{display:block;margin:9px 0 1px;padding:7px 12px;font-size:13px}
   .alfie-msg .alfie-copy{background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender)}
   .alfie-msg .alfie-send{background:var(--persimmon);color:#fff}
+  .alfie-msg video,.alfie-msg img{max-width:100%;border-radius:12px;margin-top:8px;display:block;background:#000}
+  .alfie-msg .alfie-download{display:block;margin:9px 0 1px;padding:9px 12px;font-size:13.5px;font-weight:800;text-align:center;text-decoration:none;border-radius:999px;background:var(--persimmon);color:#fff}
+  .alfie-msg .alfie-submit{display:block;width:100%;margin:8px 0 1px;padding:9px 12px;font-size:13.5px;background:var(--plum);color:var(--butter)}
+  .alfie-msg .alfie-submit:disabled{opacity:.55}
   .quick-row{display:flex;gap:7px;flex-wrap:nowrap;overflow-x:auto;padding:9px 12px 3px;background:var(--butter);scrollbar-width:none;flex:0 0 auto}
   .quick-row::-webkit-scrollbar{display:none}
   .quick-row button{flex:0 0 auto;margin:0;padding:7px 12px;font-size:13px;font-weight:650;background:#fffdf7;color:var(--plum);border:1.5px solid var(--lavender);box-shadow:0 1px 4px rgba(30,22,49,.06)}
@@ -119,6 +123,8 @@
   .alfie-composer input{flex:1;min-width:0;height:46px;border:1.5px solid var(--line);border-radius:999px;padding:0 17px;background:#fffdf7;box-shadow:inset 0 1px 3px rgba(30,22,49,.05)}
   .alfie-composer input:focus{outline:2px solid var(--lavender);outline-offset:1px;border-color:transparent}
   #alfie-send-btn{width:46px;height:46px;flex:0 0 46px;margin:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--persimmon);color:#fff;font-size:20px;line-height:1;box-shadow:0 6px 16px rgba(255,106,61,.38)}
+  #alfie-attach-btn{width:46px;height:46px;flex:0 0 46px;margin:0;padding:0;border-radius:50%;display:grid;place-items:center;background:#fffdf7;color:var(--plum);border:1.5px solid var(--line);font-size:19px;line-height:1}
+  #alfie-attach-btn:disabled{opacity:.45}
   #alfie-inbox-wrap{flex:0 0 auto;border-top:1px solid var(--line);background:#fff8ea;padding:0 12px}
   #alfie-inbox-toggle{width:100%;margin:0;padding:10px 2px;background:transparent;color:var(--ink-soft);text-align:left;font-size:13px;border-radius:0}
   #alfie-inbox{max-height:34dvh;overflow-y:auto;padding-bottom:12px}
@@ -357,6 +363,8 @@
     <button type="button" data-quick="broken">Something's broken</button>
   </div>
   <form id="alfie-chat-form" class="alfie-composer">
+    <button id="alfie-attach-btn" type="button" aria-label="Attach a file to send to Alfie" title="Send a file to Alfie">📎</button>
+    <input id="alfie-file" type="file" hidden multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,application/pdf">
     <input id="alfie-input" type="text" maxlength="500" autocomplete="off" aria-label="Message Alfie" placeholder="Ask anything…">
     <button id="alfie-send-btn" type="submit" aria-label="Send message">➤</button>
   </form>
@@ -1239,7 +1247,7 @@ function renderTelegram() {
     postBtn.type = 'button';
     postBtn.addEventListener('click', function () {
       if (!qcGate(qcCheck({ title: p.title, caption: p.announcement_text, notes: '',
-        hasMedia: !!p.attachment_url, status: p.status }), 'Copy + open Telegram')) return;
+        hasMedia: !!p.attachment_path, status: p.status }), 'Copy + open Telegram')) return;
       copyText(p.announcement_text, postBtn);
       window.open('https://t.me/spillt_thetea', '_blank', 'noopener');
       showBanner('Text copied — paste it in Telegram, attach the photo/video if any, send, then come back and Mark posted.', false);
@@ -1250,7 +1258,7 @@ function renderTelegram() {
       autoBtn.type = 'button';
       autoBtn.addEventListener('click', function () {
         var qc = qcCheck({ title: p.title, caption: p.announcement_text, notes: '',
-          hasMedia: !!p.attachment_url, status: p.status });
+          hasMedia: !!p.attachment_path, status: p.status });
         if (qc.fails.length) { window.alert('Quick QC — fix before auto-posting:\n\n' + qcSummary(qc)); return; }
         if (!qcGate(qc, 'Auto-post')) return;
         if (!window.confirm('Auto-post “' + p.title + '” to Telegram now?')) return;
@@ -1279,7 +1287,7 @@ function renderTelegram() {
     var tgQcOut = el('pre', 'small');
     tgQcBtn.addEventListener('click', function () {
       var qc = qcCheck({ title: p.title, caption: p.announcement_text, notes: '',
-        hasMedia: !!p.attachment_url, status: p.status });
+        hasMedia: !!p.attachment_path, status: p.status });
       tgQcOut.textContent = (qc.fails.length ? 'QC: fix before posting\n' : qc.warns.length ? 'QC: check these\n' : 'QC: all clear ✓\n') + qcSummary(qc);
     });
     actions.appendChild(tgQcBtn);
@@ -1796,7 +1804,7 @@ var alfieInboxOpen = false;
 var ALFIE_CHAT_KEY = 'spillt-alfie-chat-v1';
 var ALFIE_CHAT_MAX_AGE_MS = 24 * 60 * 60 * 1000; /* refresh after a day */
 var ALFIE_CHAT_MAX_MSGS = 100;
-var ALFIE_GREETING = 'Hello, I\u2019m Alfie\u2019s in-site helper. Ask me anything \u2014 if I can\u2019t fix it, I\u2019ll offer to send it to Alfie.';
+var ALFIE_GREETING = 'Hello, I\u2019m Alfie\u2019s in-site helper. Ask me anything, or tap \uD83D\uDCCE to send me a file (big videos get compressed here) \u2014 if I can\u2019t fix it, I\u2019ll offer to send it to Alfie.';
 var alfieHistory = []; /* [{role:'me'|'alfie', text, ts}] */
 function alfieScroll() {
   var box = $('alfie-messages');
@@ -1842,14 +1850,17 @@ function alfieLoadHistory() {
   }
   return clean;
 }
-function alfieMsg(text, mine, copyable, sendQuestion) {
-  var msg = alfieRenderMsg(text, mine, copyable, sendQuestion);
+function alfieRecord(text, mine) {
   alfieHistory.push({
     role: mine ? 'me' : 'alfie',
     text: String(text).slice(0, 4000),
     ts: Date.now()
   });
   alfieSaveHistory();
+}
+function alfieMsg(text, mine, copyable, sendQuestion) {
+  var msg = alfieRenderMsg(text, mine, copyable, sendQuestion);
+  alfieRecord(text, mine);
   return msg;
 }
 function alfieRenderMsg(text, mine, copyable, sendQuestion) {
@@ -1894,6 +1905,378 @@ function sendToAlfie(question, button) {
     alfieMsg('Sent to Alfie ✓ He’ll pick it up — editors can see it in the helpline inbox here.', false);
     renderHelpInbox();
   });
+}
+/* ---- Ask Alfie file attachments: send big files to on-site Alfie ------ */
+var alfieFileBusy = false;
+function alfieFmtSize(bytes) {
+  if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  if (bytes >= 1024) return Math.round(bytes / 1024) + ' KB';
+  return bytes + ' B';
+}
+function alfieStatus(text) {
+  var msg = alfieRenderMsg(text, false);
+  var span = msg.querySelector('span');
+  return {
+    set: function (t) { if (span) span.textContent = t; alfieScroll(); },
+    remove: function () { if (msg.parentNode) msg.parentNode.removeChild(msg); }
+  };
+}
+function alfieLogHelp(question) {
+  if (!client) return Promise.resolve(false);
+  return client.from('help_requests').insert({
+    name: getName() || 'Team',
+    question: String(question || '').slice(0, 2000)
+  }).then(function (result) {
+    if (!result.error) renderHelpInbox();
+    return !result.error;
+  }).catch(function () { return false; });
+}
+function alfieUploadInbox(file) {
+  var path = 'alfie-inbox/' + Date.now() + '-' + safeFileName(file.name || 'attachment');
+  function attempt(p) {
+    return client.storage.from(UPLOAD_BUCKET)
+      .upload(p, file, { contentType: file.type, upsert: false })
+      .then(function (result) {
+        if (result.error) throw result.error;
+        var pub = client.storage.from(UPLOAD_BUCKET).getPublicUrl(p);
+        return { path: p, url: pub.data.publicUrl };
+      });
+  }
+  return attempt(path).catch(function () {
+    return attempt('alfie-inbox/' + Date.now() + '-' +
+      Math.random().toString(36).slice(2, 8) + '-' + safeFileName(file.name || 'attachment'));
+  });
+}
+function alfieCompressVideo(file, maxShort, maxLong, maxBps, onProgress) {
+  return new Promise(function (resolve, reject) {
+    if (!window.MediaRecorder || !document.createElement('canvas').captureStream) {
+      reject(new Error('compression unsupported'));
+      return;
+    }
+    var url = URL.createObjectURL(file);
+    var video = document.createElement('video');
+    video.playsInline = true;
+    video.preload = 'auto';
+    video.src = url;
+    var canvas = document.createElement('canvas');
+    var done = false;
+    var raf = 0, timer = 0, actx = null;
+    function cleanup() {
+      window.cancelAnimationFrame(raf);
+      window.clearInterval(timer);
+      try { video.pause(); } catch (e) { /* ignore */ }
+      if (actx) { try { actx.close(); } catch (e) { /* ignore */ } }
+      URL.revokeObjectURL(url);
+    }
+    function fail(err) { if (!done) { done = true; cleanup(); reject(err); } }
+    video.addEventListener('error', function () { fail(new Error('could not read that video')); });
+    video.addEventListener('loadedmetadata', function () {
+      if (done) return;
+      var w = video.videoWidth, h = video.videoHeight;
+      if (!w || !h) { fail(new Error('could not read that video')); return; }
+      var scale = Math.min(1, maxLong / Math.max(w, h), maxShort / Math.min(w, h));
+      canvas.width = Math.max(2, Math.round(w * scale / 2) * 2);
+      canvas.height = Math.max(2, Math.round(h * scale / 2) * 2);
+      var ctx = canvas.getContext('2d');
+      var stream = canvas.captureStream(30);
+      var audioNote = 'video only';
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          actx = new AC();
+          var src = actx.createMediaElementSource(video);
+          var dest = actx.createMediaStreamDestination();
+          var mute = actx.createGain(); mute.gain.value = 0;
+          src.connect(dest); src.connect(mute); mute.connect(actx.destination);
+          dest.stream.getAudioTracks().forEach(function (t) { stream.addTrack(t); });
+          if (dest.stream.getAudioTracks().length) audioNote = 'with audio';
+        }
+      } catch (e) { actx = null; }
+      if (!actx) {
+        try {
+          var vs = video.captureStream ? video.captureStream()
+            : (video.mozCaptureStream ? video.mozCaptureStream() : null);
+          if (vs) {
+            vs.getAudioTracks().forEach(function (t) { stream.addTrack(t); });
+            if (vs.getAudioTracks().length) audioNote = 'with audio';
+          }
+        } catch (e2) { /* video-only */ }
+        video.muted = true;
+      }
+      var dur = isFinite(video.duration) ? video.duration : 0;
+      var bps = maxBps;
+      if (dur > 0) {
+        /* cap bitrate so the result should land under the 50 MB limit */
+        var fit = Math.floor((46 * 1024 * 1024 * 8) / dur) - 128000;
+        bps = Math.max(400000, Math.min(maxBps, fit));
+      }
+      var mime = '';
+      ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].forEach(function (m) {
+        if (!mime && window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(m)) mime = m;
+      });
+      var recorder;
+      try {
+        recorder = new window.MediaRecorder(stream, {
+          mimeType: mime || undefined,
+          videoBitsPerSecond: bps,
+          audioBitsPerSecond: 128000
+        });
+      } catch (e3) { fail(new Error('compression unsupported')); return; }
+      var chunks = [];
+      recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+      recorder.onstop = function () {
+        if (done) return;
+        done = true;
+        var blob = new Blob(chunks, { type: 'video/webm' });
+        cleanup();
+        if (!blob.size) { reject(new Error('compression produced an empty file')); return; }
+        resolve({ blob: blob, audioNote: audioNote });
+      };
+      function draw() {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        if (!done) raf = window.requestAnimationFrame(draw);
+      }
+      draw();
+      recorder.start(250);
+      if (actx && actx.resume) actx.resume();
+      var playPromise = video.play();
+      if (playPromise && playPromise.catch) {
+        playPromise.catch(function () { fail(new Error('could not play that video to compress it')); });
+      }
+      timer = window.setInterval(function () {
+        if (dur > 0) {
+          onProgress(Math.min(100, Math.round((video.currentTime / dur) * 100)));
+        } else {
+          onProgress(-1);
+        }
+        if (video.ended || (dur > 0 && video.currentTime >= dur - 0.05)) {
+          window.clearInterval(timer);
+          if (recorder.state !== 'inactive') recorder.stop();
+        }
+      }, 250);
+      video.addEventListener('ended', function () {
+        window.clearInterval(timer);
+        if (recorder.state !== 'inactive') recorder.stop();
+      });
+    });
+  });
+}
+function alfieSubmitFile(info, button) {
+  /* info: {name, size, url, path, type} */
+  var who = getName() || 'Team';
+  var baseTitle = String(info.name || 'Video').replace(/\.[^.]+$/, '')
+    .replace(/[-_]+/g, ' ').trim().slice(0, 160) || 'Submitted video';
+  var isVideo = info.type.indexOf('video/') === 0;
+  var isImage = info.type.indexOf('image/') === 0;
+  button.disabled = true;
+  button.textContent = 'Submitting…';
+  function landed(where) {
+    button.textContent = 'Submitted ✓';
+    alfieMsg(where, false);
+  }
+  function fallback(err) {
+    var detail = err && err.message ? err.message : String(err || 'error');
+    alfieLogHelp('File submitted via Ask Alfie by ' + who + ': ' + info.name +
+      ' (' + alfieFmtSize(info.size) + ') ' + info.url +
+      ' — direct submit failed: ' + detail).then(function (logged) {
+      button.disabled = false;
+      button.textContent = 'Submit to Motherboard';
+      alfieMsg(logged
+        ? 'Direct submit hit a snag (' + detail + '), so I\u2019ve put it in the helpline inbox for Alfie/editors instead — it\u2019s saved at ' + info.url
+        : 'Submit failed (' + detail + ') and the helpline did not save either. Your file is saved at ' + info.url + ' — please tell Alfie/Alison directly.', false);
+    });
+  }
+  if (!client) { fallback(new Error('not connected')); return; }
+  if (state.isEditor) {
+    client.from('content_items').insert({
+      id: 'review-' + Date.now().toString(36),
+      section: 'review',
+      title: baseTitle,
+      format: isVideo ? 'Reel' : 'Post',
+      platform: 'Instagram + TikTok',
+      status: 'Idea',
+      date_label: 'Submitted via Ask Alfie',
+      hook: '', caption: '',
+      notes: 'Submitted via Ask Alfie by ' + who + '.',
+      target_metric: '',
+      media_url: info.url,
+      media_type: isVideo ? 'video' : (isImage ? 'image' : ''),
+      sort_order: 99
+    }).then(function (result) {
+      if (result.error) { fallback(result.error); return; }
+      landed('Submitted as a reel card ✓ — find it in Posts & reels to review.');
+      loadAll();
+    }).catch(fallback);
+    return;
+  }
+  client.from('telegram_postings').insert({
+    author_name: who,
+    title: baseTitle,
+    announcement_text: 'Video submitted via Ask Alfie by ' + who,
+    posting_date: null,
+    status: 'draft',
+    pinned: false,
+    attachment_path: info.path,
+    attachment_name: String(info.name || '').slice(0, 255),
+    attachment_type: info.type
+  }).then(function (result) {
+    if (result.error) { fallback(result.error); return; }
+    landed('Submitted ✓ — saved as a draft in the Telegram section for Kera/editors to pick up.');
+    loadAll();
+  }).catch(fallback);
+}
+function alfieFileResult(info, note) {
+  /* Alfie sends the file back: preview + Save/Download + Submit. */
+  var box = $('alfie-messages');
+  var msg = el('div', 'alfie-msg');
+  var text = 'Here it is back for you: ' + info.name + ' (' + alfieFmtSize(info.size) + ').' +
+    (note ? ' ' + note : '') + ' Save it to your phone, or submit it to the Motherboard.';
+  msg.appendChild(el('span', null, text));
+  if (info.type.indexOf('video/') === 0) {
+    var video = document.createElement('video');
+    video.src = info.url;
+    video.controls = true;
+    video.preload = 'metadata';
+    video.playsInline = true;
+    msg.appendChild(video);
+  } else if (info.type.indexOf('image/') === 0) {
+    var img = document.createElement('img');
+    img.src = info.url;
+    img.alt = info.name;
+    img.loading = 'lazy';
+    msg.appendChild(img);
+  }
+  var dl = document.createElement('a');
+  dl.className = 'alfie-download';
+  dl.href = info.url;
+  dl.download = info.name;
+  dl.target = '_blank';
+  dl.rel = 'noopener';
+  dl.textContent = '⬇ Save / Download (' + alfieFmtSize(info.size) + ')';
+  msg.appendChild(dl);
+  var submit = el('button', 'alfie-submit', 'Submit to Motherboard');
+  submit.type = 'button';
+  submit.addEventListener('click', function () { alfieSubmitFile(info, submit); });
+  msg.appendChild(submit);
+  box.appendChild(msg);
+  alfieRecord(text + ' ' + info.url, false);
+  alfieScroll();
+}
+function alfieBigFileFallback(file, note, why) {
+  var who = getName() || 'Team';
+  alfieLogHelp('Big file needs Alfie: ' + file.name + ' (' + alfieFmtSize(file.size) +
+    ') — too big to upload here. Sent by ' + who + '.' +
+    (note ? ' Message: ' + note : '')).then(function (logged) {
+    alfieMsg(why + ' Please send the original to Alfie in the Muse chat, or split/trim it and try again here.' +
+      (logged ? ' I\u2019ve also logged it in the helpline inbox so editors can see it.' : ''), false);
+  });
+}
+async function alfieSendOne(file, note, label) {
+  var who = getName() || 'Team';
+  var tag = label ? ' (' + label + ')' : '';
+  alfieMsg('📎 ' + file.name + ' (' + alfieFmtSize(file.size) + ')' + tag +
+    (note ? '\n' + note : ''), true);
+  if (ALLOWED_TYPES.indexOf(file.type) === -1) {
+    alfieMsg('I can\u2019t take that file type here — please send a JPG, PNG, WebP, GIF, MP4, MOV, WebM, or PDF. For anything else, send it to Alfie in the Muse chat.', false);
+    return false;
+  }
+  if (!client) {
+    alfieMsg('That did not send — this page is not connected yet. Please send the file to Alfie in the Muse chat for now.', false);
+    return false;
+  }
+  var status = alfieStatus('Sending to Alfie…' + tag);
+  try {
+    var toUpload = file;
+    var compressedNote = '';
+    if (file.size > MAX_FILE_BYTES) {
+      if (file.type.indexOf('video/') !== 0) {
+        status.remove();
+        alfieBigFileFallback(file, note,
+          'That file is ' + alfieFmtSize(file.size) + ' — over the 50 MB limit here, and only videos can be shrunk in this chat.');
+        return false;
+      }
+      var attempts = [
+        { maxShort: 720, maxLong: 1280, bps: 2500000, label: '720p' },
+        { maxShort: 480, maxLong: 854, bps: 1200000, label: '480p' }
+      ];
+      var compressed = null;
+      for (var i = 0; i < attempts.length && !compressed; i++) {
+        var a = attempts[i];
+        status.set((label ? label + ': ' : '') + 'That video is ' + alfieFmtSize(file.size) + ' — over 50 MB, so I\u2019m compressing it here (' +
+          a.label + ', in real time). Keep this tab open… 0%');
+        var out;
+        try {
+          out = await alfieCompressVideo(file, a.maxShort, a.maxLong, a.bps, function (pct) {
+            status.set((label ? label + ': ' : '') + 'Compressing (' + a.label + ', real time) — keep this tab open… ' +
+              (pct >= 0 ? pct + '%' : 'working…'));
+          });
+        } catch (err) {
+          status.remove();
+          alfieBigFileFallback(file, note,
+            'I couldn\u2019t compress that video in this browser (' +
+            (err && err.message ? err.message : 'unsupported') + ').');
+          return false;
+        }
+        if (out.blob.size <= MAX_FILE_BYTES) {
+          compressed = out;
+        } else if (i === attempts.length - 1) {
+          status.remove();
+          alfieBigFileFallback(file, note,
+            'Even compressed it is ' + alfieFmtSize(out.blob.size) + ' — still over 50 MB (it may be a long video).');
+          return false;
+        }
+      }
+      var base = String(file.name || 'video').replace(/\.[^.]+$/, '');
+      toUpload = new File([compressed.blob], base + '-compressed.webm', { type: 'video/webm' });
+      compressedNote = 'Compressed from ' + alfieFmtSize(file.size) + ' to ' +
+        alfieFmtSize(toUpload.size) + ' (' + compressed.audioNote + ').';
+    }
+    status.set((label ? label + ': ' : '') + 'Uploading ' + toUpload.name + ' (' + alfieFmtSize(toUpload.size) + ')…');
+    var up = await alfieUploadInbox(toUpload);
+    var logged = await alfieLogHelp(
+      'File sent to Alfie: ' + file.name + ' (' + alfieFmtSize(file.size) + ')' +
+      (compressedNote ? ' ' + compressedNote : '') + ' ' + up.url +
+      ' — sent by ' + who + '.' + (note ? ' Message: ' + note : ''));
+    status.remove();
+    alfieMsg('Sent to Alfie ✓' + (logged ? ' Editors can see it in the helpline inbox.' : ''), false);
+    alfieFileResult({
+      name: toUpload.name, size: toUpload.size, url: up.url,
+      path: up.path, type: toUpload.type
+    }, compressedNote);
+    return true;
+  } catch (err) {
+    status.remove();
+    alfieMsg('That upload did not go through (' +
+      (err && err.message ? err.message : 'error') +
+      '). Please try again, or send the file to Alfie in the Muse chat.', false);
+    alfieLogHelp('File upload to Alfie failed: ' + file.name + ' (' +
+      alfieFmtSize(file.size) + ') — sent by ' + who + '.' +
+      (note ? ' Message: ' + note : ''));
+    return false;
+  }
+}
+async function alfieSendFiles(files, note) {
+  if (alfieFileBusy || !files.length) return;
+  alfieFileBusy = true;
+  var attachBtn = $('alfie-attach-btn');
+  if (attachBtn) attachBtn.disabled = true;
+  var sent = 0;
+  try {
+    for (var i = 0; i < files.length; i++) {
+      var label = files.length > 1 ? (i + 1) + ' of ' + files.length : '';
+      try {
+        /* one bad file must not stop the rest of the queue */
+        if (await alfieSendOne(files[i], i === 0 ? note : '', label)) sent++;
+      } catch (err) { /* alfieSendOne already reported it in chat */ }
+    }
+    if (files.length > 1) {
+      alfieMsg('Done — ' + sent + ' of ' + files.length + ' files sent to Alfie' +
+        (sent === files.length ? ' ✓' : '. The rest are explained above.'), false);
+    }
+  } finally {
+    alfieFileBusy = false;
+    if (attachBtn) attachBtn.disabled = false;
+  }
 }
 function alfieReply(text, forceHelpline) {
   alfieLastQuestion = text;
@@ -1957,7 +2340,7 @@ function alfieAnswer(raw) {
     return 'Put your name at the top, scroll to the exact post/reel card, then vote Approve or Needs changes and comment right under that card \u2014 it stays attached to that post, even if the card is renamed. Nothing posts without Alison or Kera\u2019s okay.';
   }
   if (has('upload', 'media', 'photo', 'replace')) {
-    return 'Editors: open a card\u2019s editor and use \u201cReplace media\u201d to upload a photo/video (max 50 MB), then Save. Telegram postings and the video editor upload too. Editors can delete an uploaded media file from the card editor.';
+    return 'Tap the \uD83D\uDCCE button in this chat to send a photo/video/PDF straight to Alfie \u2014 big videos get compressed here first, then I send the file back so you can save it and submit it to the Motherboard. Editors can also upload via a card\u2019s \u201cReplace media\u201d (max 50 MB), Telegram postings, or the video editor.';
   }
   if (has('who can edit', 'who edits', 'permission', 'admin')) {
     return 'Only Alison and Phoebe (signed in with their editor emails) can change the dashboard. Everyone else with the link can comment, vote, add Telegram postings and upload \u2014 share the link only with the team.';
@@ -2092,6 +2475,19 @@ function initAskAlfie() {
       alfieMsg(prompts[kind], true);
       alfieReply(prompts[kind], kind === 'broken');
     });
+  });
+  $('alfie-attach-btn').addEventListener('click', function () {
+    $('alfie-file').click();
+  });
+  $('alfie-file').addEventListener('change', function () {
+    var input = $('alfie-file');
+    var files = input.files ? Array.prototype.slice.call(input.files) : [];
+    input.value = '';
+    if (!files.length) return;
+    var noteInput = $('alfie-input');
+    var note = noteInput.value.trim();
+    noteInput.value = '';
+    alfieSendFiles(files, note);
   });
   $('alfie-chat-form').addEventListener('submit', function (event) {
     event.preventDefault();
