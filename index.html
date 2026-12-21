@@ -1162,6 +1162,35 @@ function renderTelegram() {
     }
 
     var actions = el('div', 'actions');
+    var postBtn = el('button', 'primary', 'Copy + Open Telegram');
+    postBtn.type = 'button';
+    postBtn.addEventListener('click', function () {
+      copyText(p.announcement_text, postBtn);
+      window.open('https://t.me/spillt_thetea', '_blank', 'noopener');
+      showBanner('Text copied — paste it in Telegram, attach the photo/video if any, send, then come back and Mark posted.', false);
+    });
+    actions.appendChild(postBtn);
+    if (state.isEditor) {
+      var autoBtn = el('button', 'ghost', 'Auto-post to Telegram');
+      autoBtn.type = 'button';
+      autoBtn.addEventListener('click', function () {
+        if (!window.confirm('Auto-post “' + p.title + '” to Telegram now?')) return;
+        autoBtn.disabled = true;
+        autoBtn.textContent = 'Posting…';
+        client.functions.invoke('post-to-telegram', { body: { posting_id: p.id } })
+          .then(function (result) {
+            autoBtn.disabled = false;
+            autoBtn.textContent = 'Auto-post to Telegram';
+            if (result.error || (result.data && result.data.error)) {
+              showBanner('Auto-post not set up yet — use Copy + Open Telegram for now. Alfie needs the Telegram bot token added in Supabase secrets.', true);
+              return;
+            }
+            showBanner('Posted to Telegram.', false);
+            loadAll();
+          });
+      });
+      actions.appendChild(autoBtn);
+    }
     var copyBtn = el('button', 'ghost', 'Copy announcement text');
     copyBtn.type = 'button';
     copyBtn.addEventListener('click', function () { copyText(p.announcement_text, copyBtn); });
