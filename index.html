@@ -65,6 +65,19 @@
   .item .meta{font-size:13px;color:var(--ink-soft);margin-top:2px}
   .item .body{white-space:pre-wrap;word-break:break-word;margin-top:6px}
   .item .title{font-weight:800}
+  .review-item,.telegram-item,#general-comments{scroll-margin-top:76px}
+  @keyframes jump-flash{0%{box-shadow:0 0 0 4px var(--persimmon)}100%{box-shadow:0 0 0 0 rgba(255,106,61,0)}}
+  .jump-highlight{animation:jump-flash 2.2s ease-out;border-color:var(--persimmon)!important}
+  a.update-link{display:block;color:inherit;text-decoration:none;font-weight:400;border-radius:14px;padding:12px 10px;margin:0 -10px}
+  a.update-link:hover,a.update-link:focus-visible{background:var(--mist);outline:2px solid var(--lavender);outline-offset:1px}
+  .update-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .review-go{margin-left:auto;color:#8a3b12;font-weight:800;font-size:13.5px;white-space:nowrap}
+  .needs-review-list{margin:8px 0 4px}
+  a.needs-review-row{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font-weight:400;background:#fffdf7;border:1.5px solid var(--line);border-radius:14px;padding:11px 13px;margin:8px 0}
+  a.needs-review-row:hover,a.needs-review-row:focus-visible{border-color:var(--lavender);background:var(--mist);outline:2px solid var(--lavender);outline-offset:1px}
+  .needs-review-row .nr-main{flex:1;min-width:0}
+  .needs-review-row .nr-title{font-weight:800;display:block}
+  .needs-review-row .nr-reason{font-size:13px;color:var(--ink-soft);display:block;margin-top:1px}
   .comments-under{margin-top:12px;background:var(--mist);border-radius:14px;padding:6px 14px}
   .comments-under h4{margin:10px 0 2px;font-size:14px}
   .banner{position:fixed;left:16px;right:16px;bottom:16px;z-index:30;max-width:788px;margin:0 auto;border-radius:16px;padding:14px 16px;background:var(--mist);color:var(--plum);display:none;box-shadow:0 10px 30px rgba(0,0,0,.35);font-weight:600}
@@ -172,7 +185,11 @@
     <p class="small" id="home-tiktok-note"></p>
     <div id="edit-home"></div>
 
+    <h3>Needs your review</h3>
+    <div class="needs-review-list" id="needs-review-list"></div>
+
     <h3>Latest updates</h3>
+    <p class="small">Tap any update to jump straight to the exact post, reel, or Telegram posting.</p>
     <p class="small" id="updates-summary">New comments, votes, and Telegram postings show up here when you open the page.</p>
     <div id="updates-list"></div>
     <button id="mark-seen" type="button" class="ghost" hidden>Mark all as seen</button>
@@ -199,7 +216,7 @@
     </div>
     <div id="review-list"></div>
 
-    <h3>General comment</h3>
+    <h3 id="general-comments">General comment</h3>
     <p class="small">Not about one specific post? Drop it here.</p>
     <form id="general-form">
       <label for="general-body">Comment</label>
@@ -602,6 +619,102 @@ function voteCountsFor(item) {
     if (v.vote === 'approve') counts.approve++; else counts.needs_changes++;
   });
   return counts;
+}
+function itemForRef(ref) {
+  var found = null;
+  allItems().forEach(function (i) { if (matchesItem(ref, i)) found = i; });
+  return found;
+}
+function flashTarget(node) {
+  if (!node) return;
+  node.classList.remove('jump-highlight');
+  void node.offsetWidth;
+  node.classList.add('jump-highlight');
+  window.setTimeout(function () { node.classList.remove('jump-highlight'); }, 2300);
+}
+function jumpToId(id) {
+  if (!id) return false;
+  var node = $(id);
+  if (!node && id.indexOf('telegram-') === 0 && state.telegramFilter !== 'all') {
+    state.telegramFilter = 'all';
+    var filterBox = $('tg-filters');
+    if (filterBox) {
+      var buttons = filterBox.querySelectorAll('button');
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].className = buttons[i].getAttribute('data-filter') === 'all' ? 'active' : '';
+      }
+    }
+    renderTelegram();
+    node = $(id);
+  }
+  if (!node) return false;
+  try { window.history.pushState(null, '', '#' + id); } catch (e) { /* ignore */ }
+  node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  window.setTimeout(function () { flashTarget(node); }, 350);
+  return true;
+}
+function targetIdForRef(ref) {
+  var item = itemForRef(ref);
+  return item ? item.id : 'general-comments';
+}
+function linkToTarget(anchor, id) {
+  anchor.href = '#' + id;
+  anchor.addEventListener('click', function (event) {
+    event.preventDefault();
+    jumpToId(id);
+  });
+  return anchor;
+}
+var deepLinkDone = false;
+var authDeepLinkChecked = false;
+function handleDeepLink() {
+  var hash = '';
+  try { hash = decodeURIComponent(window.location.hash.replace(/^#/, '')); } catch (e) { hash = ''; }
+  if (!hash) return;
+  if (itemById(hash) || hash.indexOf('telegram-') === 0 || hash === 'general-comments') {
+    jumpToId(hash);
+  }
+}
+function renderNeedsReview() {
+  var list = $('needs-review-list');
+  if (!list) return;
+  clear(list);
+  var rows = [];
+  allItems().forEach(function (item) {
+    var counts = voteCountsFor(item);
+    var reasons = [];
+    if (counts.needs_changes > 0) {
+      reasons.push(counts.needs_changes + (counts.needs_changes === 1 ? ' needs-changes vote' : ' needs-changes votes'));
+    }
+    if (counts.approve === 0 && /ready|edited/i.test(item.status || '')) {
+      reasons.push('ready, no approval yet');
+    }
+    if (reasons.length) {
+      rows.push({ target: item.id, title: item.title, reason: reasons.join(' · '),
+        rank: counts.needs_changes > 0 ? 0 : 1 });
+    }
+  });
+  state.postings.forEach(function (p) {
+    if (p.status === 'draft') {
+      rows.push({ target: 'telegram-' + p.id, title: p.title,
+        reason: 'Telegram draft · by ' + (p.author_name || 'team'), rank: 2 });
+    }
+  });
+  rows.sort(function (a, b) { return a.rank - b.rank; });
+  if (!rows.length) {
+    list.appendChild(el('p', 'empty', 'All caught up \u2713'));
+    return;
+  }
+  rows.forEach(function (r) {
+    var a = el('a', 'needs-review-row');
+    linkToTarget(a, r.target);
+    var main = el('span', 'nr-main');
+    main.appendChild(el('span', 'nr-title', r.title));
+    main.appendChild(el('span', 'nr-reason', r.reason));
+    a.appendChild(main);
+    a.appendChild(el('span', 'review-go', 'Review \u2192'));
+    list.appendChild(a);
+  });
 }
 function captureDrafts() {
   var drafts = {};
@@ -1010,7 +1123,7 @@ function renderPlan() {
   itemsIn('review').forEach(function (item) {
     var li = document.createElement('li');
     var a = document.createElement('a');
-    a.href = '#' + item.id;
+    linkToTarget(a, item.id);
     a.textContent = item.title;
     li.appendChild(a);
     li.appendChild(document.createTextNode(' — ' + (item.status || '') +
@@ -1071,12 +1184,14 @@ function setLastSeen(iso) {
 function buildUpdates() {
   var updates = [];
   state.comments.forEach(function (c) {
-    updates.push({ when: c.created_at, kind: 'Comment', text: c.author_name + ' on “' + titleForRef(c.topic) + '”: ' + c.body });
+    updates.push({ when: c.created_at, kind: 'Comment', target: targetIdForRef(c.topic),
+      text: c.author_name + ' on “' + titleForRef(c.topic) + '”: ' + c.body });
   });
   state.votes.forEach(function (v) {
     updates.push({
       when: v.created_at,
       kind: v.vote === 'approve' ? 'Vote · Approve' : 'Vote · Needs changes',
+      target: targetIdForRef(v.item),
       text: v.author_name + ' voted on “' + titleForRef(v.item) + '”' + (v.note ? ': ' + v.note : '')
     });
   });
@@ -1084,6 +1199,7 @@ function buildUpdates() {
     updates.push({
       when: p.updated_at || p.created_at,
       kind: 'Telegram · ' + p.status + (p.pinned ? ' · pinned' : ''),
+      target: 'telegram-' + p.id,
       text: p.author_name + ': ' + p.title
     });
   });
@@ -1091,6 +1207,7 @@ function buildUpdates() {
   return updates.slice(0, 12);
 }
 function renderUpdates() {
+  renderNeedsReview();
   var list = $('updates-list');
   var summary = $('updates-summary');
   var markSeen = $('mark-seen');
@@ -1109,10 +1226,13 @@ function renderUpdates() {
   updates.forEach(function (u) {
     var isNew = !firstVisit && new Date(u.when).getTime() > seenTime;
     if (isNew) newCount++;
-    var item = el('div', 'item');
-    var head = el('div');
+    var item = el('a', 'item update-link');
+    linkToTarget(item, u.target || 'general-comments');
+    item.setAttribute('aria-label', 'Review: ' + u.text);
+    var head = el('div', 'update-head');
     head.appendChild(el('span', 'pill', u.kind));
     if (isNew) head.appendChild(el('span', 'pill new', 'New'));
+    head.appendChild(el('span', 'review-go', 'Review \u2192'));
     item.appendChild(head);
     item.appendChild(el('div', 'body', u.text));
     item.appendChild(el('div', 'meta', fmtDateTime(u.when)));
@@ -1229,6 +1349,7 @@ function renderTelegramEditForm(p) {
   return form;
 }
 function renderTelegram() {
+  renderNeedsReview();
   var list = $('telegram-list');
   clear(list);
   var filter = state.telegramFilter;
@@ -1243,7 +1364,8 @@ function renderTelegram() {
     return;
   }
   visible.forEach(function (p) {
-    var item = el('div', 'item');
+    var item = el('div', 'item telegram-item');
+    item.id = 'telegram-' + p.id;
     var head = el('div');
     head.appendChild(el('span', 'title', p.title));
     head.appendChild(document.createTextNode(' '));
@@ -1571,6 +1693,10 @@ function applySession(session) {
   renderSiteContent();
   renderTelegram();
   renderHelpInbox();
+  if (deepLinkDone && !authDeepLinkChecked) {
+    authDeepLinkChecked = true;
+    window.setTimeout(handleDeepLink, 60);
+  }
 }
 function initAuth() {
   if (!client || !client.auth) { renderEditorUI(); return; }
@@ -2945,10 +3071,14 @@ $('telegram-form').addEventListener('submit', function (event) {
     $('create').scrollIntoView({ behavior: 'smooth' });
   });
   renderSiteContent();
+  renderNeedsReview();
   initVideoEditor();
   initAskAlfie();
   initAuth();
-  loadAll();
+  window.addEventListener('hashchange', handleDeepLink);
+  loadAll().then(function () {
+    if (!deepLinkDone) { deepLinkDone = true; handleDeepLink(); }
+  });
 })();
 </script>
 </body>
