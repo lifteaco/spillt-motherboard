@@ -83,6 +83,13 @@
   .banner{position:fixed;left:16px;right:16px;bottom:16px;z-index:30;max-width:788px;margin:0 auto;border-radius:16px;padding:14px 16px;background:var(--mist);color:var(--plum);display:none;box-shadow:0 10px 30px rgba(0,0,0,.35);font-weight:600}
   .banner.show{display:block}
   .banner.error{background:#fbe9dd}
+  #undo-bar{position:fixed;left:16px;right:16px;bottom:76px;z-index:35;max-width:620px;margin:0 auto;display:flex;align-items:center;gap:10px;border-radius:16px;padding:12px 14px;background:var(--plum);color:var(--butter);box-shadow:0 10px 30px rgba(0,0,0,.4);font-weight:600}
+  #undo-bar[hidden]{display:none}
+  #undo-text{flex:1;min-width:0}
+  #undo-btn{flex:0 0 auto;margin:0;padding:9px 16px;background:var(--persimmon);color:#fff}
+  #undo-dismiss{flex:0 0 auto;margin:0;padding:6px 10px;background:transparent;color:#d9cfee;font-size:18px;line-height:1}
+  .alfie-msg .alfie-undo{display:block;width:100%;margin:8px 0 1px;padding:9px 12px;font-size:13.5px;background:var(--mist);color:var(--plum);border:1.5px solid var(--plum)}
+  .alfie-msg .alfie-undo:disabled{opacity:.55}
   .error-text{color:var(--warn);font-weight:600}
   .empty{color:var(--ink-soft);font-style:italic}
   .filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
@@ -169,6 +176,7 @@
   </nav>
 
   <div id="banner" class="banner" role="status"></div>
+  <div id="undo-bar" hidden role="status"><span id="undo-text"></span><button id="undo-btn" type="button">↩ Undo upload</button><button id="undo-dismiss" type="button" aria-label="Dismiss undo">×</button></div>
 
   <section class="card" id="home" aria-labelledby="home-heading">
     <h2 id="home-heading">Home</h2>
@@ -580,6 +588,136 @@ function showBanner(message, isError) {
   banner.className = 'banner show' + (isError ? ' error' : '');
 }
 function hideBanner() { $('banner').className = 'banner'; $('banner').textContent = ''; }
+/* ---- Undo for photo/reel uploads --------------------------------------- */
+/* After an upload, an Undo button puts the previous media back (or removes
+   the new card / Telegram draft / uploaded file). The latest undo is kept
+   on this device for 24 hours so a refresh does not lose it. */
+var UPLOAD_UNDO_KEY = 'spillt-upload-undo-v1';
+var lastUploadUndo = null;
+function showUndoBar() {
+  var bar = $('undo-bar');
+  if (!bar || !lastUploadUndo) return;
+  $('undo-text').textContent = lastUploadUndo.label || 'Upload done.';
+  bar.hidden = false;
+}
+function hideUndoBar() { var bar = $('undo-bar'); if (bar) bar.hidden = true; }
+function saveUploadUndo(action) {
+  if (!action) return;
+  if (!action.id) action.id = 'undo-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  action.ts = Date.now();
+  lastUploadUndo = action;
+  try { window.localStorage.setItem(UPLOAD_UNDO_KEY, JSON.stringify(action)); } catch (e) { /* ignore */ }
+  showUndoBar();
+}
+function clearUploadUndo(action) {
+  if (action && lastUploadUndo && action.id !== lastUploadUndo.id) return;
+  lastUploadUndo = null;
+  try { window.localStorage.removeItem(UPLOAD_UNDO_KEY); } catch (e) { /* ignore */ }
+  hideUndoBar();
+}
+function undoStorageDelete(path) {
+  if (!path || !client) return Promise.resolve(true);
+  var allowed = state.isEditor || (state.canEditTelegram &&
+    (path.indexOf('alfie-inbox/') === 0 || path.indexOf('telegram/') === 0));
+  if (!allowed) return Promise.resolve(false);
+  return client.storage.from(UPLOAD_BUCKET).remove([path])
+    .then(function (result) { return !result.error; })
+    .catch(function () { return false; });
+}
+function performUploadUndo(action, btn) {
+  if (!action) return Promise.resolve(false);
+  if (!client) { showBanner('This page is not connected yet. Nothing was undone.', true); return Promise.resolve(false); }
+  var telegramKind = action.kind === 'telegram-draft' || action.kind === 'telegram-attachment';
+  if (telegramKind && !state.canEditTelegram) {
+    showBanner('Sign in as Alison or Kera first — only they can undo a Telegram upload.', true);
+    return Promise.resolve(false);
+  }
+  if (!telegramKind && !state.isEditor) {
+    showBanner('Sign in as Alison (editor) first — only she can undo this upload.', true);
+    return Promise.resolve(false);
+  }
+  var confirmText = action.kind === 'card-media'
+    ? 'Undo this upload? The previous photo/reel goes back on the card.'
+    : action.kind === 'new-card'
+      ? 'Undo this upload? The new card created from it will be deleted.'
+      : action.kind === 'telegram-draft'
+        ? 'Undo this upload? The Telegram draft created from it will be deleted.'
+        : action.kind === 'telegram-attachment'
+          ? 'Undo this upload? The previous Telegram attachment goes back.'
+          : 'Undo this upload? The uploaded file will be deleted.';
+  if (!window.confirm(confirmText)) return Promise.resolve(false);
+  if (btn) { btn.disabled = true; btn.textContent = 'Undoing…'; }
+  var step;
+  if (action.kind === 'card-media') {
+    step = client.from('content_items').select('media_url').eq('id', action.cardId).single()
+      .then(function (result) {
+        if (result.error) throw result.error;
+        if (action.newUrl && result.data.media_url !== action.newUrl) {
+          throw new Error('that card’s media changed since this upload, so undo was skipped to avoid overwriting it');
+        }
+        return client.from('content_items')
+          .update({ media_url: action.prevUrl || '', media_type: action.prevType || '' })
+          .eq('id', action.cardId).select();
+      }).then(function (result) {
+        if (result.error) throw result.error;
+        if (!result.data || !result.data.length) throw new Error('card not found');
+      });
+  } else if (action.kind === 'new-card') {
+    step = client.from('content_items').delete().eq('id', action.cardId).select()
+      .then(function (result) { if (result.error) throw result.error; });
+  } else if (action.kind === 'telegram-draft') {
+    step = client.from('telegram_postings').delete().eq('id', action.postingId).select()
+      .then(function (result) { if (result.error) throw result.error; });
+  } else if (action.kind === 'telegram-attachment') {
+    step = client.from('telegram_postings').select('attachment_path').eq('id', action.postingId).single()
+      .then(function (result) {
+        if (result.error) throw result.error;
+        if (action.path && result.data.attachment_path !== action.path) {
+          throw new Error('that posting’s attachment changed since this upload, so undo was skipped to avoid overwriting it');
+        }
+        return client.from('telegram_postings').update(action.prev || {})
+          .eq('id', action.postingId).select();
+      }).then(function (result) {
+        if (result.error) throw result.error;
+        if (!result.data || !result.data.length) throw new Error('posting not found');
+      });
+  } else {
+    step = Promise.resolve();
+  }
+  return step.then(function () {
+    return undoStorageDelete(action.path);
+  }).then(function (fileDeleted) {
+    clearUploadUndo(action);
+    if (btn) { btn.disabled = true; btn.textContent = 'Undone ✓'; }
+    showBanner('Upload undone ✓' + (action.path && !fileDeleted
+      ? ' The uploaded file is still in storage — an editor can delete it.' : ''), false);
+    loadAll();
+    return true;
+  }).catch(function (err) {
+    if (btn) { btn.disabled = false; btn.textContent = '↩ Undo upload'; }
+    showBanner('Undo did not go through: ' +
+      (err && err.message ? err.message : 'error') + '.', true);
+    return false;
+  });
+}
+function initUploadUndo() {
+  var btn = $('undo-btn');
+  if (btn) btn.addEventListener('click', function () { performUploadUndo(lastUploadUndo, btn); });
+  var dismiss = $('undo-dismiss');
+  if (dismiss) dismiss.addEventListener('click', function () { clearUploadUndo(null); });
+  try {
+    var raw = window.localStorage.getItem(UPLOAD_UNDO_KEY);
+    if (raw) {
+      var saved = JSON.parse(raw);
+      if (saved && saved.kind && saved.ts && Date.now() - saved.ts < 24 * 60 * 60 * 1000) {
+        lastUploadUndo = saved;
+        showUndoBar();
+      } else {
+        window.localStorage.removeItem(UPLOAD_UNDO_KEY);
+      }
+    }
+  } catch (e) { /* ignore */ }
+}
 function friendlyError(err) {
   var detail = err && err.message ? err.message : String(err || 'unknown error');
   return 'That did not go through. Try again in a bit, or tell Alison/Alfie. (' + detail + ')';
@@ -1087,9 +1225,11 @@ function renderItemEditForm(item) {
       media_url: mediaUrl.value.trim(), media_type: mediaType.value
     };
     if (!payload.title) { setBusy(form, false); showBanner('Give the card a title first.', true); return; }
+    var uploadedPath = null;
     var uploadStep = chosen ? uploadToBucket(chosen, 'content').then(function (up) {
       payload.media_url = up.url;
       payload.media_type = chosen.type.indexOf('video/') === 0 ? 'video' : 'image';
+      uploadedPath = up.path;
     }) : Promise.resolve();
     uploadStep.then(function () {
       return client.from('content_items').upsert(payload).select().single();
@@ -1098,6 +1238,10 @@ function renderItemEditForm(item) {
       if (result.error) { showBanner(editorError(result.error), true); return; }
       state.editingItemId = null;
       showBanner('Card saved — everyone sees the update.', false);
+      if (chosen) saveUploadUndo({ kind: 'card-media', cardId: payload.id,
+        prevUrl: item.media_url || '', prevType: item.media_type || '',
+        newUrl: payload.media_url, path: uploadedPath,
+        label: 'Photo/reel uploaded to “' + payload.title + '”. Wrong one?' });
       loadAll();
     }).catch(function (err) {
       setBusy(form, false);
@@ -1329,10 +1473,12 @@ function renderTelegramEditForm(p) {
     setBusy(form, true);
     var changes = { title: title.value.trim(), announcement_text: text.value.trim(),
       posting_date: date.value || null, status: status.value, pinned: pinned.checked };
+    var uploadedPath = null;
     var step = chosen ? uploadToBucket(chosen, 'telegram').then(function (up) {
       changes.attachment_path = up.path;
       changes.attachment_name = chosen.name.slice(0, 255);
       changes.attachment_type = chosen.type;
+      uploadedPath = up.path;
     }) : Promise.resolve();
     step.then(function () {
       return client.from('telegram_postings').update(changes).eq('id', p.id).select().single();
@@ -1341,6 +1487,12 @@ function renderTelegramEditForm(p) {
       if (result.error) { showBanner(editorError(result.error), true); return; }
       state.editingTelegramId = null;
       showBanner('Telegram posting saved.', false);
+      if (chosen) saveUploadUndo({ kind: 'telegram-attachment', postingId: p.id,
+        prev: { attachment_path: p.attachment_path || null,
+          attachment_name: p.attachment_name || null,
+          attachment_type: p.attachment_type || null },
+        path: uploadedPath,
+        label: 'Attachment uploaded to “' + p.title + '”. Wrong one?' });
       loadAll();
     }).catch(function (err) {
       setBusy(form, false);
@@ -1887,9 +2039,12 @@ function saveEditedVe(toCard) {
   var file = new File([ve.blob], 'spillt-reel-' + Date.now() + '.webm', { type: 'video/webm' });
   if (file.size > MAX_FILE_BYTES) { veStatus('Exported file is over 50 MB — trim it shorter, or download and send it to Alfie.'); return; }
   $('ve-save-card').disabled = true; $('ve-upload-only').disabled = true;
+  var prevCard = toCard ? itemById(cardId) : null;
   uploadToBucket(file, 'edited').then(function (up) {
     if (!toCard) {
       veStatus('Uploaded edited video: ' + up.url);
+      saveUploadUndo({ kind: 'storage-file', path: up.path,
+        label: 'Edited video uploaded. Wrong one?' });
       return null;
     }
     return client.from('content_items')
@@ -1897,6 +2052,11 @@ function saveEditedVe(toCard) {
       .then(function (result) {
         if (result.error) throw result.error;
         veStatus('Saved edited video to “' + titleForRef(cardId) + '”. Everyone sees it on that card.');
+        saveUploadUndo({ kind: 'card-media', cardId: cardId,
+          prevUrl: prevCard ? (prevCard.media_url || '') : '',
+          prevType: prevCard ? (prevCard.media_type || '') : '',
+          newUrl: up.url, path: up.path,
+          label: 'Edited reel saved to “' + titleForRef(cardId) + '”. Wrong one?' });
         loadAll();
       });
   }).catch(function (err) {
@@ -2386,22 +2546,35 @@ function alfieSubmitFile(info, dest) {
   if (!client) return fallback(new Error('not connected'));
   dest = dest || { type: 'new' };
   if (dest.type === 'inbox') {
-    return Promise.resolve({ ok: true, where: 'Sent to Alfie \u2713 \u2014 inbox only, not added to a card.' });
+    return Promise.resolve({ ok: true,
+      where: 'Sent to Alfie \u2713 \u2014 inbox only, not added to a card.',
+      undo: state.isEditor ? { kind: 'inbox-file', path: info.path,
+        label: 'Sent “' + info.name + '” to Alfie. Wrong file?' } : null,
+      undoNote: state.isEditor ? '' : ' Wrong file? Alison can delete it from storage.' });
   }
   if (dest.type === 'card' && state.isEditor) {
-    return client.from('content_items')
-      .update({ media_url: info.url,
-        media_type: isVideo ? 'video' : (isImage ? 'image' : '') })
-      .eq('id', dest.id).select().then(function (result) {
-        if (result.error) return fallback(result.error);
-        if (!result.data || !result.data.length) return fallback(new Error('card not found'));
-        loadAll();
-        return { ok: true, where: 'Sent to \u201C' + dest.title + '\u201D \u2713' };
+    return client.from('content_items').select('media_url,media_type')
+      .eq('id', dest.id).single().then(function (before) {
+        if (before.error) return fallback(before.error);
+        return client.from('content_items')
+          .update({ media_url: info.url,
+            media_type: isVideo ? 'video' : (isImage ? 'image' : '') })
+          .eq('id', dest.id).select().then(function (result) {
+            if (result.error) return fallback(result.error);
+            if (!result.data || !result.data.length) return fallback(new Error('card not found'));
+            loadAll();
+            return { ok: true, where: 'Sent to \u201C' + dest.title + '\u201D \u2713',
+              undo: { kind: 'card-media', cardId: dest.id,
+                prevUrl: before.data.media_url || '', prevType: before.data.media_type || '',
+                newUrl: info.url, path: info.path,
+                label: 'Photo/reel uploaded to \u201C' + dest.title + '\u201D. Wrong one?' } };
+          });
       }).catch(fallback);
   }
   if (dest.type === 'new' && state.isEditor) {
+    var newCardId = 'review-' + Date.now().toString(36);
     return client.from('content_items').insert({
-      id: 'review-' + Date.now().toString(36),
+      id: newCardId,
       section: 'review',
       title: baseTitle,
       format: isVideo ? 'Reel' : 'Post',
@@ -2414,10 +2587,12 @@ function alfieSubmitFile(info, dest) {
       media_url: info.url,
       media_type: isVideo ? 'video' : (isImage ? 'image' : ''),
       sort_order: 99
-    }).then(function (result) {
+    }).select().single().then(function (result) {
       if (result.error) return fallback(result.error);
       loadAll();
-      return { ok: true, where: 'Uploaded straight to Motherboard \u2713 \u2014 reel card in Posts & reels to review.' };
+      return { ok: true, where: 'Uploaded straight to Motherboard \u2713 \u2014 reel card in Posts & reels to review.',
+        undo: { kind: 'new-card', cardId: newCardId, path: info.path,
+          label: 'New reel card created from \u201C' + info.name + '\u201D. Wrong one?' } };
     }).catch(fallback);
   }
   return client.from('telegram_postings').insert({
@@ -2433,12 +2608,16 @@ function alfieSubmitFile(info, dest) {
     attachment_path: info.path,
     attachment_name: String(info.name || '').slice(0, 255),
     attachment_type: info.type
-  }).then(function (result) {
+  }).select().single().then(function (result) {
     if (result.error) return fallback(result.error);
     loadAll();
     return { ok: true, where: dest.type === 'card'
       ? 'Saved as Telegram draft for Kera/editors \u2014 only editors (Alison signed in) can put it on \u201C' + dest.title + '\u201D directly.'
-      : 'Uploaded straight \u2713 \u2014 saved as Telegram draft for Kera/editors.' };
+      : 'Uploaded straight \u2713 \u2014 saved as Telegram draft for Kera/editors.',
+      undo: state.canEditTelegram ? { kind: 'telegram-draft',
+        postingId: result.data.id, path: info.path,
+        label: 'Telegram draft created from \u201C' + info.name + '\u201D. Wrong one?' } : null,
+      undoNote: state.canEditTelegram ? '' : ' Wrong file? Alison or Kera can delete this draft in the Telegram section.' };
   }).catch(fallback);
 }
 function alfieFileResult(info, note, dest) {
@@ -2481,9 +2660,21 @@ function alfieFileResult(info, note, dest) {
       if (res.ok) {
         if (retryBtn && retryBtn.parentNode) retryBtn.parentNode.removeChild(retryBtn);
         var text = res.where + ' ' + info.name + ' (' + alfieFmtSize(info.size) + ').' +
-          (note ? ' ' + note : '') + ' Save it to your phone with the button below.';
+          (note ? ' ' + note : '') + ' Save it to your phone with the button below.' +
+          (res.undoNote || '');
         span.textContent = text;
         alfieRecord(text + ' ' + info.url, false);
+        if (res.undo) {
+          saveUploadUndo(res.undo);
+          var undoBtn = el('button', 'alfie-undo', '\u21A9 Undo upload');
+          undoBtn.type = 'button';
+          undoBtn.addEventListener('click', function () {
+            performUploadUndo(res.undo, undoBtn).then(function (done) {
+              if (done) span.textContent = text + ' Undone \u2713';
+            });
+          });
+          msg.appendChild(undoBtn);
+        }
       } else {
         var failText = 'Your file is saved (' + info.name + ', ' + alfieFmtSize(info.size) +
           '), but uploading it straight hit a snag (' + res.detail + ').' +
@@ -2690,7 +2881,7 @@ function alfieAnswer(raw) {
     return 'Put your name at the top, scroll to the exact post/reel card, then vote Approve or Needs changes and comment right under that card \u2014 it stays attached to that post, even if the card is renamed. Nothing posts without Alison or Kera\u2019s okay.';
   }
   if (has('upload', 'media', 'photo', 'replace')) {
-    return 'Tap the \uD83D\uDCCE button in this chat to send a photo/video/PDF straight to Alfie \u2014 big videos get compressed here first, then I upload it straight to the Motherboard and send it back so you can save it too. Every card also has its own \uD83D\uDCCE Upload media button that sends files straight to that card. Editors can also upload via a card\u2019s \u201cReplace media\u201d (max 50 MB), Telegram postings, or the video editor.';
+    return 'Tap the \uD83D\uDCCE button in this chat to send a photo/video/PDF straight to Alfie \u2014 big videos get compressed here first, then I upload it straight to the Motherboard and send it back so you can save it too. Every card also has its own \uD83D\uDCCE Upload media button that sends files straight to that card. Editors can also upload via a card\u2019s \u201cReplace media\u201d (max 50 MB), Telegram postings, or the video editor. Wrong photo/reel? Tap \u201cUndo upload\u201d straight after \u2014 it puts the previous media back or removes the draft.';
   }
   if (has('who can edit', 'who edits', 'permission', 'admin')) {
     return 'Alison (signed in with her editor email) can change the whole dashboard. Kera can edit Telegram postings only. Phoebe gets added once she supplies her email. Everyone else with the link can comment, vote, add Telegram postings and upload \u2014 share the link only with the team.';
@@ -2992,7 +3183,7 @@ $('telegram-form').addEventListener('submit', function (event) {
   };
   setBusy(form, true);
   function insertRow() {
-    return client.from('telegram_postings').insert(row).then(function (result) {
+    return client.from('telegram_postings').insert(row).select().single().then(function (result) {
       setBusy(form, false);
       if (result.error) {
         showBanner(friendlyError(result.error) +
@@ -3001,11 +3192,14 @@ $('telegram-form').addEventListener('submit', function (event) {
       }
       form.reset();
       showBanner('Telegram posting added to the tracker.', false);
+      if (file && state.canEditTelegram) saveUploadUndo({ kind: 'telegram-draft',
+        postingId: result.data.id, path: row.attachment_path,
+        label: 'Telegram posting added with “' + file.name + '”. Wrong one?' });
       loadAll();
     });
   }
   if (!file) { insertRow(); return; }
-  var path = Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '-' + safeFileName(file.name);
+  var path = 'telegram/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '-' + safeFileName(file.name);
   client.storage.from(UPLOAD_BUCKET).upload(path, file, { contentType: file.type, upsert: false })
     .then(function (result) {
       if (result.error) {
@@ -3078,6 +3272,7 @@ $('telegram-form').addEventListener('submit', function (event) {
   renderSiteContent();
   renderNeedsReview();
   initVideoEditor();
+  initUploadUndo();
   initAskAlfie();
   initAuth();
   window.addEventListener('hashchange', handleDeepLink);

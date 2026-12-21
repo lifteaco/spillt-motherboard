@@ -301,6 +301,13 @@ drop policy if exists "editors can delete team uploads" on storage.objects;
 create policy "editors can delete team uploads"
   on storage.objects for delete to authenticated
   using (bucket_id = 'team-uploads' and public.is_spillt_editor());
+-- Telegram-only editors (Kera) can delete Telegram upload files so Undo
+-- upload can clean up after itself; card/site media stays full-editor only.
+drop policy if exists "telegram editors can delete telegram uploads" on storage.objects;
+create policy "telegram editors can delete telegram uploads"
+  on storage.objects for delete to authenticated
+  using (bucket_id = 'team-uploads' and public.is_spillt_telegram_editor()
+    and (name like 'alfie-inbox/%' or name like 'telegram/%'));
 
 -- Done. Full editors sign in on the page with an email link, then can change
 -- everything in-site: cards, Home/Create/Ideas/Results/Brand, Telegram
