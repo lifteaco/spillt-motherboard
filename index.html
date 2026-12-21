@@ -52,8 +52,19 @@
   .cal-day.today{border:2px solid var(--persimmon)}
   .cal-num{font-size:12px;font-weight:800}
   .cal-chip{display:block;width:100%;margin:3px 0 0;padding:3px 4px;border-radius:6px;background:var(--lavender);color:var(--plum);font-size:10px;line-height:1.25;text-align:left;overflow:hidden}
-  .cal-chip.telegram{background:var(--persimmon);color:#fff}
-  .cal-chip.notfinal{background:var(--mist);color:var(--muted)}
+  .cal-chip.platform-instagram{background:#7B2CBF;color:#fff}
+  .cal-chip.platform-tiktok{background:#111;color:#fff}
+  .cal-chip.platform-telegram{background:#229ED9;color:#fff}
+  .cal-chip.platform-both{background:linear-gradient(90deg,#7B2CBF 50%,#111 50%);color:#fff}
+  .cal-chip.platform-other{background:var(--lavender);color:var(--plum)}
+  .cal-chip.notfinal{opacity:.55;border:1px dashed var(--plum)}
+  .cal-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:10px 0;font-size:13px;font-weight:700}
+  .cal-legend span{display:inline-flex;align-items:center;gap:6px}
+  .cal-dot{width:14px;height:14px;border-radius:4px;display:inline-block}
+  .cal-dot.platform-instagram{background:#7B2CBF}
+  .cal-dot.platform-tiktok{background:#111}
+  .cal-dot.platform-telegram{background:#229ED9}
+  .cal-dot.platform-both{background:linear-gradient(90deg,#7B2CBF 50%,#111 50%)}
   .cal-upcoming .item{cursor:pointer}
   body.is-editor .subtabs button.editor-only{display:inline-block}
   section{scroll-margin-top:64px}
@@ -235,6 +246,12 @@
     <div class="subtab-panel" data-subtab-panel="home:calendar" hidden>
     <h3>Posting calendar</h3>
     <p class="small">Scheduled final posts and Telegram postings. Tap any item to jump to it. Editors set a date in “Edit on this page” → Scheduled posting date.</p>
+    <div class="cal-legend" aria-label="Platform colours">
+      <span><i class="cal-dot platform-instagram"></i>Instagram</span>
+      <span><i class="cal-dot platform-tiktok"></i>TikTok</span>
+      <span><i class="cal-dot platform-both"></i>Instagram + TikTok</span>
+      <span><i class="cal-dot platform-telegram"></i>Telegram</span>
+    </div>
     <div id="calendar-upcoming"></div>
     <div id="calendar-months"></div>
     <div id="calendar-nodate"></div>
@@ -1981,7 +1998,7 @@ function calendarEntries() {
     var parsed = parseScheduledDate(item);
     entries.push({ title: item.title, date: parsed ? parsed.date : null,
       exact: parsed ? parsed.exact : false, kind: isFinalItem(item) ? 'final' : 'notfinal',
-      label: isFinalItem(item) ? 'Final post' : 'Not final yet', target: item.id });
+      label: (item.platform || 'Final post') + (isFinalItem(item) ? '' : ' · Not final yet'), platform: item.platform || '', target: item.id });
   });
   state.postings.forEach(function (posting) {
     if (posting.status === 'posted') return;
@@ -1991,9 +2008,19 @@ function calendarEntries() {
       date = new Date(+parts[0], +parts[1] - 1, +parts[2]);
     }
     entries.push({ title: posting.title, date: date, exact: !!date, kind: 'telegram',
-      label: 'Telegram · ' + posting.status, target: 'telegram-' + posting.id });
+      label: 'Telegram · ' + posting.status, platform: 'Telegram', target: 'telegram-' + posting.id });
   });
   return entries;
+}
+function platformClass(platform) {
+  var text = String(platform || '').toLowerCase();
+  var ig = text.indexOf('instagram') !== -1;
+  var tt = text.indexOf('tiktok') !== -1;
+  if (ig && tt) return 'platform-both';
+  if (ig) return 'platform-instagram';
+  if (tt) return 'platform-tiktok';
+  if (text.indexOf('telegram') !== -1) return 'platform-telegram';
+  return 'platform-other';
 }
 function fmtCalDate(date) {
   return date.toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -2014,7 +2041,12 @@ function renderCalendar() {
   dated.slice(0, 12).forEach(function (entry) {
     var row = el('div', 'item');
     row.appendChild(el('div', 'title', (entry.exact ? fmtCalDate(entry.date) : 'By ' + fmtCalDate(entry.date)) + ' — ' + entry.title));
-    row.appendChild(el('div', 'meta', entry.label));
+    var meta = el('div', 'meta');
+    var dot = el('i', 'cal-dot ' + platformClass(entry.platform));
+    dot.style.marginRight = '6px'; dot.style.verticalAlign = '-2px';
+    meta.appendChild(dot);
+    meta.appendChild(document.createTextNode(entry.label));
+    row.appendChild(meta);
     row.addEventListener('click', function () { jumpToId(entry.target); });
     list.appendChild(row);
   });
@@ -2036,7 +2068,7 @@ function renderCalendar() {
         return e.exact && e.date && e.date.getFullYear() === cellDate.getFullYear() &&
           e.date.getMonth() === cellDate.getMonth() && e.date.getDate() === day;
       }).forEach(function (entry) {
-        var chip = el('button', 'cal-chip' + (entry.kind === 'telegram' ? ' telegram' : entry.kind === 'notfinal' ? ' notfinal' : ''), entry.title);
+        var chip = el('button', 'cal-chip ' + platformClass(entry.platform) + (entry.kind === 'notfinal' ? ' notfinal' : ''), entry.title);
         chip.type = 'button';
         chip.title = entry.label + ' — ' + entry.title;
         chip.addEventListener('click', function () { jumpToId(entry.target); });
@@ -2053,7 +2085,12 @@ function renderCalendar() {
     nodate.forEach(function (entry) {
       var row = el('div', 'item');
       row.appendChild(el('div', 'title', entry.title));
-      row.appendChild(el('div', 'meta', entry.label));
+      var meta = el('div', 'meta');
+    var dot = el('i', 'cal-dot ' + platformClass(entry.platform));
+    dot.style.marginRight = '6px'; dot.style.verticalAlign = '-2px';
+    meta.appendChild(dot);
+    meta.appendChild(document.createTextNode(entry.label));
+    row.appendChild(meta);
       row.addEventListener('click', function () { jumpToId(entry.target); });
       nodateBox.appendChild(row);
     });
