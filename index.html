@@ -195,7 +195,7 @@
   <p class="lede">Final videos and posts only — check, approve, post. Nothing goes out without Alison or Kera's okay.</p>
 
   <nav aria-label="Motherboard sections">
-    <a href="#home" data-tab="home">Home</a><a href="#review" data-tab="review" class="hot">Final posts</a><a href="#telegram" data-tab="telegram">Telegram</a><a href="#more" data-tab="more">More</a>
+    <a href="#home" data-tab="home">Home</a><a href="#review" data-tab="review">Final posts</a><a href="#telegram" data-tab="telegram">Telegram</a><a href="#more" data-tab="more">More</a>
   </nav>
 
   <button id="signin-pill" type="button">Not signed in — tap to sign in / edit</button>
@@ -960,7 +960,7 @@ function initTabs() {
   try {
     var saved = JSON.parse(window.localStorage.getItem('spillt-motherboard-tabs-v1') || 'null');
     if (saved && saved.subs) activeSubtabs = saved.subs;
-    if (saved && TAB_IDS.indexOf(saved.tab) !== -1 && !hash) { showTab(saved.tab); return; }
+    /* Always land on Home on a fresh open — foolproof, no surprise tab. */
   } catch (e) { /* ignore */ }
   showTab('home');
 }
