@@ -608,6 +608,44 @@ function submitComment(item, bodyInput, button) {
   });
 }
 
+function qcCheck(opts) {
+  var text = [opts.title, opts.hook, opts.caption, opts.notes].join(' \n ');
+  var fails = [], warns = [], passes = [];
+  if (/\bSpilt\b|Spill T|Spill-T/.test(text)) fails.push('Brand spelling wrong — must be SpillT.');
+  else passes.push('Brand spelling SpillT.');
+  if (/@spillt\.sg|Tealnfused/i.test(text)) fails.push('Wrong handle/hashtag typo (@spill.t.co, #TeaInfusedCookies).');
+  var banned = ['indulge','elevate','artisanal delight','crafted with love','symphony of flavors','melt-in-your-mouth','guilt-free','decadent','curated experience','taste sensation','irresistible'];
+  banned.forEach(function (w) { if (text.toLowerCase().indexOf(w) >= 0) warns.push('Banned cliché: “' + w + '” — rewrite in SpillT voice.'); });
+  if (/halal|pork[- ]free|lard[- ]free|nut[- ]free|gluten[- ]free|dairy[- ]free|egg[- ]free/i.test(text)) fails.push('Halal/allergen claim — confirm with kitchen before posting, never guess.');
+  if (/\$\s?\d/.test(text)) warns.push('Price mentioned — double-check the amount is current.');
+  if (/delivery fee|self[- ]collect|shelf[- ]life|promo code/i.test(text)) warns.push('Delivery/collection/shelf-life/promo mentioned — confirm details are current.');
+  if (/\bTBC\b|to confirm|placeholder|lorem/i.test(text)) warns.push('Still has TBC / to-confirm text.');
+  if (opts.hook !== undefined) {
+    if (!opts.hook) warns.push('No hook — first 3 seconds need one.');
+    else if (opts.hook.length > 80) warns.push('Hook is long (' + opts.hook.length + ' chars) — shorten for first 3 seconds.');
+    else passes.push('Hook length ok.');
+  }
+  if (opts.caption !== undefined && !opts.caption) warns.push('No caption written yet.');
+  if (opts.hasMedia === false) warns.push('No photo/video attached.');
+  if (opts.status && /idea/i.test(opts.status)) warns.push('Status is still Idea — mark ready when final.');
+  if (opts.needsChanges > 0) warns.push(opts.needsChanges + ' “needs changes” vote(s) — check comments first.');
+  if (opts.approves === 0) warns.push('No approvals yet — Alison or Kera must approve before posting.');
+  var tags = (text.match(/#/g) || []).length;
+  if (tags > 5) warns.push(tags + ' hashtags — trim to 5 or fewer.');
+  if (/[A-Z]{12,}/.test(text.replace(/SPILLT|PULL TO SPILL/g, ''))) warns.push('Long ALL-CAPS run — cheeky not loud.');
+  return { fails: fails, warns: warns, passes: passes };
+}
+function qcSummary(qc) {
+  var lines = [];
+  qc.fails.forEach(function (f) { lines.push('✗ ' + f); });
+  qc.warns.forEach(function (w) { lines.push('⚠ ' + w); });
+  qc.passes.forEach(function (p) { lines.push('✓ ' + p); });
+  return lines.join('\n');
+}
+function qcGate(qc, actionLabel) {
+  if (!qc.fails.length && !qc.warns.length) return true;
+  return window.confirm('Quick QC before posting:\n\n' + qcSummary(qc) + '\n\n' + actionLabel + ' anyway?');
+}
 function renderReviewItem(item) {
   var card = el('article', 'review-item');
   card.id = item.id;
@@ -668,7 +706,18 @@ function renderReviewItem(item) {
   });
   actions.appendChild(approveBtn);
   actions.appendChild(changesBtn);
+  var qcBtn = el('button', 'ghost', 'Quick QC');
+  qcBtn.type = 'button';
+  var qcOut = el('pre', 'small');
+  qcBtn.addEventListener('click', function () {
+    var qc = qcCheck({ title: item.title, hook: item.hook, caption: item.caption,
+      notes: item.notes, hasMedia: !!item.media_url, status: item.status,
+      needsChanges: counts.needs_changes, approves: counts.approve });
+    qcOut.textContent = (qc.fails.length ? 'QC: fix before posting\n' : qc.warns.length ? 'QC: check these\n' : 'QC: all clear ✓\n') + qcSummary(qc);
+  });
+  actions.appendChild(qcBtn);
   card.appendChild(actions);
+  card.appendChild(qcOut);
 
   var commentLabel = el('label', null, 'Comment on this exact post');
   var commentInput = document.createElement('textarea');
@@ -1165,6 +1214,8 @@ function renderTelegram() {
     var postBtn = el('button', 'primary', 'Copy + Open Telegram');
     postBtn.type = 'button';
     postBtn.addEventListener('click', function () {
+      if (!qcGate(qcCheck({ title: p.title, caption: p.announcement_text, notes: '',
+        hasMedia: !!p.attachment_url, status: p.status }), 'Copy + open Telegram')) return;
       copyText(p.announcement_text, postBtn);
       window.open('https://t.me/spillt_thetea', '_blank', 'noopener');
       showBanner('Text copied — paste it in Telegram, attach the photo/video if any, send, then come back and Mark posted.', false);
@@ -1174,6 +1225,10 @@ function renderTelegram() {
       var autoBtn = el('button', 'ghost', 'Auto-post to Telegram');
       autoBtn.type = 'button';
       autoBtn.addEventListener('click', function () {
+        var qc = qcCheck({ title: p.title, caption: p.announcement_text, notes: '',
+          hasMedia: !!p.attachment_url, status: p.status });
+        if (qc.fails.length) { window.alert('Quick QC — fix before auto-posting:\n\n' + qcSummary(qc)); return; }
+        if (!qcGate(qc, 'Auto-post')) return;
         if (!window.confirm('Auto-post “' + p.title + '” to Telegram now?')) return;
         autoBtn.disabled = true;
         autoBtn.textContent = 'Posting…';
@@ -1195,6 +1250,15 @@ function renderTelegram() {
     copyBtn.type = 'button';
     copyBtn.addEventListener('click', function () { copyText(p.announcement_text, copyBtn); });
     actions.appendChild(copyBtn);
+    var tgQcBtn = el('button', 'ghost', 'Quick QC');
+    tgQcBtn.type = 'button';
+    var tgQcOut = el('pre', 'small');
+    tgQcBtn.addEventListener('click', function () {
+      var qc = qcCheck({ title: p.title, caption: p.announcement_text, notes: '',
+        hasMedia: !!p.attachment_url, status: p.status });
+      tgQcOut.textContent = (qc.fails.length ? 'QC: fix before posting\n' : qc.warns.length ? 'QC: check these\n' : 'QC: all clear ✓\n') + qcSummary(qc);
+    });
+    actions.appendChild(tgQcBtn);
     ['draft', 'ready', 'posted'].forEach(function (status) {
       if (status === p.status) return;
       var btn = el('button', 'ghost', 'Mark ' + status);
@@ -1229,6 +1293,7 @@ function renderTelegram() {
       actions.appendChild(delTgBtn);
     }
     item.appendChild(actions);
+    item.appendChild(tgQcOut);
     if (state.isEditor && state.editingTelegramId === p.id) {
       item.appendChild(renderTelegramEditForm(p));
     }
