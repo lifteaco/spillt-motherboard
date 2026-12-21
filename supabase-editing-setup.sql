@@ -8,7 +8,9 @@
 -- (email magic-link sign-in). Only the browser-safe publishable key belongs
 -- in the web page. Never put a secret/service_role key in the page or repo.
 --
--- Editors: Alison's two emails below. When Phoebe supplies her email,
+-- Full editors: Alison's two emails. Kera (lchiayee8@gmail.com, added 21 Dec 2026)
+-- is a Telegram-only editor via is_spillt_telegram_editor() below.
+-- When Phoebe supplies her email,
 -- Alfie adds it to is_spillt_editor() and re-runs that function definition.
 -- After that, editors can change everything in the site themselves.
 
@@ -26,6 +28,21 @@ as $$
   );
 $$;
 grant execute on function public.is_spillt_editor() to anon, authenticated;
+
+-- Telegram-only editors: full editors + Kera. Kera can edit/delete/auto-post
+-- Telegram postings, but cannot edit cards/site content or moderate.
+create or replace function public.is_spillt_telegram_editor()
+returns boolean
+language sql
+stable
+as $$
+  select lower(coalesce(auth.jwt() ->> 'email', '')) in (
+    'liftea.co@gmail.com',
+    'alisonhengzl@gmail.com',
+    'lchiayee8@gmail.com'
+  );
+$$;
+grant execute on function public.is_spillt_telegram_editor() to anon, authenticated;
 
 create or replace function public.spillt_set_updated_at()
 returns trigger
@@ -244,16 +261,19 @@ create policy "signed-in can read telegram postings"
 drop policy if exists "signed-in can add telegram postings" on public.telegram_postings;
 create policy "signed-in can add telegram postings"
   on public.telegram_postings for insert to authenticated with check (true);
--- Editors can edit every field; team (not signed in) keep status/pinned
--- updates through the earlier anon column grant + policy.
+-- Telegram editors (Alison + Kera) can edit every field/delete postings;
+-- team (not signed in) keep status/pinned updates through the earlier anon
+-- column grant + policy. Kera gets no other editing rights.
 drop policy if exists "editors can update telegram postings" on public.telegram_postings;
-create policy "editors can update telegram postings"
+drop policy if exists "telegram editors can update telegram postings" on public.telegram_postings;
+create policy "telegram editors can update telegram postings"
   on public.telegram_postings for update to authenticated
-  using (public.is_spillt_editor()) with check (public.is_spillt_editor());
+  using (public.is_spillt_telegram_editor()) with check (public.is_spillt_telegram_editor());
 drop policy if exists "editors can delete telegram postings" on public.telegram_postings;
-create policy "editors can delete telegram postings"
+drop policy if exists "telegram editors can delete telegram postings" on public.telegram_postings;
+create policy "telegram editors can delete telegram postings"
   on public.telegram_postings for delete to authenticated
-  using (public.is_spillt_editor());
+  using (public.is_spillt_telegram_editor());
 
 -- ---------------------------------------------------------------------------
 -- Storage: signed-in upload parity + editor delete
@@ -282,6 +302,7 @@ create policy "editors can delete team uploads"
   on storage.objects for delete to authenticated
   using (bucket_id = 'team-uploads' and public.is_spillt_editor());
 
--- Done. Editors sign in on the page with an email link, then can change
+-- Done. Full editors sign in on the page with an email link, then can change
 -- everything in-site: cards, Home/Create/Ideas/Results/Brand, Telegram
 -- postings, comment/vote moderation, media, and Ask Alfie helpline inbox.
+-- Kera signs in the same way and can edit Telegram postings only.

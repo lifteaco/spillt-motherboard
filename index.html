@@ -162,7 +162,7 @@
   <p class="eyebrow">SPILLT MOTHERBOARD</p>
   <h1>Tea's in the dough.<br>The rest is between us.</h1>
   <p class="lede">One dashboard for the team. See each post and reel, comment on that exact one, vote approve or needs changes.</p>
-  <p class="lede">Nothing posts without Alison or Kera's okay. Telegram announcements first, email after. Alison and Phoebe can change everything here in the site — no need to go through anyone. Alfie is only needed for proper video cuts/conversion or adding a new editor email.</p>
+  <p class="lede">Nothing posts without Alison or Kera's okay. Telegram announcements first, email after. Alison can change everything here in the site, and Kera can edit Telegram postings — no need to go through anyone. Alfie is only needed for proper video cuts/conversion or adding a new editor email.</p>
 
   <nav aria-label="Motherboard sections">
     <a href="#home">Home</a><a href="#review" class="hot">Posts &amp; reels to review</a><a href="#plan">Plan</a><a href="#create">Create</a><a href="#ideas">Ideas</a><a href="#results">Results</a><a href="#brand">Brand</a><a href="#telegram">Telegram</a>
@@ -199,8 +199,8 @@
     <h2 id="review-heading">Posts &amp; reels to review</h2>
     <p class="small">Each card is one planned post or reel. Watch/read it, then vote and comment right under that card — your comment stays attached to that exact post.</p>
     <div class="editor-box" id="editor-box">
-      <h3>Editor sign-in (Alison &amp; Phoebe)</h3>
-      <p class="small">Only Alison's and Phoebe's emails can edit everything on this dashboard. Phoebe's email will be added by Alfie once she supplies it — after that, no need to ask Alfie to change things. Team comments and votes need no sign-in — just your name at the top.</p>
+      <h3>Sign-in (Alison &amp; Kera)</h3>
+      <p class="small">Alison's emails can edit everything on this dashboard. Kera's email can edit Telegram postings only. Phoebe's email will be added by Alfie once she supplies it — after that, no need to ask Alfie to change things. Team comments and votes need no sign-in — just your name at the top.</p>
       <form id="editor-signin-form">
         <label for="editor-email">Editor email</label>
         <input id="editor-email" type="email" autocomplete="email" placeholder="you@example.com">
@@ -423,8 +423,9 @@ if (window.supabase && window.supabase.createClient) {
 }
 
 var EDITOR_EMAILS = ['liftea.co@gmail.com', 'alisonhengzl@gmail.com'];
+var TELEGRAM_EDITOR_EMAILS = ['liftea.co@gmail.com', 'alisonhengzl@gmail.com', 'lchiayee8@gmail.com'];
 var state = { comments: [], votes: [], postings: [], telegramFilter: 'all',
-  items: null, itemsFromDb: false, siteContent: {}, user: null, isEditor: false,
+  items: null, itemsFromDb: false, siteContent: {}, user: null, isEditor: false, canEditTelegram: false,
   editingItemId: null, editingSection: null, editingTelegramId: null };
 
 /* ---- Review items: comment topic / vote item = exact title ------------- */
@@ -1414,7 +1415,7 @@ function renderTelegram() {
       showBanner('Text copied — paste it in Telegram, attach the photo/video if any, send, then come back and Mark posted.', false);
     });
     actions.appendChild(postBtn);
-    if (state.isEditor) {
+    if (state.canEditTelegram) {
       var autoBtn = el('button', 'ghost', 'Auto-post to Telegram');
       autoBtn.type = 'button';
       autoBtn.addEventListener('click', function () {
@@ -1463,7 +1464,7 @@ function renderTelegram() {
     pinBtn.type = 'button';
     pinBtn.addEventListener('click', function () { updatePosting(p, { pinned: !p.pinned }, pinBtn); });
     actions.appendChild(pinBtn);
-    if (state.isEditor) {
+    if (state.canEditTelegram) {
       var editTgBtn = el('button', 'ghost', state.editingTelegramId === p.id ? 'Close editor' : 'Edit posting');
       editTgBtn.type = 'button';
       editTgBtn.addEventListener('click', function () {
@@ -1487,7 +1488,7 @@ function renderTelegram() {
     }
     item.appendChild(actions);
     item.appendChild(tgQcOut);
-    if (state.isEditor && state.editingTelegramId === p.id) {
+    if (state.canEditTelegram && state.editingTelegramId === p.id) {
       item.appendChild(renderTelegramEditForm(p));
     }
     list.appendChild(item);
@@ -1673,7 +1674,9 @@ function renderEditorUI() {
   if (state.user && state.user.email) {
     status.textContent = state.isEditor
       ? 'Signed in as editor: ' + state.user.email + ' — you can change everything here.'
-      : 'Signed in as ' + state.user.email + " — that email isn't an editor yet, ask Alfie to add it. You can still comment and vote.";
+      : state.canEditTelegram
+        ? 'Signed in as ' + state.user.email + ' — you can edit Telegram postings here.'
+        : 'Signed in as ' + state.user.email + " — that email isn't an editor yet, ask Alfie to add it. You can still comment and vote.";
     signout.hidden = false;
   } else {
     status.textContent = 'Not signed in as an editor.';
@@ -1686,7 +1689,9 @@ function applySession(session) {
   state.user = session && session.user ? session.user : null;
   var email = state.user && state.user.email ? state.user.email.toLowerCase() : '';
   state.isEditor = EDITOR_EMAILS.indexOf(email) !== -1;
-  if (!state.isEditor) { state.editingItemId = null; state.editingSection = null; state.editingTelegramId = null; }
+  state.canEditTelegram = TELEGRAM_EDITOR_EMAILS.indexOf(email) !== -1;
+  if (!state.isEditor) { state.editingItemId = null; state.editingSection = null; }
+  if (!state.canEditTelegram) { state.editingTelegramId = null; }
   renderEditorUI();
   renderReview();
   renderGeneral();
@@ -2432,7 +2437,7 @@ function alfieSubmitFile(info, dest) {
     if (result.error) return fallback(result.error);
     loadAll();
     return { ok: true, where: dest.type === 'card'
-      ? 'Saved as Telegram draft for Kera/editors \u2014 only editors (Alison/Phoebe signed in) can put it on \u201C' + dest.title + '\u201D directly.'
+      ? 'Saved as Telegram draft for Kera/editors \u2014 only editors (Alison signed in) can put it on \u201C' + dest.title + '\u201D directly.'
       : 'Uploaded straight \u2713 \u2014 saved as Telegram draft for Kera/editors.' };
   }).catch(fallback);
 }
@@ -2666,8 +2671,8 @@ function alfieAnswer(raw) {
   }
   if (has('hook')) { alfiePendingGen = 'hook'; return 'Sure \u2014 which flavour or topic? Type it below (e.g. Earl Grey, CNY pop-up, pantry break).'; }
   if (has('caption')) { alfiePendingGen = 'caption'; return 'Sure \u2014 which flavour or topic is the caption for? Type it below.'; }
-  if (has('sign in', 'sign-in', 'login', 'log in', 'magic link', 'editor access', 'not an editor', 'phoebe')) {
-    return 'Editors sign in at the top of Posts & reels to review: enter your email, tap \u201cEmail me a sign-in link\u201d, then open the link on this device. Only Alison\u2019s and Phoebe\u2019s emails can edit \u2014 Phoebe\u2019s email gets added by Alfie once she supplies it. Team comments/votes need no sign-in, just your name at the top.';
+  if (has('sign in', 'sign-in', 'login', 'log in', 'magic link', 'editor access', 'not an editor', 'phoebe', 'kera')) {
+    return 'Editors sign in at the top of Posts & reels to review: enter your email, tap \u201cEmail me a sign-in link\u201d, then open the link on this device. Alison\u2019s emails can edit everything; Kera\u2019s email can edit Telegram postings only. Phoebe\u2019s email gets added by Alfie once she supplies it. Team comments/votes need no sign-in, just your name at the top.';
   }
   if (has('delete') && has('card', 'reel', 'post')) {
     return 'Sign in as an editor, open the card, tap \u201cEdit this card\u201d, then \u201cDelete card\u201d at the bottom and confirm. Comments/votes on it stay in the database but stop showing. Editors can also delete individual comments/votes under any card.';
@@ -2688,7 +2693,7 @@ function alfieAnswer(raw) {
     return 'Tap the \uD83D\uDCCE button in this chat to send a photo/video/PDF straight to Alfie \u2014 big videos get compressed here first, then I upload it straight to the Motherboard and send it back so you can save it too. Every card also has its own \uD83D\uDCCE Upload media button that sends files straight to that card. Editors can also upload via a card\u2019s \u201cReplace media\u201d (max 50 MB), Telegram postings, or the video editor.';
   }
   if (has('who can edit', 'who edits', 'permission', 'admin')) {
-    return 'Only Alison and Phoebe (signed in with their editor emails) can change the dashboard. Everyone else with the link can comment, vote, add Telegram postings and upload \u2014 share the link only with the team.';
+    return 'Alison (signed in with her editor email) can change the whole dashboard. Kera can edit Telegram postings only. Phoebe gets added once she supplies her email. Everyone else with the link can comment, vote, add Telegram postings and upload \u2014 share the link only with the team.';
   }
   if (has('brand', 'voice', 'spelling', 'flavour', 'flavor')) {
     return 'SpillT spelling is locked. Tea-infused cookies, tea in the dough. Warm not cute, cheeky not loud, crafted not atas, for sharing. Flavours: Earl Grey, Matcha, Peach Oolong, Gingersnap, Dark Choc. Lines: \u201cSpillT lets you in.\u201d \u201cTea\u2019s in the dough. The rest is between us.\u201d Never guess Halal status, allergens, prices, delivery or shelf-life.';
