@@ -94,14 +94,35 @@
   input[type="range"]{width:100%}
   .trim-grid{display:grid;grid-template-columns:1fr 90px;gap:10px;align-items:end}
   .status-line{font-weight:700}
-  #ask-alfie-btn{position:fixed;right:16px;bottom:16px;z-index:40;margin:0;background:var(--persimmon);color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.35)}
-  #ask-alfie-panel{position:fixed;right:16px;bottom:76px;z-index:40;width:min(92vw,390px);max-height:76vh;overflow:auto;background:var(--butter);color:var(--plum);border-radius:20px;padding:16px;box-shadow:0 16px 40px rgba(0,0,0,.4)}
-  #ask-alfie-panel h3{margin:0 0 6px}
-  .alfie-msg{background:var(--mist);border-radius:14px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;word-break:break-word}
-  .alfie-msg.me{background:#e8e2d4;margin-left:36px}
-  .quick-row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
-  .quick-row button{margin-top:0;padding:7px 11px;font-size:13px;background:var(--lavender);color:var(--plum)}
-  @media (max-width:520px){h1{font-size:31px}.card{padding:16px}}
+  #ask-alfie-btn{position:fixed;right:16px;bottom:16px;z-index:40;margin:0;background:var(--persimmon);color:#fff;border-radius:999px;padding:13px 20px;box-shadow:0 12px 30px rgba(0,0,0,.38)}
+  #ask-alfie-panel{position:fixed;right:16px;bottom:76px;z-index:40;width:min(94vw,400px);height:min(76dvh,640px);max-height:calc(100dvh - 92px);display:flex;flex-direction:column;overflow:hidden;background:var(--butter);color:var(--plum);border:1px solid rgba(30,22,49,.12);border-radius:20px;box-shadow:0 22px 55px rgba(0,0,0,.42)}
+  #ask-alfie-panel[hidden]{display:none}
+  .alfie-header{display:flex;align-items:center;gap:11px;padding:13px 14px;background:var(--plum);color:var(--butter);flex:0 0 auto}
+  .alfie-avatar{position:relative;width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:grid;place-items:center;background:var(--lavender);color:var(--plum);font-weight:900;font-size:18px}
+  .alfie-avatar::after{content:"";position:absolute;right:0;bottom:1px;width:10px;height:10px;border-radius:50%;background:#43c47c;border:2px solid var(--plum)}
+  .alfie-header-text{min-width:0;flex:1}
+  .alfie-header-text strong{display:block;font-size:16px;line-height:1.15}
+  .alfie-header-text span{display:block;font-size:12.5px;color:#d9cfee;margin-top:2px}
+  #alfie-close{width:34px;height:34px;flex:0 0 34px;margin:0;padding:0;border-radius:50%;background:rgba(250,241,221,.12);color:var(--butter);font-size:20px;line-height:1}
+  #alfie-messages{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:16px 13px 10px;background:linear-gradient(180deg,#fdf6e7,var(--butter));scrollbar-width:thin}
+  .alfie-msg{max-width:84%;align-self:flex-start;background:#fffdf7;border:1px solid rgba(30,22,49,.07);border-radius:17px 17px 17px 5px;padding:9px 12px;box-shadow:0 2px 7px rgba(30,22,49,.08);white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.42}
+  .alfie-msg.me{align-self:flex-end;background:var(--plum);color:var(--butter);border-color:var(--plum);border-radius:17px 17px 5px 17px}
+  .alfie-msg .alfie-copy,.alfie-msg .alfie-send{display:block;margin:9px 0 1px;padding:7px 12px;font-size:13px}
+  .alfie-msg .alfie-copy{background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender)}
+  .alfie-msg .alfie-send{background:var(--persimmon);color:#fff}
+  .quick-row{display:flex;gap:7px;flex-wrap:nowrap;overflow-x:auto;padding:9px 12px 3px;background:var(--butter);scrollbar-width:none;flex:0 0 auto}
+  .quick-row::-webkit-scrollbar{display:none}
+  .quick-row button{flex:0 0 auto;margin:0;padding:7px 12px;font-size:13px;font-weight:650;background:#fffdf7;color:var(--plum);border:1.5px solid var(--lavender);box-shadow:0 1px 4px rgba(30,22,49,.06)}
+  .alfie-composer{display:flex;align-items:center;gap:8px;padding:10px 11px 12px;background:var(--butter);flex:0 0 auto}
+  .alfie-composer input{flex:1;min-width:0;height:46px;border:1.5px solid var(--line);border-radius:999px;padding:0 17px;background:#fffdf7;box-shadow:inset 0 1px 3px rgba(30,22,49,.05)}
+  .alfie-composer input:focus{outline:2px solid var(--lavender);outline-offset:1px;border-color:transparent}
+  #alfie-send-btn{width:46px;height:46px;flex:0 0 46px;margin:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--persimmon);color:#fff;font-size:20px;line-height:1;box-shadow:0 6px 16px rgba(255,106,61,.38)}
+  #alfie-inbox-wrap{flex:0 0 auto;border-top:1px solid var(--line);background:#fff8ea;padding:0 12px}
+  #alfie-inbox-toggle{width:100%;margin:0;padding:10px 2px;background:transparent;color:var(--ink-soft);text-align:left;font-size:13px;border-radius:0}
+  #alfie-inbox{max-height:34dvh;overflow-y:auto;padding-bottom:12px}
+  #alfie-inbox[hidden]{display:none}
+  #alfie-inbox .item{background:#fffdf7;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}
+  @media (max-width:520px){h1{font-size:31px}.card{padding:16px}#ask-alfie-panel{right:10px;bottom:72px;width:calc(100vw - 20px);height:min(78dvh,640px);max-height:calc(100dvh - 86px)}#ask-alfie-btn{right:12px;bottom:12px}}
 </style>
 </head>
 <body>
@@ -314,32 +335,32 @@
   <footer>SpillT · Tea's in the dough. The rest is between us.</footer>
 </main>
 
-<button id="ask-alfie-btn" type="button" aria-expanded="false">Ask Alfie</button>
-<div id="ask-alfie-panel" hidden role="dialog" aria-label="Ask Alfie helpline">
-  <h3>Ask Alfie</h3>
-  <p class="small">I'm the in-site helper for quick answers. For anything I can't fix, send it to Alfie here and he'll pick it up.</p>
+<button id="ask-alfie-btn" type="button" aria-expanded="false" aria-controls="ask-alfie-panel">Ask Alfie</button>
+<div id="ask-alfie-panel" hidden role="dialog" aria-label="Chat with Alfie">
+  <div class="alfie-header">
+    <div class="alfie-avatar" aria-hidden="true">A</div>
+    <div class="alfie-header-text">
+      <strong>Ask Alfie</strong>
+      <span>Quick answers · helpline</span>
+    </div>
+    <button id="alfie-close" type="button" aria-label="Close Ask Alfie">×</button>
+  </div>
   <div id="alfie-messages" aria-live="polite"></div>
-  <div class="quick-row">
+  <div class="quick-row" aria-label="Quick questions">
     <button type="button" data-quick="edit">How do I edit a reel?</button>
     <button type="button" data-quick="hook">Write me a hook</button>
     <button type="button" data-quick="caption">Write a caption</button>
     <button type="button" data-quick="video">Video editor help</button>
     <button type="button" data-quick="broken">Something's broken</button>
   </div>
-  <form id="alfie-chat-form">
-    <label for="alfie-input">Ask a question</label>
-    <input id="alfie-input" type="text" maxlength="500" placeholder="e.g. How do I delete a card?">
-    <button type="submit" class="secondary">Ask</button>
+  <form id="alfie-chat-form" class="alfie-composer">
+    <input id="alfie-input" type="text" maxlength="500" autocomplete="off" aria-label="Message Alfie" placeholder="Ask anything…">
+    <button id="alfie-send-btn" type="submit" aria-label="Send message">➤</button>
   </form>
-  <h3>Helpline — send to Alfie</h3>
-  <form id="alfie-help-form">
-    <label for="alfie-help-name">Your name</label>
-    <input id="alfie-help-name" type="text" maxlength="60" placeholder="e.g. Kera">
-    <label for="alfie-help-question">What do you need help with?</label>
-    <textarea id="alfie-help-question" class="small-box" maxlength="2000" required placeholder="Tell Alfie what's stuck."></textarea>
-    <button type="submit">Send to Alfie</button>
-  </form>
-  <div id="alfie-inbox"></div>
+  <div id="alfie-inbox-wrap" hidden>
+    <button id="alfie-inbox-toggle" type="button" aria-expanded="false">Helpline inbox (editors) ▸</button>
+    <div id="alfie-inbox" hidden></div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1766,19 +1787,62 @@ function initVideoEditor() {
 
 /* ---- Ask Alfie in-site helper (quick answers, not live AI) ------------- */
 var alfiePendingGen = null;
-function alfieMsg(text, mine, copyable) {
+var alfieLastQuestion = '';
+var alfieAnswerWasFallback = false;
+var alfieInboxOpen = false;
+function alfieScroll() {
   var box = $('alfie-messages');
-  var msg = el('div', 'alfie-msg' + (mine ? ' me' : ''), text);
-  box.appendChild(msg);
+  if (box) box.scrollTop = box.scrollHeight;
+}
+function alfieMsg(text, mine, copyable, sendQuestion) {
+  var box = $('alfie-messages');
+  var msg = el('div', 'alfie-msg' + (mine ? ' me' : ''));
+  msg.appendChild(el('span', null, text));
   if (copyable) {
-    var btn = el('button', 'ghost', 'Copy this');
+    var btn = el('button', 'alfie-copy', 'Copy this');
     btn.type = 'button';
     btn.addEventListener('click', function () { copyText(text, btn); });
-    box.appendChild(btn);
+    msg.appendChild(btn);
   }
-  var panel = $('ask-alfie-panel');
-  panel.scrollTop = panel.scrollHeight;
+  if (sendQuestion) {
+    var sendBtn = el('button', 'alfie-send', 'Send this to Alfie');
+    sendBtn.type = 'button';
+    sendBtn.addEventListener('click', function () {
+      sendToAlfie(sendQuestion, sendBtn);
+    });
+    msg.appendChild(sendBtn);
+  }
+  box.appendChild(msg);
+  alfieScroll();
   return msg;
+}
+function sendToAlfie(question, button) {
+  if (!client) {
+    alfieMsg('That did not send — the helpline is not connected yet. Tell Alison/Alfie directly for now.', false);
+    return;
+  }
+  if (button) { button.disabled = true; button.textContent = 'Sending…'; }
+  client.from('help_requests').insert({
+    name: getName() || 'Team',
+    question: String(question || '').slice(0, 2000)
+  }).then(function (result) {
+    if (result.error) {
+      if (button) { button.disabled = false; button.textContent = 'Send this to Alfie'; }
+      alfieMsg('That did not send — the helpline may not be live yet. Tell Alison/Alfie directly for now. (' +
+        (result.error.message || 'error') + ')', false);
+      return;
+    }
+    if (button) button.textContent = 'Sent ✓';
+    alfieMsg('Sent to Alfie ✓ He’ll pick it up — editors can see it in the helpline inbox here.', false);
+    renderHelpInbox();
+  });
+}
+function alfieReply(text, forceHelpline) {
+  alfieLastQuestion = text;
+  var answer = alfieAnswer(text);
+  var broken = /broken|not working|error|stuck|fix/i.test(text);
+  var offer = forceHelpline || broken || alfieAnswerWasFallback;
+  alfieMsg(answer, false, false, offer ? text : null);
 }
 function alfieGenerate(kind, topic) {
   var t = String(topic || '').trim() || 'SpillT cookies';
@@ -1808,6 +1872,7 @@ function alfieGenerate(kind, topic) {
   alfieMsg('I never guess prices, Halal status, or allergens \u2014 check those with Alison before posting.', false);
 }
 function alfieAnswer(raw) {
+  alfieAnswerWasFallback = false;
   var q = String(raw || '').toLowerCase();
   function has() {
     for (var i = 0; i < arguments.length; i++) if (q.indexOf(arguments[i]) !== -1) return true;
@@ -1846,19 +1911,29 @@ function alfieAnswer(raw) {
     return 'Instagram @spill.t.co, TikTok @spillt.co, Telegram t.me/spillt_thetea (main announcements first, email after).';
   }
   if (has('broken', 'not working', 'error', 'stuck', 'help', 'fix')) {
-    return 'Sorry it\u2019s stuck. Try Refresh latest at the top, check you\u2019re signed in with an editor email for editing, and keep files under 25 MB. Still broken? Use \u201cSend to Alfie\u201d below with what you tapped and what happened \u2014 he\u2019ll pick it up.';
+    return 'Sorry it\u2019s stuck. Try Refresh latest at the top, check you\u2019re signed in with an editor email for editing, and keep files under 25 MB. Still broken? Tell me what you tapped and what happened, or send this to Alfie and he\u2019ll pick it up.';
   }
   if (has('hello', 'hi', 'hey')) {
     return 'Hello! I can help with editing cards, hooks/captions, the video editor, Telegram, or anything broken. Tap a quick button or type your question.';
   }
-  return 'I can help with: editing/adding/deleting cards, sign-in, comments/votes, Telegram postings, video trim/text/cover/export, uploads, brand voice, and writing hooks/captions. For anything else, send it to Alfie with the helpline form below and he\u2019ll pick it up.';
+  alfieAnswerWasFallback = true;
+  return 'I can help with: editing/adding/deleting cards, sign-in, comments/votes, Telegram postings, video trim/text/cover/export, uploads, brand voice, and writing hooks/captions. For anything else, send this to Alfie and he\u2019ll pick it up.';
 }
 function renderHelpInbox() {
+  var wrap = $('alfie-inbox-wrap');
+  var toggle = $('alfie-inbox-toggle');
   var box = $('alfie-inbox');
-  if (!box) return;
+  if (!wrap || !toggle || !box) return;
+  if (!state.isEditor || !client) {
+    wrap.hidden = true;
+    return;
+  }
+  wrap.hidden = false;
+  toggle.textContent = 'Helpline inbox (editors) ' + (alfieInboxOpen ? '▾' : '▸');
+  toggle.setAttribute('aria-expanded', alfieInboxOpen ? 'true' : 'false');
+  box.hidden = !alfieInboxOpen;
   clear(box);
-  if (!state.isEditor || !client) return;
-  box.appendChild(el('h3', null, 'Helpline inbox (editors)'));
+  if (!alfieInboxOpen) return;
   var list = el('div');
   box.appendChild(list);
   client.from('help_requests').select('*')
@@ -1906,26 +1981,36 @@ function initAskAlfie() {
   var btn = $('ask-alfie-btn'), panel = $('ask-alfie-panel');
   if (!btn || !panel) return;
   var greeted = false;
-  btn.addEventListener('click', function () {
-    var open = panel.hidden;
+  function setOpen(open) {
     panel.hidden = !open;
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (open && !greeted) {
-      greeted = true;
-      alfieMsg('Hello, I\u2019m Alfie\u2019s in-site helper. Quick answers here; anything I can\u2019t fix, send it to Alfie below and he\u2019ll pick it up.', false);
-    }
     if (open) {
-      if (!$('alfie-help-name').value && getName()) $('alfie-help-name').value = getName();
+      if (!greeted) {
+        greeted = true;
+        alfieMsg('Hello, I\u2019m Alfie\u2019s in-site helper. Ask me anything \u2014 if I can\u2019t fix it, I\u2019ll offer to send it to Alfie.', false);
+      }
       renderHelpInbox();
+      alfieScroll();
+      $('alfie-input').focus();
     }
+  }
+  btn.addEventListener('click', function () { setOpen(panel.hidden); });
+  $('alfie-close').addEventListener('click', function () {
+    setOpen(false);
+    btn.focus();
+  });
+  $('alfie-inbox-toggle').addEventListener('click', function () {
+    alfieInboxOpen = !alfieInboxOpen;
+    renderHelpInbox();
   });
   panel.querySelectorAll('[data-quick]').forEach(function (q) {
     q.addEventListener('click', function () {
       var kind = q.getAttribute('data-quick');
       var prompts = { edit: 'How do I edit a reel?', hook: 'Write me a hook',
         caption: 'Write a caption', video: 'Video editor help', broken: "Something's broken" };
+      alfiePendingGen = null;
       alfieMsg(prompts[kind], true);
-      alfieMsg(alfieAnswer(prompts[kind]), false);
+      alfieReply(prompts[kind], kind === 'broken');
     });
   });
   $('alfie-chat-form').addEventListener('submit', function (event) {
@@ -1935,35 +2020,23 @@ function initAskAlfie() {
     if (!text) return;
     input.value = '';
     alfieMsg(text, true);
+    if (/\bsend (this )?to alfie\b/i.test(text)) {
+      var bare = text.toLowerCase().replace(/[^a-z ]/g, '').trim();
+      var question = (alfieLastQuestion &&
+        (bare === 'send to alfie' || bare === 'send this to alfie'))
+        ? alfieLastQuestion : text;
+      alfiePendingGen = null;
+      sendToAlfie(question, null);
+      return;
+    }
     if (alfiePendingGen) {
       var kind = alfiePendingGen;
       alfiePendingGen = null;
+      alfieLastQuestion = text;
       alfieGenerate(kind, text);
       return;
     }
-    alfieMsg(alfieAnswer(text), false);
-  });
-  $('alfie-help-form').addEventListener('submit', function (event) {
-    event.preventDefault();
-    if (!requireClient()) return;
-    var name = $('alfie-help-name').value.trim() || getName();
-    var question = $('alfie-help-question').value.trim();
-    if (!name) { alfieMsg('Pop your name in first so Alfie knows who to help.', false); return; }
-    if (!question) { alfieMsg('Tell Alfie what you need help with first.', false); return; }
-    var form = event.target;
-    setBusy(form, true);
-    client.from('help_requests').insert({ name: name, question: question })
-      .then(function (result) {
-        setBusy(form, false);
-        if (result.error) {
-          alfieMsg('That did not send \u2014 the helpline may not be live yet. Tell Alison/Alfie directly for now. (' +
-            (result.error.message || 'error') + ')', false);
-          return;
-        }
-        $('alfie-help-question').value = '';
-        alfieMsg('Sent to Alfie. He\u2019ll pick it up \u2014 editors can see it in the helpline inbox here.', false);
-        renderHelpInbox();
-      });
+    alfieReply(text, false);
   });
 }
 
