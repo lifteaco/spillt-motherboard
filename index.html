@@ -27,6 +27,16 @@
   .subtabs button{margin:0;padding:8px 14px;border-radius:999px;background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender);font-size:14px}
   .subtabs button.active{background:var(--plum);color:var(--butter);border-color:var(--plum)}
   .subtabs button.editor-only{display:none}
+  .qc-panel{margin-top:10px;border:1.5px solid var(--lavender);border-radius:14px;padding:12px;background:#fffdf7}
+  .qc-panel pre{white-space:pre-wrap;font:inherit;margin:6px 0}
+  .qc-frames{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+  .qc-frame{position:relative;border-radius:10px;overflow:hidden;background:#111}
+  .qc-frame img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover}
+  .qc-frame .safe-top,.qc-frame .safe-bottom{position:absolute;left:0;right:0;background:rgba(255,106,61,.45);color:#fff;font-size:10px;font-weight:800;text-align:center}
+  .qc-frame .safe-top{top:0;height:13%}
+  .qc-frame .safe-bottom{bottom:0;height:22%}
+  .qc-check{display:flex;gap:8px;align-items:flex-start;margin:7px 0;font-weight:600}
+  .qc-check input{width:auto;margin-top:3px}
   body.is-editor .subtabs button.editor-only{display:inline-block}
   section{scroll-margin-top:64px}
   .card{background:var(--butter);color:var(--plum);border-radius:20px;padding:20px;margin:16px 0}
@@ -1082,6 +1092,25 @@ function qcCheck(opts) {
   var tags = (text.match(/#/g) || []).length;
   if (tags > 5) warns.push(tags + ' hashtags — trim to 5 or fewer.');
   if (/[A-Z]{12,}/.test(text.replace(/SPILLT|PULL TO SPILL/g, ''))) warns.push('Long ALL-CAPS run — cheeky not loud.');
+  /* Spelling + text correctness (en-GB, brand names) */
+  var misspell = { recieve:'receive', teh:'the', adress:'address', seperate:'separate',
+    occassion:'occasion', flavourful:'flavourful', flavor:'flavour (en-GB)', flavors:'flavours (en-GB)',
+    oolongg:'oolong', bergamont:'bergamot', mollasses:'molasses', gingersnapp:'Gingersnap',
+    chocognitto:'Chocognito', liftee:'LifTea', spilltea:'SpillT', 'tea-infusedd':'tea-infused',
+    tommorow:'tomorrow', availible:'available', limitedd:'limited', christmass:'Christmas' };
+  Object.keys(misspell).forEach(function (w) {
+    if (new RegExp('\\b' + w + '\\b', 'i').test(text)) warns.push('Possible misspelling: “' + w + '” → ' + misspell[w] + '.');
+  });
+  if (/\b(\w+)\s+\1\b/i.test(text)) warns.push('Repeated word — check the text.');
+  if (/  +/.test(text.trim())) warns.push('Double spaces in text — tidy alignment/spacing.');
+  if (/\s[,.!?]/.test(text)) warns.push('Space before punctuation — fix text spacing.');
+  if (/[!?]{2,}/.test(text)) warns.push('Repeated !! / ?? — cheeky not loud.');
+  if ((text.match(/“/g) || []).length !== (text.match(/”/g) || []).length) warns.push('Unmatched quote marks in text.');
+  if (/ginger snap/i.test(text)) warns.push('Flavour name is one word: Gingersnap.');
+  if (/earl grey sea salt|matcha white chocolate|peach oolong mochi/i.test(text)) passes.push('Flavour menu name spelled in full.');
+  if (/tea in the dough|tea's in the dough/i.test(text)) passes.push('Brand line: tea in the dough.');
+  if (/@spill\.t\.co/i.test(text)) passes.push('Instagram handle @spill.t.co correct.');
+  if (/@spillt\.co/i.test(text)) passes.push('TikTok handle @spillt.co correct.');
   return { fails: fails, warns: warns, passes: passes };
 }
 function qcSummary(qc) {
@@ -1093,7 +1122,351 @@ function qcSummary(qc) {
 }
 function qcGate(qc, actionLabel) {
   if (!qc.fails.length && !qc.warns.length) return true;
-  return window.confirm('Quick QC before posting:\n\n' + qcSummary(qc) + '\n\n' + actionLabel + ' anyway?');
+  return window.confirm('QC before posting:\n\n' + qcSummary(qc) + '\n\n' + actionLabel + ' anyway?');
+}
+function qcDoneMap() {
+  try { return JSON.parse(window.localStorage.getItem('spillt-qc-done-v1') || '{}'); }
+  catch (e) { return {}; }
+}
+function qcIsDone(key, mediaUrl) {
+  var done = qcDoneMap()[key];
+  return !!(done && done.media === (mediaUrl || ''));
+}
+function qcGateMedia(qc, actionLabel, key, mediaUrl, isVideo) {
+  if (isVideo && !qcIsDone(key, mediaUrl)) {
+    qc.warns.push('Full video QC not finished for this video — run “QC check” and tick the watch/sound/text list first.');
+  }
+  return qcGate(qc, actionLabel);
+}
+var QC_BRAND_RGB = [[30,22,49],[250,241,221],[201,182,245],[246,243,252],[255,106,61],
+  [94,142,67],[206,132,42],[206,75,109],[255,243,214]];
+function qcFrameStats(canvas) {
+  var ctx = canvas.getContext('2d');
+  var w = canvas.width, h = canvas.height;
+  var data = ctx.getImageData(0, 0, w, h).data;
+  var bright = 0, black = 0, brand = 0, count = 0;
+  var gray = new Float32Array(w * h);
+  for (var i = 0; i < w * h; i++) {
+    var r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+    var lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    gray[i] = lum; bright += lum; count++;
+    if (lum < 16) black++;
+    for (var j = 0; j < QC_BRAND_RGB.length; j++) {
+      var c = QC_BRAND_RGB[j];
+      var d = (r - c[0]) * (r - c[0]) + (g - c[1]) * (g - c[1]) + (b - c[2]) * (b - c[2]);
+      if (d < 4900) { brand++; break; }
+    }
+  }
+  var lap = 0, lapCount = 0;
+  for (var y = 1; y < h - 1; y++) for (var x = 1; x < w - 1; x++) {
+    var idx = y * w + x;
+    var v = 4 * gray[idx] - gray[idx - 1] - gray[idx + 1] - gray[idx - w] - gray[idx + w];
+    lap += v * v; lapCount++;
+  }
+  function rowAvg(y0, y1) {
+    var sum = 0, n = 0;
+    for (var yy = y0; yy < y1; yy++) for (var xx = 0; xx < w; xx += 4) { sum += gray[yy * w + xx]; n++; }
+    return n ? sum / n : 0;
+  }
+  return { brightness: bright / count, blackRatio: black / count,
+    brandRatio: brand / count, sharpness: lapCount ? lap / lapCount : 0,
+    topAvg: rowAvg(0, Math.floor(h * 0.08)), bottomAvg: rowAvg(Math.floor(h * 0.92), h),
+    midAvg: rowAvg(Math.floor(h * 0.4), Math.floor(h * 0.6)), gray: gray };
+}
+function qcSeek(video, time) {
+  return new Promise(function (resolve) {
+    var done = false;
+    function finish() { if (!done) { done = true; resolve(); } }
+    video.addEventListener('seeked', finish, { once: true });
+    window.setTimeout(finish, 2500);
+    try { video.currentTime = time; } catch (e) { finish(); }
+  });
+}
+function qcAnalyseAudio(url, notesText) {
+  return fetch(url).then(function (r) {
+    if (!r.ok) throw new Error('fetch failed');
+    return r.arrayBuffer();
+  }).then(function (buf) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error('no audio checker');
+    var ctx = new AC();
+    return ctx.decodeAudioData(buf).then(function (audio) {
+      var peak = 0, sumSq = 0, clipped = 0, total = 0;
+      var silentWindows = 0, windows = 0;
+      for (var ch = 0; ch < audio.numberOfChannels; ch++) {
+        var data = audio.getChannelData(ch);
+        var win = Math.floor(audio.sampleRate / 2);
+        for (var i = 0; i < data.length; i++) {
+          var v = Math.abs(data[i]);
+          if (v > peak) peak = v;
+          sumSq += data[i] * data[i]; total++;
+          if (v >= 0.999) clipped++;
+        }
+        for (var s0 = 0; s0 + win <= data.length; s0 += win) {
+          var wPeak = 0;
+          for (var k = s0; k < s0 + win; k += 16) wPeak = Math.max(wPeak, Math.abs(data[k]));
+          windows++; if (wPeak < 0.01) silentWindows++;
+        }
+      }
+      if (ctx.close) ctx.close();
+      return { peak: peak, rms: total ? Math.sqrt(sumSq / total) : 0,
+        clippedRatio: total ? clipped / total : 0,
+        silentRatio: windows ? silentWindows / windows : 0, channels: audio.numberOfChannels };
+    });
+  }).then(function (a) {
+    var out = { fails: [], warns: [], passes: [] };
+    if (a.peak < 0.01) {
+      if (/silent|add.*audio|trending audio/i.test(notesText || '')) {
+        out.passes.push('Sound: silent on purpose — add trending audio when posting.');
+      } else out.warns.push('Sound: no audible audio track — add sound/music before posting.');
+    } else {
+      out.passes.push('Sound: audio present (' + a.channels + ' channel' + (a.channels > 1 ? 's' : '') + ').');
+      if (a.rms < 0.02) out.warns.push('Sound: very quiet — check volume.');
+      if (a.rms > 0.35) out.warns.push('Sound: very loud — check volume/distortion.');
+      if (a.clippedRatio > 0.001) out.warns.push('Sound: clipping/distortion detected — lower the volume in edit.');
+      if (a.silentRatio > 0.4) out.warns.push('Sound: long silent gaps (' + Math.round(a.silentRatio * 100) + '% quiet) — editing mistake?');
+    }
+    return out;
+  }).catch(function () {
+    return { fails: [], passes: [],
+      warns: ['Sound: could not auto-check audio in this browser — listen through once (checklist below).'] };
+  });
+}
+function qcAnalyseVideo(url, notesText) {
+  var out = { fails: [], warns: [], passes: [], frames: [] };
+  var video = document.createElement('video');
+  video.crossOrigin = 'anonymous'; video.muted = true; video.playsInline = true;
+  video.preload = 'auto'; video.src = url;
+  return new Promise(function (resolve) {
+    var done = false;
+    function finish() { if (!done) { done = true; resolve(); } }
+    video.addEventListener('loadedmetadata', finish, { once: true });
+    video.addEventListener('error', finish, { once: true });
+    window.setTimeout(finish, 15000);
+  }).then(function () {
+    if (!video.videoWidth) {
+      out.fails.push('Video: could not load/read the video file.');
+      return out;
+    }
+    var w = video.videoWidth, h = video.videoHeight, dur = video.duration || 0;
+    var ratio = w / h;
+    if (Math.abs(ratio - 9 / 16) < 0.03) out.passes.push('Video size ' + w + '×' + h + ' — 9:16 reel size.');
+    else out.warns.push('Video size ' + w + '×' + h + ' is not 9:16 — reels should be 1080×1920, check cropping.');
+    if (w >= 1080 && h >= 1920) out.passes.push('Video quality: full 1080×1920 or higher.');
+    else if (w >= 720 && h >= 1280) out.warns.push('Video quality: ' + w + '×' + h + ' — usable, 1080×1920 is sharper.');
+    else out.warns.push('Video quality: low resolution ' + w + '×' + h + ' — may look blurry on Instagram/TikTok.');
+    if (dur && dur < 3) out.warns.push('Video length ' + dur.toFixed(1) + 's — very short, editing mistake?');
+    else if (dur > 90) out.warns.push('Video length ' + Math.round(dur) + 's — long for a reel, trim if possible.');
+    else if (dur) out.passes.push('Video length ' + dur.toFixed(1) + 's.');
+    var times = [0.08, 0.35, 0.62, 0.9].map(function (f) { return Math.max(0.05, dur * f); });
+    var stats = [];
+    var chain = Promise.resolve();
+    times.forEach(function (t) {
+      chain = chain.then(function () { return qcSeek(video, t); }).then(function () {
+        var canvas = document.createElement('canvas');
+        canvas.width = 180; canvas.height = 320;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, 180, 320);
+        try {
+          var st = qcFrameStats(canvas);
+          stats.push(st);
+          out.frames.push(canvas.toDataURL('image/jpeg', 0.72));
+        } catch (e) {
+          out.warns.push('Frames: browser blocked frame analysis — use the watch-through checklist.');
+        }
+      });
+    });
+    return chain.then(function () {
+      if (stats.length) {
+        var blackFrames = stats.filter(function (x) { return x.blackRatio > 0.92; }).length;
+        if (blackFrames) out.fails.push('Editing: ' + blackFrames + ' sampled frame(s) are black/blank — check for blank clips.');
+        else out.passes.push('Editing: no black/blank frames in samples.');
+        var avgBright = stats.reduce(function (a, x) { return a + x.brightness; }, 0) / stats.length;
+        if (avgBright < 35) out.warns.push('Video looks very dark — brand deck is warm daylight, check exposure.');
+        else if (avgBright > 225) out.warns.push('Video looks washed out/overbright — check exposure.');
+        else out.passes.push('Exposure looks balanced in sampled frames.');
+        var avgSharp = stats.reduce(function (a, x) { return a + x.sharpness; }, 0) / stats.length;
+        if (avgSharp < 60) out.warns.push('Video may be blurry/soft in sampled frames — check focus/export quality.');
+        else out.passes.push('Sharpness looks ok in sampled frames.');
+        var bars = stats.filter(function (x) {
+          return x.topAvg < 14 && x.bottomAvg < 14 && x.midAvg > 45;
+        }).length;
+        if (bars >= 3) out.warns.push('Black bars top/bottom — video is letterboxed, re-export full 9:16.');
+        var brandAvg = stats.reduce(function (a, x) { return a + x.brandRatio; }, 0) / stats.length;
+        if (brandAvg >= 0.22) out.passes.push('Brand colours present in frames (butter/plum/lavender family).');
+        else out.warns.push('Brand colours weak in frames — check against brand deck (butter/plum/lavender, one persimmon drop).');
+        if (stats.length > 1) {
+          var diffs = [];
+          for (var i = 1; i < stats.length; i++) {
+            var sum = 0, n = 0;
+            for (var k = 0; k < stats[i].gray.length; k += 25) {
+              sum += Math.abs(stats[i].gray[k] - stats[i - 1].gray[k]); n++;
+            }
+            diffs.push(n ? sum / n : 0);
+          }
+          if (diffs.every(function (d) { return d < 1.5; })) {
+            out.warns.push('Video looks frozen/static across samples — wrong file or frozen export?');
+          } else out.passes.push('Video moves between sampled frames (not frozen).');
+        }
+      }
+      return qcAnalyseAudio(url, notesText).then(function (audio) {
+        out.fails = out.fails.concat(audio.fails);
+        out.warns = out.warns.concat(audio.warns);
+        out.passes = out.passes.concat(audio.passes);
+        return qcReadOnScreenText(out.frames).then(function (textQc) {
+          out.fails = out.fails.concat(textQc.fails);
+          out.warns = out.warns.concat(textQc.warns);
+          out.passes = out.passes.concat(textQc.passes);
+          return out;
+        });
+      });
+    });
+  });
+}
+function qcReadOnScreenText(frameUrls) {
+  var out = { fails: [], warns: [], passes: [] };
+  if (!window.TextDetector || !frameUrls.length) {
+    out.warns.push('On-screen text: this browser cannot auto-read video text — check spelling/alignment on the frame strip + checklist.');
+    return Promise.resolve(out);
+  }
+  var detector = new window.TextDetector();
+  var found = [];
+  var chain = Promise.resolve();
+  frameUrls.forEach(function (src) {
+    chain = chain.then(function () {
+      return fetch(src).then(function (r) { return r.blob(); })
+        .then(function (blob) { return createImageBitmap(blob); })
+        .then(function (bmp) { return detector.detect(bmp); })
+        .then(function (results) {
+          results.forEach(function (r) {
+            if (r.rawValue) found.push(r.rawValue);
+            var box = r.boundingBox;
+            if (box) {
+              if (box.y < 42) out.warns.push('On-screen text sits in the top safe zone — may hide under Instagram/TikTok UI.');
+              if (box.y + box.height > 250) out.warns.push('On-screen text sits in the bottom safe zone — may hide under caption/buttons.');
+              if (box.x < 7 || box.x + box.width > 173) out.warns.push('On-screen text touches the side edge — check alignment/margins.');
+            }
+          });
+        }).catch(function () { /* ignore one frame */ });
+    });
+  });
+  return chain.then(function () {
+    if (found.length) {
+      var joined = found.join(' ');
+      var check = qcCheck({ title: joined, hook: joined, caption: joined, notes: '' });
+      out.fails = out.fails.concat(check.fails.map(function (f) { return 'On-screen text: ' + f; }));
+      out.warns = out.warns.concat(check.warns.filter(function (w) {
+        return /misspelling|Repeated|Brand|handle|Gingersnap/i.test(w);
+      }).map(function (w) { return 'On-screen text: ' + w; }));
+      out.passes.push('On-screen text read: “' + joined.slice(0, 90) + '”');
+    } else {
+      out.warns.push('On-screen text: none auto-read — check spelling/alignment on the frame strip + checklist.');
+    }
+    return out;
+  });
+}
+function qcAnalyseImage(url) {
+  var out = { fails: [], warns: [], passes: [], frames: [] };
+  return new Promise(function (resolve) {
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function () {
+      var w = img.naturalWidth, h = img.naturalHeight;
+      if (Math.min(w, h) >= 1080) out.passes.push('Image quality: ' + w + '×' + h + '.');
+      else out.warns.push('Image quality: ' + w + '×' + h + ' — 1080px+ on the short side is sharper.');
+      var canvas = document.createElement('canvas');
+      canvas.width = 180; canvas.height = Math.max(60, Math.round(180 * h / w));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      try {
+        var st = qcFrameStats(canvas);
+        if (st.brandRatio >= 0.25) out.passes.push('Brand colours present (butter/plum/lavender family).');
+        else out.warns.push('Brand colours weak — check against brand deck.');
+        if (st.sharpness < 60) out.warns.push('Image may be blurry/soft — check export quality.');
+        out.frames.push(canvas.toDataURL('image/jpeg', 0.72));
+      } catch (e) { out.warns.push('Image frames could not be analysed in this browser.'); }
+      resolve(out);
+    };
+    img.onerror = function () { out.fails.push('Image could not load.'); resolve(out); };
+    img.src = url;
+  });
+}
+var QC_MANUAL = [
+  'Watched the full video — no wrong clip, jump cut, or editing mistake',
+  'Sound is clear — right music/voice, no distortion, not too loud/soft',
+  'On-screen text is correct — spelling, flavour names, handle',
+  'Text is aligned and inside the safe zones (not under app buttons/caption)',
+  'Logo/brand looks right — SpillT spelling, not stretched or cropped, brand-deck colours'
+];
+function qcRunFull(opts, outEl, btn) {
+  outEl.hidden = false;
+  clear(outEl);
+  outEl.appendChild(el('p', 'small', 'QC checking text, brand, video, sound and frames…'));
+  if (btn) btn.disabled = true;
+  var textQc = qcCheck(opts);
+  var mediaStep = Promise.resolve({ fails: [], warns: [], passes: [], frames: [] });
+  if (opts.mediaUrl && opts.mediaType === 'video') mediaStep = qcAnalyseVideo(opts.mediaUrl, opts.notes || '');
+  else if (opts.mediaUrl && opts.mediaType === 'image') mediaStep = qcAnalyseImage(opts.mediaUrl);
+  else if (opts.mediaUrl) mediaStep = Promise.resolve({ fails: [], passes: [],
+    warns: ['Attachment type cannot be auto-checked — open it and check manually.'], frames: [] });
+  return mediaStep.then(function (media) {
+    var qc = { fails: textQc.fails.concat(media.fails),
+      warns: textQc.warns.concat(media.warns),
+      passes: textQc.passes.concat(media.passes) };
+    clear(outEl);
+    var verdict = el('p', null, qc.fails.length ? 'QC: fix before posting'
+      : qc.warns.length ? 'QC: check these, then tick the list' : 'QC auto-checks all clear ✓ — tick the list');
+    verdict.style.fontWeight = '800';
+    outEl.appendChild(verdict);
+    var pre = el('pre', 'small', qcSummary(qc));
+    outEl.appendChild(pre);
+    if (media.frames && media.frames.length) {
+      outEl.appendChild(el('p', 'small', 'Sampled frames — orange bands are the top/bottom safe zones. Text should stay out of them.'));
+      var strip = el('div', 'qc-frames');
+      media.frames.forEach(function (src) {
+        var frame = el('div', 'qc-frame');
+        var img = document.createElement('img'); img.src = src; img.alt = 'QC sample frame';
+        frame.appendChild(img);
+        frame.appendChild(el('div', 'safe-top', 'SAFE ZONE'));
+        frame.appendChild(el('div', 'safe-bottom', 'SAFE ZONE'));
+        strip.appendChild(frame);
+      });
+      outEl.appendChild(strip);
+    }
+    outEl.appendChild(el('p', 'small', 'Final human check (tick all):'));
+    var boxes = [];
+    QC_MANUAL.forEach(function (label) {
+      var row = el('label', 'qc-check');
+      var box = document.createElement('input'); box.type = 'checkbox';
+      row.appendChild(box);
+      row.appendChild(document.createTextNode(label));
+      outEl.appendChild(row);
+      boxes.push(box);
+    });
+    var doneLine = el('p', 'small', '');
+    outEl.appendChild(doneLine);
+    function refreshDone() {
+      var all = boxes.every(function (b) { return b.checked; });
+      if (all && !qc.fails.length) {
+        var map = qcDoneMap();
+        map[opts.qcKey] = { media: opts.mediaUrl || '', at: new Date().toISOString() };
+        try { window.localStorage.setItem('spillt-qc-done-v1', JSON.stringify(map)); } catch (e) { /* ignore */ }
+        doneLine.textContent = 'QC done ✓ Ready for Alison/Kera approval.';
+      } else if (all && qc.fails.length) {
+        doneLine.textContent = 'Fix the ✗ items above first — not ready yet.';
+      } else {
+        doneLine.textContent = boxes.filter(function (b) { return b.checked; }).length +
+          ' / ' + boxes.length + ' human checks ticked.';
+      }
+    }
+    boxes.forEach(function (b) { b.addEventListener('change', refreshDone); });
+    refreshDone();
+    if (btn) btn.disabled = false;
+    return qc;
+  }).catch(function (err) {
+    clear(outEl);
+    outEl.appendChild(el('p', 'small', 'QC could not finish in this browser — watch it through and check sound/text/alignment manually.'));
+    if (btn) btn.disabled = false;
+  });
 }
 function renderReviewItem(item) {
   var card = el('article', 'review-item');
@@ -1155,14 +1528,15 @@ function renderReviewItem(item) {
   });
   actions.appendChild(approveBtn);
   actions.appendChild(changesBtn);
-  var qcBtn = el('button', 'ghost', 'Quick QC');
+  var qcBtn = el('button', 'ghost', 'QC check');
   qcBtn.type = 'button';
-  var qcOut = el('pre', 'small');
+  var qcOut = el('div', 'qc-panel');
+  qcOut.hidden = true;
   qcBtn.addEventListener('click', function () {
-    var qc = qcCheck({ title: item.title, hook: item.hook, caption: item.caption,
+    qcRunFull({ title: item.title, hook: item.hook, caption: item.caption,
       notes: item.notes, hasMedia: !!item.media_url, status: item.status,
-      needsChanges: counts.needs_changes, approves: counts.approve });
-    qcOut.textContent = (qc.fails.length ? 'QC: fix before posting\n' : qc.warns.length ? 'QC: check these\n' : 'QC: all clear ✓\n') + qcSummary(qc);
+      needsChanges: counts.needs_changes, approves: counts.approve,
+      mediaUrl: item.media_url, mediaType: item.media_type, qcKey: 'card:' + item.id }, qcOut, qcBtn);
   });
   actions.appendChild(qcBtn);
   var cardFileId = 'card-file-' + String(item.id).replace(/[^A-Za-z0-9_-]/g, '-');
@@ -1713,8 +2087,9 @@ function renderTelegram() {
     var postBtn = el('button', 'primary', 'Copy + Open Telegram');
     postBtn.type = 'button';
     postBtn.addEventListener('click', function () {
-      if (!qcGate(qcCheck({ title: p.title, caption: p.announcement_text, notes: '',
-        hasMedia: !!p.attachment_path, status: p.status }), 'Copy + open Telegram')) return;
+      if (!qcGateMedia(qcCheck({ title: p.title, caption: p.announcement_text, notes: '',
+        hasMedia: !!p.attachment_path, status: p.status }), 'Copy + open Telegram',
+        'telegram:' + p.id, attachmentUrl(p), (p.attachment_type || '').indexOf('video/') === 0)) return;
       copyText(p.announcement_text, postBtn);
       window.open('https://t.me/spillt_thetea', '_blank', 'noopener');
       showBanner('Text copied — paste it in Telegram, attach the photo/video if any, send, then come back and Mark posted.', false);
@@ -1727,7 +2102,8 @@ function renderTelegram() {
         var qc = qcCheck({ title: p.title, caption: p.announcement_text, notes: '',
           hasMedia: !!p.attachment_path, status: p.status });
         if (qc.fails.length) { window.alert('Quick QC — fix before auto-posting:\n\n' + qcSummary(qc)); return; }
-        if (!qcGate(qc, 'Auto-post')) return;
+        if (!qcGateMedia(qc, 'Auto-post', 'telegram:' + p.id, attachmentUrl(p),
+          (p.attachment_type || '').indexOf('video/') === 0)) return;
         if (!window.confirm('Auto-post “' + p.title + '” to Telegram now?')) return;
         autoBtn.disabled = true;
         autoBtn.textContent = 'Posting…';
@@ -1749,13 +2125,17 @@ function renderTelegram() {
     copyBtn.type = 'button';
     copyBtn.addEventListener('click', function () { copyText(p.announcement_text, copyBtn); });
     actions.appendChild(copyBtn);
-    var tgQcBtn = el('button', 'ghost', 'Quick QC');
+    var tgQcBtn = el('button', 'ghost', 'QC check');
     tgQcBtn.type = 'button';
-    var tgQcOut = el('pre', 'small');
+    var tgQcOut = el('div', 'qc-panel');
+    tgQcOut.hidden = true;
     tgQcBtn.addEventListener('click', function () {
-      var qc = qcCheck({ title: p.title, caption: p.announcement_text, notes: '',
-        hasMedia: !!p.attachment_path, status: p.status });
-      tgQcOut.textContent = (qc.fails.length ? 'QC: fix before posting\n' : qc.warns.length ? 'QC: check these\n' : 'QC: all clear ✓\n') + qcSummary(qc);
+      var type = p.attachment_type || '';
+      qcRunFull({ title: p.title, caption: p.announcement_text, notes: '',
+        hasMedia: !!p.attachment_path, status: p.status,
+        mediaUrl: attachmentUrl(p),
+        mediaType: type.indexOf('video/') === 0 ? 'video' : type.indexOf('image/') === 0 ? 'image' : '',
+        qcKey: 'telegram:' + p.id }, tgQcOut, tgQcBtn);
     });
     actions.appendChild(tgQcBtn);
     ['draft', 'ready', 'posted'].forEach(function (status) {
