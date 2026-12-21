@@ -1609,7 +1609,7 @@ function mediaList(item) {
 function encodeMedia(list) {
   if (!list.length) return { media_url: '', media_type: '' };
   if (list.length === 1) return { media_url: list[0].url, media_type: list[0].type || '' };
-  return { media_url: JSON.stringify(list), media_type: 'carousel' };
+  return { media_url: JSON.stringify(list), media_type: list[0].type || 'image' };
 }
 function renderReviewItem(item) {
   var card = el('article', 'review-item');
