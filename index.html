@@ -635,8 +635,8 @@ if (window.supabase && window.supabase.createClient) {
   client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 }
 
-var EDITOR_EMAILS = ['liftea.co@gmail.com', 'alisonhengzl@gmail.com'];
-var TELEGRAM_EDITOR_EMAILS = ['liftea.co@gmail.com', 'alisonhengzl@gmail.com', 'lchiayee8@gmail.com'];
+var EDITOR_EMAILS = ['liftea.co@gmail.com', 'alisonhengzl@gmail.com', 'l.puayboon@gmail.com'];
+var TELEGRAM_EDITOR_EMAILS = ['liftea.co@gmail.com', 'alisonhengzl@gmail.com', 'l.puayboon@gmail.com', 'lchiayee8@gmail.com'];
 /* Team approval gate (Alison, 23 Dec 2026): everyone registered can press
    Approve, and scheduling unlocks only once ALL team members have approved.
    Team = 3 people; Alison's two emails count once. */
@@ -849,7 +849,7 @@ function performUploadUndo(action, btn) {
     return Promise.resolve(false);
   }
   if (!telegramKind && !state.isEditor) {
-    showBanner('Sign in as Alison (editor) first — only she can undo this upload.', true);
+    showBanner('Sign in as Alison or Phoebe (editor) first — only a full editor can undo this upload.', true);
     return Promise.resolve(false);
   }
   var confirmText = action.kind === 'card-media'

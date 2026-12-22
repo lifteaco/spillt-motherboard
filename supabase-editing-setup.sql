@@ -8,10 +8,9 @@
 -- (email magic-link sign-in). Only the browser-safe publishable key belongs
 -- in the web page. Never put a secret/service_role key in the page or repo.
 --
--- Full editors: Alison's two emails. Kera (lchiayee8@gmail.com, added 21 Dec 2026)
+-- Full editors: Alison's two emails + Phoebe (l.puayboon@gmail.com, added
+-- 23 Dec 2026). Kera (lchiayee8@gmail.com, added 21 Dec 2026)
 -- is a Telegram-only editor via is_spillt_telegram_editor() below.
--- When Phoebe supplies her email,
--- Alfie adds it to is_spillt_editor() and re-runs that function definition.
 -- After that, editors can change everything in the site themselves.
 
 create extension if not exists pgcrypto;
@@ -23,8 +22,8 @@ stable
 as $$
   select lower(coalesce(auth.jwt() ->> 'email', '')) in (
     'liftea.co@gmail.com',
-    'alisonhengzl@gmail.com'
-    -- , 'phoebe-email-here'  -- add Phoebe here once she supplies it
+    'alisonhengzl@gmail.com',
+    'l.puayboon@gmail.com'
   );
 $$;
 grant execute on function public.is_spillt_editor() to anon, authenticated;
@@ -39,6 +38,7 @@ as $$
   select lower(coalesce(auth.jwt() ->> 'email', '')) in (
     'liftea.co@gmail.com',
     'alisonhengzl@gmail.com',
+    'l.puayboon@gmail.com',
     'lchiayee8@gmail.com'
   );
 $$;
@@ -261,7 +261,7 @@ create policy "signed-in can read telegram postings"
 drop policy if exists "signed-in can add telegram postings" on public.telegram_postings;
 create policy "signed-in can add telegram postings"
   on public.telegram_postings for insert to authenticated with check (true);
--- Telegram editors (Alison + Kera) can edit every field/delete postings;
+-- Telegram editors (Alison + Phoebe + Kera) can edit every field/delete postings;
 -- team (not signed in) keep status/pinned updates through the earlier anon
 -- column grant + policy. Kera gets no other editing rights.
 drop policy if exists "editors can update telegram postings" on public.telegram_postings;

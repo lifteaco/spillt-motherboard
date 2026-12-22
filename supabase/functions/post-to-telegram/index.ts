@@ -11,8 +11,8 @@ const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
-// Alison (full editor) + Kera (Telegram-only editor) may auto-post.
-const TELEGRAM_EDITORS = ["liftea.co@gmail.com", "alisonhengzl@gmail.com", "lchiayee8@gmail.com"];
+// Alison + Phoebe (full editors) + Kera (Telegram-only editor) may auto-post.
+const TELEGRAM_EDITORS = ["liftea.co@gmail.com", "alisonhengzl@gmail.com", "l.puayboon@gmail.com", "lchiayee8@gmail.com"];
 // Team approval gate (Alison, 23 Dec 2026): a posting synced from a card
 // (title ends with [card:<id>]) may only be sent once Alison, Kera and
 // Phoebe have all approved that card. Latest vote per person wins.
