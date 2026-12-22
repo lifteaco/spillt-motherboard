@@ -192,6 +192,8 @@
   #alfie-close{width:34px;height:34px;flex:0 0 34px;margin:0;padding:0;border-radius:50%;background:rgba(250,241,221,.12);color:var(--butter);font-size:20px;line-height:1}
   #alfie-clear{flex:0 0 auto;margin:0;padding:6px 10px;border-radius:999px;background:transparent;color:#d9cfee;font-size:12px;font-weight:700}
   #alfie-clear:hover{background:rgba(250,241,221,.12);color:var(--butter)}
+  .alfie-note{flex:0 0 auto;padding:9px 14px;background:#fff3df;color:var(--plum);font-size:13px;line-height:1.4;border-bottom:1px solid var(--line)}
+  .alfie-note b{color:var(--persimmon)}
   #alfie-messages{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:16px 13px 10px;background:linear-gradient(180deg,#fdf6e7,var(--butter));scrollbar-width:thin}
   .alfie-msg{max-width:84%;align-self:flex-start;background:#fffdf7;border:1px solid rgba(30,22,49,.07);border-radius:17px 17px 17px 5px;padding:9px 12px;box-shadow:0 2px 7px rgba(30,22,49,.08);white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.42}
   .alfie-msg.me{align-self:flex-end;background:var(--plum);color:var(--butter);border-color:var(--plum);border-radius:17px 17px 5px 17px}
@@ -268,7 +270,7 @@
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card.</span></div></div>
       <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🔑</div><div><b>Sign in to edit</b><span>Tap the sign-in pill at the top. Alison and Phoebe edit everything; Kera edits Telegram. Everyone registered can approve and comment.</span></div></div>
-      <div class="guide-step"><div class="guide-ico">💬</div><div><b>Ask Alfie</b><span>The orange button at the bottom-right — ask questions, upload media, or get help finding anything on this page.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">💬</div><div><b>Ask Alfie</b><span>The orange button at the bottom-right — ask questions, upload media, or get help finding anything on this page. If you can’t figure something out, reach out to Alison — Alfie will inform Alison too when help is needed in the chat box.</span></div></div>
       <label class="guide-dont" for="nav-guide-dont"><input id="nav-guide-dont" type="checkbox"> Do not show this again</label>
       <button id="nav-guide-ok" type="button">Got it — let's go</button>
     </div>
@@ -635,6 +637,7 @@
     <button id="alfie-clear" type="button" aria-label="Clear chat history">Clear</button>
     <button id="alfie-close" type="button" aria-label="Close Ask Alfie">×</button>
   </div>
+  <div class="alfie-note">Can’t figure something out? <b>Reach out to Alison.</b> Alfie will inform Alison too when help is needed here.</div>
   <div id="alfie-messages" aria-live="polite"></div>
   <div class="quick-row" aria-label="Quick questions">
     <button type="button" data-quick="edit">How do I edit a reel?</button>
@@ -3906,7 +3909,7 @@ var alfieInboxOpen = false;
 var ALFIE_CHAT_KEY = 'spillt-alfie-chat-v1';
 var ALFIE_CHAT_MAX_AGE_MS = 24 * 60 * 60 * 1000; /* refresh after a day */
 var ALFIE_CHAT_MAX_MSGS = 100;
-var ALFIE_GREETING = 'Hello, I\u2019m Alfie\u2019s in-site helper. Ask me anything, or tap \uD83D\uDCCE to send me a file (big videos get compressed here) \u2014 if I can\u2019t fix it, I\u2019ll offer to send it to Alfie.';
+var ALFIE_GREETING = 'Hello, I\u2019m Alfie\u2019s in-site helper. Ask me anything, or tap \uD83D\uDCCE to send me a file (big videos get compressed here) \u2014 if you can\u2019t figure something out, reach out to Alison \u2014 and if I can\u2019t fix it, I\u2019ll offer to send it to Alfie, who will inform Alison too.';
 var alfieHistory = []; /* [{role:'me'|'alfie', text, ts}] */
 function alfieScroll() {
   var box = $('alfie-messages');
@@ -3995,7 +3998,7 @@ function sendToAlfie(question, button) {
   if (button) { button.disabled = true; button.textContent = 'Sending…'; }
   client.from('help_requests').insert({
     name: getName() || 'Team',
-    question: String(question || '').slice(0, 2000)
+    question: '[Inform Alison] ' + String(question || '').slice(0, 1980)
   }).then(function (result) {
     if (result.error) {
       if (button) { button.disabled = false; button.textContent = 'Send this to Alfie'; }
@@ -4004,7 +4007,7 @@ function sendToAlfie(question, button) {
       return;
     }
     if (button) button.textContent = 'Sent ✓';
-    alfieMsg('Sent to Alfie ✓ He’ll pick it up — editors can see it in the helpline inbox here.', false);
+    alfieMsg('Sent to Alfie ✓ He’ll pick it up and inform Alison too — editors can see it in the helpline inbox here. If you can’t figure something out in the meantime, reach out to Alison.', false);
     renderHelpInbox();
   });
 }
@@ -4668,13 +4671,13 @@ function alfieAnswer(raw) {
     return 'Instagram @spill.t.co, TikTok @spillt.co, Telegram t.me/spillt_thetea (main announcements first, email after).';
   }
   if (has('broken', 'not working', 'error', 'stuck', 'help', 'fix')) {
-    return 'Sorry it\u2019s stuck. Try Refresh latest at the top, check you\u2019re signed in with an editor email for editing, and keep files under 50 MB. Still broken? Tell me what you tapped and what happened, or send this to Alfie and he\u2019ll pick it up.';
+    return 'Sorry it\u2019s stuck. Try Refresh latest at the top, check you\u2019re signed in with an editor email for editing, and keep files under 50 MB. Still broken? If you can\u2019t figure something out, reach out to Alison. Or tell me what you tapped and what happened, or send this to Alfie \u2014 he\u2019ll pick it up and inform Alison too.';
   }
   if (has('hello', 'hi', 'hey')) {
     return 'Hello! I can help with editing cards, hooks/captions, the video editor, Telegram, or anything broken. Tap a quick button or type your question.';
   }
   alfieAnswerWasFallback = true;
-  return 'I can help with: editing/adding/deleting cards, sign-in, comments/votes, Telegram postings, video trim/text/cover/export, uploads, brand voice, and writing hooks/captions. For anything else, send this to Alfie and he\u2019ll pick it up.';
+  return 'I can help with: editing/adding/deleting cards, sign-in, comments/votes, Telegram postings, video trim/text/cover/export, uploads, brand voice, and writing hooks/captions. For anything else, if you can\u2019t figure something out, reach out to Alison \u2014 or send this to Alfie and he\u2019ll pick it up and inform Alison too.';
 }
 function renderHelpInbox() {
   var wrap = $('alfie-inbox-wrap');
