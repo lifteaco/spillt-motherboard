@@ -135,6 +135,10 @@
   .approval-status{border-radius:14px;padding:11px 13px;margin:10px 0;font-weight:700;background:#f6d9c8;color:var(--plum)}
   .approval-status.unlocked{background:#cfe8d8}
   .approval-status .small{font-weight:600}
+  .scheduled-box{border-radius:14px;padding:11px 13px;margin:10px 0;background:#dff0e4;border:2px solid #2e7d4f;color:var(--plum)}
+  .scheduled-box .small{font-weight:600}
+  .app-link{display:inline-block;margin:6px 6px 0 0;padding:9px 13px;border-radius:999px;background:var(--plum);color:#fff!important;font-weight:800;text-decoration:none}
+  .app-link.tiktok{background:#111}
   .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
   .item{border-top:1.5px solid var(--line);padding:12px 0}
   .item:first-of-type{border-top:0}
@@ -276,7 +280,7 @@
       <h2 id="nav-guide-title">How to navigate 🧭</h2>
       <p class="guide-sub">Four tabs at the top — that's the whole Motherboard:</p>
       <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see follower counts, this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
-      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Clicked wrongly? Tap <b>Undo my approval</b>. Instagram/TikTok scheduling unlocks when Alison, Kera and Phoebe all approve — 3/3. Ideas not ready yet sit under “Not final yet”.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Clicked wrongly? Tap <b>Undo my approval</b>. When Alison, Kera and Phoebe all approve (3/3), the card is scheduled for Instagram/TikTok straight away — then tap Open Instagram / Open TikTok on the card to edit the music in the app. Ideas not ready yet sit under “Not final yet”.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card.</span></div></div>
       <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🔑</div><div><b>Sign in to edit</b><span>Tap the sign-in pill at the top. Alison and Phoebe edit everything; Kera edits Telegram. Everyone registered can approve and comment.</span></div></div>
@@ -312,7 +316,7 @@
     </div>
     <div class="subtab-panel" data-subtab-panel="home:calendar" hidden>
     <h3>Posting calendar</h3>
-    <p class="small">Scheduled final posts and Telegram postings. Tap any item to jump to it. Instagram/TikTok posts can be scheduled only after Alison, Kera and Phoebe have all approved (3/3); Telegram-only postings need Alison and Kera (2/2). Then an editor sets the date in “Edit on this page” → Scheduled posting date.</p>
+    <p class="small">Scheduled final posts and Telegram postings. Tap any item to jump to it. Instagram/TikTok cards schedule themselves the moment Alison, Kera and Phoebe have all approved (3/3) — at the planned date/time on the card, or next day 10:00 SGT if none was set. Editors can set the planned date/time and music in “Edit on this page” any time before approval. Telegram-only postings need Alison and Kera (2/2).</p>
     <div class="cal-legend" aria-label="Platform colours">
       <span><i class="cal-dot platform-instagram"></i>Instagram</span>
       <span><i class="cal-dot platform-tiktok"></i>TikTok</span>
@@ -1312,8 +1316,129 @@ function cardSendLabel(item) {
 }
 function displayDateLabel(item) {
   return String((item && item.date_label) || '')
-    .replace(/\s*\u00b7\s*\[tg-send:[^\]]+\]\s*/g, '')
-    .replace(/\s*\[tg-send:[^\]]+\]\s*/g, ' ').trim();
+    .replace(/\s*\u00b7\s*\[(?:tg-send|post-at|music|music-link):[^\]]+\]\s*/g, '')
+    .replace(/\s*\[(?:tg-send|post-at|music|music-link):[^\]]+\]\s*/g, ' ').trim();
+}
+
+/* ---- Instagram/TikTok auto-schedule + music (Alison, 23 Dec 2026) ------
+   The moment Alison, Kera and Phoebe have all approved (3/3), an
+   Instagram/TikTok card is scheduled for posting: at the planned
+   date/time an editor set on the card ([post-at:] marker in date_label,
+   or the ISO date prefix at 10:00 SGT), or — if none was set — next day
+   10:00 SGT from the final approval. Scheduled state is derived from the
+   votes, so it appears immediately whoever taps the last Approve (Kera
+   cannot write cards); when an editor next opens the page the date +
+   "Scheduled" status are also saved onto the card for the calendar.
+   Music lives on the card too ([music:] / [music-link:] markers).
+   Honest limit: Motherboard cannot put a draft into the Instagram or
+   TikTok app or pick music inside those apps — no app/API route allows
+   that, and TikTok is not connected. The card therefore gives one-tap
+   Open Instagram / Open TikTok buttons plus a music search link, so the
+   music is edited straight in the app before posting. */
+function isIgTikTok(item) {
+  var dest = platformDestinations(item && item.platform);
+  return !!(dest.instagram || dest.tiktok);
+}
+function markerValue(item, name) {
+  var m = new RegExp('\\[' + name + ':([^\\]]+)\\]')
+    .exec(String((item && item.date_label) || ''));
+  return m ? m[1] : null;
+}
+function plannedPostAt(item) {
+  var marker = markerValue(item, 'post-at');
+  if (marker) {
+    var at = new Date(marker);
+    if (!isNaN(at.getTime())) return at;
+  }
+  var d = /^(\d{4}-\d{2}-\d{2})/.exec((item && item.date_label) || '');
+  if (d) {
+    var due = new Date(d[1] + 'T10:00:00+08:00');
+    if (!isNaN(due.getTime())) return due;
+  }
+  return null;
+}
+function finalApprovalAt(item) {
+  var latest = null;
+  latestVotesFor(item).forEach(function (v) {
+    if (!canonicalApprover(v.author_name) || v.vote !== 'approve' || isUndoVote(v)) return;
+    var t = new Date(v.created_at);
+    if (!isNaN(t.getTime()) && (!latest || t > latest)) latest = t;
+  });
+  return latest;
+}
+function defaultScheduleAt(item) {
+  var base = finalApprovalAt(item) || new Date();
+  var sg = new Date(base.getTime() + 8 * 3600 * 1000);
+  var next = new Date(Date.UTC(sg.getUTCFullYear(), sg.getUTCMonth(),
+    sg.getUTCDate() + 1, 2, 0, 0)); /* 10:00 SGT next day */
+  return next;
+}
+function scheduledPostInfo(item) {
+  if (!item || !isIgTikTok(item) || /posted/i.test(item.status || '')) return null;
+  if (!teamApprovalFor(item).allApproved) return null;
+  var planned = plannedPostAt(item);
+  return { at: planned || defaultScheduleAt(item), planned: !!planned };
+}
+function musicInfo(item) {
+  var raw = markerValue(item, 'music');
+  var link = markerValue(item, 'music-link');
+  var name = '';
+  try { name = raw ? decodeURIComponent(raw) : ''; } catch (e) { name = raw || ''; }
+  var url = '';
+  try { url = link ? decodeURIComponent(link) : ''; } catch (e) { url = link || ''; }
+  return { name: name, link: url };
+}
+function sgtDatePart(at) {
+  return at.toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' });
+}
+var autoScheduleRunning = false;
+function autoScheduleApprovedCards() {
+  /* Editor sessions persist the auto-schedule (date prefix + Scheduled
+     status) so the calendar and everyone else see it saved. Derived
+     display already shows it before this runs. Undoing an approval
+     flips a persisted Scheduled status back to Ready to post. */
+  if (!client || autoScheduleRunning || !state.isEditor || !state.itemsFromDb) {
+    return Promise.resolve();
+  }
+  var jobs = [];
+  allItems().forEach(function (item) {
+    if (!isIgTikTok(item) || /posted/i.test(item.status || '')) return;
+    var info = scheduledPostInfo(item);
+    if (info) {
+      var datePart = sgtDatePart(info.at);
+      var hasDate = /^(\d{4}-\d{2}-\d{2})/.test(item.date_label || '');
+      if (!hasDate || item.status !== 'Scheduled') {
+        var rest = displayDateLabel(item)
+          .replace(/^\d{4}-\d{2}-\d{2}(?:\s*\u00b7\s*)?/, '');
+        var markers = ['tg-send', 'post-at', 'music', 'music-link']
+          .map(function (n) { var v = markerValue(item, n);
+            return v ? ' \u00b7 [' + n + ':' + v + ']' : ''; }).join('');
+        jobs.push({ item: item, patch: {
+          status: 'Scheduled',
+          date_label: datePart + (rest ? ' \u00b7 ' + rest : '') + markers } });
+      }
+    } else if (item.status === 'Scheduled') {
+      jobs.push({ item: item, patch: { status: 'Ready to post' } });
+    }
+  });
+  if (!jobs.length) return Promise.resolve();
+  autoScheduleRunning = true;
+  var chain = Promise.resolve(), changed = false;
+  jobs.forEach(function (job) {
+    chain = chain.then(function () {
+      return client.from('content_items').update(job.patch)
+        .eq('id', job.item.id).select().single()
+        .then(function (result) {
+          if (!result.error && result.data) {
+            Object.assign(job.item, result.data); changed = true;
+          }
+        }).catch(function () { /* derived display still correct */ });
+    });
+  });
+  return chain.then(function () {
+    autoScheduleRunning = false;
+    if (changed) { renderReview(); renderSiteContent(); }
+  });
 }
 function effectiveTelegramSendInfo(posting, linkedCard) {
   /* Card is the source of truth for scheduled vs post straight away. */
@@ -1729,13 +1854,17 @@ function submitVote(item, vote, noteInput, buttons) {
       state.votes = result.data.concat(state.votes);
       renderReview();
     }
+    var schedNow = scheduledPostInfo(item);
     var teamNow = schedulingApprovalFor(item);
     var tgNow = platformIncludesTelegram(item.platform) ? telegramApprovalFor(item) : null;
     var bannerText = 'Vote counted on “' + item.title + '”. ' +
       (isTelegramOnly(item) ? 'Telegram approval ' : 'Team approval ') +
-      teamNow.approved.length + '/' + teamNow.needed + (teamNow.allApproved
-        ? ' — approved, scheduling unlocked ✓'
-        : ' — waiting ' + teamNow.waiting.concat(teamNow.changes).join(', ') + '.');
+      teamNow.approved.length + '/' + teamNow.needed + (schedNow
+        ? ' — approved and scheduled for posting ' + fmtSendAt(schedNow.at) +
+          ' ✓ Edit the music straight in the Instagram/TikTok app from the card.'
+        : teamNow.allApproved
+          ? ' — approved, scheduling unlocked ✓'
+          : ' — waiting ' + teamNow.waiting.concat(teamNow.changes).join(', ') + '.');
     if (tgNow && !isTelegramOnly(item)) {
       bannerText += ' Telegram approval ' + tgNow.approved.length + '/' + tgNow.needed +
         (tgNow.allApproved
@@ -1745,6 +1874,7 @@ function submitVote(item, vote, noteInput, buttons) {
       bannerText += ' Telegram copy is Ready for Kera to auto-post.';
     }
     showBanner(bannerText, false);
+    autoScheduleApprovedCards();
     syncTelegramApprovalStatus(item).then(function () { loadAll(); });
   });
 }
@@ -1847,7 +1977,7 @@ function qcCheck(opts) {
   if (opts.hasMedia === false) warns.push('No photo/video attached.');
   if (opts.status && /idea/i.test(opts.status)) warns.push('Status is still Idea — mark ready when final.');
   if (opts.needsChanges > 0) warns.push(opts.needsChanges + ' “needs changes” vote(s) — check comments first.');
-  if (opts.teamNeeded && !opts.teamAllApproved) warns.push((opts.approvalLabel || 'Team approval') + ' ' + (opts.teamApproved || 0) + '/' + opts.teamNeeded + ' — scheduling stays locked until ' + (opts.approvalNames || 'Alison, Kera and Phoebe') + ' approve.');
+  if (opts.teamNeeded && !opts.teamAllApproved) warns.push((opts.approvalLabel || 'Team approval') + ' ' + (opts.teamApproved || 0) + '/' + opts.teamNeeded + ' — card schedules itself once ' + (opts.approvalNames || 'Alison, Kera and Phoebe') + ' approve.');
   else if (!opts.teamNeeded && opts.approves === 0) warns.push('No approvals yet — approval is needed before scheduling/posting.');
   var tags = (text.match(/#/g) || []).length;
   if (tags > 5) warns.push(tags + ' hashtags — trim to 5 or fewer.');
@@ -2300,12 +2430,14 @@ function renderReviewItem(item) {
     counts.approve + ' approve · ' + counts.needs_changes + ' needs changes'));
   var approvalBox = el('div', 'approval-status' + (team.allApproved ? ' unlocked' : ''));
   approvalBox.appendChild(el('div', null, team.allApproved
-    ? 'Approved ' + team.approved.length + '/' + team.needed + ' ✓ — scheduling unlocked'
+    ? 'Approved ' + team.approved.length + '/' + team.needed + ' ✓ — scheduled for posting'
     : (isTelegramOnly(item) ? 'Telegram approval ' : 'Team approval ') +
-      team.approved.length + '/' + team.needed + ' — scheduling locked'));
+      team.approved.length + '/' + team.needed + ' — schedules itself at full approval'));
   approvalBox.appendChild(el('div', 'small',
     (team.approved.length ? 'Approved: ' + team.approved.join(', ') + '. ' : 'No approvals yet. ') +
-    (team.allApproved ? 'An editor can now set the scheduled posting date.'
+    (team.allApproved ? (scheduledPostInfo(item)
+        ? 'Scheduled for posting — see below. Undo an approval and it unschedules.'
+        : 'An editor can now set the scheduled posting date.')
       : 'Waiting: ' + team.waiting.concat(team.changes).join(', ') +
         (team.changes.length ? ' (' + team.changes.join(', ') + ' asked for changes)' : '') +
         '. Everyone registered can tap Approve below.') +
@@ -2315,6 +2447,70 @@ function renderReviewItem(item) {
           tgTeam.waiting.concat(tgTeam.changes).join(', ')) + ').'
       : '')));
   card.appendChild(approvalBox);
+  if (isIgTikTok(item)) {
+    var dest2 = platformDestinations(item.platform);
+    var sched = scheduledPostInfo(item);
+    var planned = plannedPostAt(item);
+    var music = musicInfo(item);
+    var schedBox = el('div', sched ? 'scheduled-box' : 'approval-status');
+    schedBox.appendChild(el('div', null, sched
+      ? '\uD83D\uDCC5 Scheduled for posting — ' + fmtSendAt(sched.at)
+      : planned
+        ? 'Planned posting — ' + fmtSendAt(planned) +
+          ' (schedules itself at 3/3 approval)'
+        : 'No planned posting date yet — at 3/3 approval it schedules ' +
+          'itself for next day 10:00 SGT. Editors can set the date/time ' +
+          'and music in Edit on this page.'));
+    schedBox.appendChild(el('div', 'small',
+      '\uD83C\uDFB5 Music: ' + (music.name ||
+        'not set yet — add the track in Edit on this page, then edit it ' +
+        'straight in the app')));
+    if (music.link) {
+      var musicLink = document.createElement('a');
+      musicLink.href = music.link; musicLink.target = '_blank';
+      musicLink.rel = 'noopener'; musicLink.textContent = 'Open music link \u2192';
+      schedBox.appendChild(musicLink);
+    }
+    var appRow = el('div');
+    if (dest2.instagram) {
+      var igBtn = document.createElement('a');
+      igBtn.className = 'app-link'; igBtn.target = '_blank'; igBtn.rel = 'noopener';
+      igBtn.href = music.name
+        ? 'https://www.instagram.com/explore/search/keyword/?q=' +
+          encodeURIComponent(music.name)
+        : 'https://www.instagram.com/';
+      igBtn.textContent = 'Open Instagram — edit music';
+      appRow.appendChild(igBtn);
+    }
+    if (dest2.tiktok) {
+      var ttBtn = document.createElement('a');
+      ttBtn.className = 'app-link tiktok'; ttBtn.target = '_blank';
+      ttBtn.rel = 'noopener';
+      ttBtn.href = music.name
+        ? 'https://www.tiktok.com/search?q=' + encodeURIComponent(music.name)
+        : 'https://www.tiktok.com/upload';
+      ttBtn.textContent = 'Open TikTok — edit music';
+      appRow.appendChild(ttBtn);
+    }
+    var copyBtn = el('button', 'ghost', 'Copy caption');
+    copyBtn.type = 'button';
+    copyBtn.addEventListener('click', function () {
+      var text = item.caption || item.hook || '';
+      function done() { showBanner('Caption copied — paste it in the app.', false); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {
+          window.prompt('Copy the caption:', text);
+        });
+      } else { window.prompt('Copy the caption:', text); }
+    });
+    appRow.appendChild(copyBtn);
+    schedBox.appendChild(appRow);
+    schedBox.appendChild(el('div', 'small',
+      'Motherboard schedules the card and keeps the music choice here; ' +
+      'the music itself is added/edited in the Instagram/TikTok app ' +
+      '(the apps do not let Motherboard put drafts or music in for you).'));
+    card.appendChild(schedBox);
+  }
   if (platformIncludesTelegram(item.platform)) {
     var tgPosting = linkedPostingForItem(item);
     var tgLine = el('p', 'small');
@@ -2564,19 +2760,28 @@ function renderItemEditForm(item) {
     if (platformOther.value.trim()) picked.push(platformOther.value.trim());
     return picked.join(' + ');
   }
-  var statusOptions = [['Ready to post', 'Ready to post'], ['Not final yet', 'Not final yet'],
+  var statusOptions = [['Ready to post', 'Ready to post'], ['Scheduled', 'Scheduled'], ['Not final yet', 'Not final yet'],
     ['Idea', 'Idea'], ['Posted', 'Posted'], ['To review', 'To review']];
   if (item.status && !statusOptions.some(function (o) { return o[0] === item.status; })) {
     statusOptions.unshift([item.status, item.status]);
   }
   var status = selectInput(statusOptions, item.status || 'Not final yet');
   var scheduledMatch = /^(\d{4}-\d{2}-\d{2})(?:\s*·\s*)?(.*)$/.exec(item.date_label || '');
+  /* Planned IG/TikTok posting date/time + music can be set any time;
+     at 3/3 approval the card schedules itself for this moment. */
   var scheduledDate = document.createElement('input');
-  scheduledDate.type = 'date';
-  scheduledDate.value = scheduledMatch ? scheduledMatch[1] : '';
+  scheduledDate.type = 'datetime-local';
+  var planned0 = isNew ? null : plannedPostAt(item);
+  scheduledDate.value = planned0
+    ? planned0.toLocaleString('sv-SE', { timeZone: 'Asia/Singapore' })
+        .replace(' ', 'T').slice(0, 16) : '';
   var teamForSchedule = isNew ? null : schedulingApprovalFor(item);
   var scheduleUnlocked = !!(teamForSchedule && teamForSchedule.allApproved);
-  if (!scheduleUnlocked) scheduledDate.disabled = true;
+  var music0 = isNew ? { name: '', link: '' } : musicInfo(item);
+  var musicName = textInput(music0.name, 160);
+  musicName.placeholder = 'Track + artist, e.g. Espresso — Sabrina Carpenter';
+  var musicLinkInput = textInput(music0.link, 500);
+  musicLinkInput.placeholder = 'Music link (optional) — Instagram/TikTok audio page';
   var dateLabel = textInput(displayDateLabel({ date_label:
     scheduledMatch ? scheduledMatch[2] : item.date_label }), 120);
   /* Telegram send timing on the card: post straight away vs scheduled.
@@ -2633,14 +2838,15 @@ function renderItemEditForm(item) {
   var file = document.createElement('input'); file.type = 'file'; file.multiple = true;
   file.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm';
   var scheduleNote = el('p', 'small', scheduleUnlocked
-    ? 'Approved (' + teamForSchedule.approved.length + '/' + teamForSchedule.needed + ') — scheduling unlocked ✓'
-    : 'Scheduling locked: approval ' + (teamForSchedule ? teamForSchedule.approved.length : 0) + '/' +
-      (teamForSchedule ? teamForSchedule.needed : TEAM_APPROVERS.length) + ' — ' +
+    ? 'Approved (' + teamForSchedule.approved.length + '/' + teamForSchedule.needed + ') — scheduled for posting ✓ Change the date/time or music here any time.'
+    : 'Set the planned Instagram/TikTok date/time and music now — the card schedules itself the moment ' +
       (teamForSchedule ? approvalNamesText(teamForSchedule) : 'Alison, Kera and Phoebe') +
-      ' must approve before a posting date can be set.' +
+      ' have all approved (' + (teamForSchedule ? teamForSchedule.approved.length : 0) + '/' +
+      (teamForSchedule ? teamForSchedule.needed : TEAM_APPROVERS.length) + ' so far). ' +
+      'No date set = next day 10:00 SGT after the final approval.' +
       (isTelegramOnly(item) ? ' Telegram needs only Alison and Kera (2/2).' : ''));
   [field('Title', title), field('Section', section), field('Format', format),
-   field('Where should this be posted?', destinationBox), field('Telegram send timing (bot reads this from the card)', sendBox), field('Status', status), field('Scheduled posting date', scheduledDate), scheduleNote, field('Date note (optional)', dateLabel),
+   field('Where should this be posted?', destinationBox), field('Telegram send timing (bot reads this from the card)', sendBox), field('Status', status), field('Planned Instagram/TikTok posting date/time (Singapore time)', scheduledDate), scheduleNote, field('Music — track + artist (edit in the app straight from the card)', musicName), field('Music link (optional)', musicLinkInput), field('Date note (optional)', dateLabel),
    field('Hook', hook), field('Caption', caption), field('Notes', notes),
    field('Targets metric', target), field('Sort order', sortOrder),
    field('Photos/reels in this post (sequence order)', mediaManager),
@@ -2700,31 +2906,29 @@ function renderItemEditForm(item) {
     }
     /* Telegram send timing can be recorded on the card before approvals
        finish; the bot still gates on Alison + Kera (2/2) and the due
-       time. The Scheduled posting date field above stays locked until
-       the scheduling approval gate is met. */
+       time. The planned IG/TikTok date/time above can be set before
+       approval; the card schedules itself at 3/3. */
     var tgSendMarker = sendMode === 'scheduled'
       ? '[tg-send:' + (sendAt.value.length === 16 ? sendAt.value + ':00' : sendAt.value) + '+08:00]'
       : '[tg-send:now]';
+    var postAtMarker = scheduledDate.value
+      ? ' · [post-at:' + (scheduledDate.value.length === 16
+          ? scheduledDate.value + ':00' : scheduledDate.value) + '+08:00]' : '';
+    var musicMarker = musicName.value.trim()
+      ? ' · [music:' + encodeURIComponent(musicName.value.trim()) + ']' : '';
+    var musicLinkMarker = musicLinkInput.value.trim()
+      ? ' · [music-link:' + encodeURIComponent(musicLinkInput.value.trim()) + ']' : '';
     var payload = {
       id: item.id || ('item-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
       section: section.value, title: title.value.trim(), format: format.value.trim(),
       platform: chosenPlatform(), status: status.value.trim(),
-      date_label: (scheduledDate.value ? scheduledDate.value + (dateLabel.value.trim() ? ' · ' + dateLabel.value.trim() : '') : dateLabel.value.trim()) +
-        ' · ' + tgSendMarker,
+      date_label: (scheduledDate.value ? scheduledDate.value.slice(0, 10) + (dateLabel.value.trim() ? ' · ' + dateLabel.value.trim() : '') : dateLabel.value.trim()) +
+        postAtMarker + musicMarker + musicLinkMarker + ' · ' + tgSendMarker,
       hook: hook.value.trim(), caption: caption.value.trim(), notes: notes.value.trim(),
       target_metric: target.value.trim(), sort_order: parseInt(sortOrder.value, 10) || 99,
       media_url: encodeMedia(mediaItems).media_url, media_type: encodeMedia(mediaItems).media_type
     };
     if (!payload.title) { setBusy(form, false); showBanner('Give the card a title first.', true); return; }
-    var originalScheduled = scheduledMatch ? scheduledMatch[1] : '';
-    if (!scheduleUnlocked && scheduledDate.value && scheduledDate.value !== originalScheduled) {
-      setBusy(form, false);
-      showBanner('Scheduling is locked until ' +
-        (teamForSchedule ? approvalNamesText(teamForSchedule) : 'Alison, Kera and Phoebe') +
-        ' approve (' + (teamForSchedule ? teamForSchedule.approved.length : 0) + '/' +
-        (teamForSchedule ? teamForSchedule.needed : TEAM_APPROVERS.length) + ').', true);
-      return;
-    }
     var uploadedPath = null;
     var uploadStep = chosenFiles.reduce(function (chain, f) {
       return chain.then(function () {
@@ -2917,9 +3121,15 @@ function calendarEntries() {
   itemsIn('review').forEach(function (item) {
     if (/posted/i.test(item.status || '')) return;
     var parsed = parseScheduledDate(item);
-    entries.push({ title: item.title, date: parsed ? parsed.date : null,
-      exact: parsed ? parsed.exact : false, kind: isFinalItem(item) ? 'final' : 'notfinal',
-      label: (item.platform || 'Final post') + (isFinalItem(item) ? '' : ' · Not final yet'), platform: item.platform || '', target: item.id });
+    var schedInfo = scheduledPostInfo(item);
+    var entryDate = schedInfo
+      ? new Date(sgtDatePart(schedInfo.at) + 'T00:00:00')
+      : (parsed ? parsed.date : null);
+    entries.push({ title: item.title, date: entryDate,
+      exact: schedInfo ? true : (parsed ? parsed.exact : false), kind: isFinalItem(item) ? 'final' : 'notfinal',
+      label: (schedInfo ? 'Scheduled · ' : '') + (item.platform || 'Final post') +
+        (schedInfo ? ' · ' + fmtSendAt(schedInfo.at) : '') +
+        (isFinalItem(item) ? '' : ' · Not final yet'), platform: item.platform || '', target: item.id });
   });
   state.postings.forEach(function (posting) {
     if (posting.status === 'posted') return;
@@ -2958,7 +3168,7 @@ function renderCalendar() {
     .sort(function (a, b) { return a.date - b.date; });
   upcoming.appendChild(el('h4', null, 'Coming up'));
   var list = el('div', 'cal-upcoming');
-  if (!dated.length) list.appendChild(el('p', 'empty', 'Nothing scheduled yet. Set a Scheduled posting date on a final post.'));
+  if (!dated.length) list.appendChild(el('p', 'empty', 'Nothing scheduled yet. Approved Instagram/TikTok cards schedule themselves here.'));
   dated.slice(0, 12).forEach(function (entry) {
     var row = el('div', 'item');
     row.appendChild(el('div', 'title', (entry.exact ? fmtCalDate(entry.date) : 'By ' + fmtCalDate(entry.date)) + ' — ' + entry.title));
@@ -4697,7 +4907,7 @@ function alfieAnswer(raw) {
   if (has('hook')) { alfiePendingGen = 'hook'; return 'Sure \u2014 which flavour or topic? Type it below (e.g. Earl Grey, CNY pop-up, pantry break).'; }
   if (has('caption')) { alfiePendingGen = 'caption'; return 'Sure \u2014 which flavour or topic is the caption for? Type it below.'; }
   if (has('sign in', 'sign-in', 'login', 'log in', 'magic link', 'editor access', 'not an editor', 'phoebe', 'kera')) {
-    return 'Editors sign in under Final posts → Sign-in & edit (or tap the sign-in pill at the top): enter your email, tap \u201cEmail me a sign-in link\u201d, then open the link on this device. Alison\u2019s emails can edit everything; Kera\u2019s email can edit Telegram postings only. Phoebe\u2019s email is a full editor too. Everyone registered can comment and tap Approve; sign in so your approval counts under your name. Instagram/TikTok scheduling unlocks at 3/3 (Alison, Kera, Phoebe); Telegram needs only Alison and Kera (2/2).';
+    return 'Editors sign in under Final posts → Sign-in & edit (or tap the sign-in pill at the top): enter your email, tap \u201cEmail me a sign-in link\u201d, then open the link on this device. Alison\u2019s emails can edit everything; Kera\u2019s email can edit Telegram postings only. Phoebe\u2019s email is a full editor too. Everyone registered can comment and tap Approve; sign in so your approval counts under your name. Instagram/TikTok cards schedule themselves at 3/3 approval (Alison, Kera, Phoebe) for the planned date/time on the card (or next day 10:00 SGT), with music set on the card and edited straight in the app via its Open Instagram/TikTok buttons; Telegram needs only Alison and Kera (2/2).';
   }
   if (has('delete') && has('card', 'reel', 'post')) {
     return 'Sign in as an editor, open the card, tap \u201cEdit this card\u201d, then \u201cDelete card\u201d at the bottom and confirm. Comments/votes on it stay in the database but stop showing. Editors can also delete individual comments/votes under any card.';
@@ -4712,7 +4922,7 @@ function alfieAnswer(raw) {
     return 'Telegram section: cards with Telegram ticked under \u201cWhere should this be posted?\u201d appear here automatically for Kera, with the card caption, date and first photo/video. The bot can send them once Alison and Kera have approved the card (2/2, Phoebe not needed for Telegram); before that they stay Draft and sending is locked. Each card shows Telegram send timing \u2014 Post straight away or Scheduled with a date/time \u2014 and the bot reads that from the card and will not send a scheduled posting early. You can also add a posting manually with title + exact announcement text, date, status and optional photo/video/PDF. Main announcements go to Telegram first, email after.';
   }
   if (has('comment', 'vote', 'approve', 'needs changes')) {
-    return 'Put your name on Home, open Final posts, tap Comments on the exact card, then vote Approve or Needs changes and comment right under that card \u2014 it stays attached to that post, even if the card is renamed. Everyone registered can approve; clicked wrongly, tap Undo my approval on the card to take your own vote back. Instagram/TikTok scheduling unlocks at 3/3 (Alison, Kera, Phoebe), Telegram at 2/2 (Alison and Kera).';
+    return 'Put your name on Home, open Final posts, tap Comments on the exact card, then vote Approve or Needs changes and comment right under that card \u2014 it stays attached to that post, even if the card is renamed. Everyone registered can approve; clicked wrongly, tap Undo my approval on the card to take your own vote back. Instagram/TikTok cards schedule themselves at 3/3 (Alison, Kera, Phoebe) — planned date/time and music live on the card, music is edited in the app from the card buttons. Telegram at 2/2 (Alison and Kera).';
   }
   if (has('upload', 'media', 'photo', 'replace')) {
     return 'Tap the \uD83D\uDCCE button in this chat to send a photo/video/PDF straight to Alfie \u2014 big videos get compressed here first, then I upload it straight to the Motherboard and send it back so you can save it too. Every card also has its own \uD83D\uDCCE Upload media button that sends files straight to that card. Editors can also upload via a card\u2019s \u201cReplace media\u201d (max 50 MB), Telegram postings, or the video editor. Wrong photo/reel? Tap \u201cUndo upload\u201d straight after \u2014 it puts the previous media back or removes the draft.';
@@ -4957,6 +5167,7 @@ function loadAll() {
     renderSiteContent();
     renderUpdates();
     reconcileTelegramCards();
+    autoScheduleApprovedCards();
     if (anyError) {
       showBanner('Some sections could not load yet. Anything that did load is shown on this page.', true);
     }
