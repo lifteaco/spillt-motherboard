@@ -121,6 +121,9 @@
   .review-item .hook{font-size:17px;font-weight:700;margin:10px 0 4px}
   .review-item video,.review-item img.media{width:100%;max-height:560px;object-fit:contain;background:var(--plum);border-radius:14px;display:block;margin:12px 0}
   .vote-counts{font-weight:800;margin:12px 0 6px}
+  .approval-status{border-radius:14px;padding:11px 13px;margin:10px 0;font-weight:700;background:#f6d9c8;color:var(--plum)}
+  .approval-status.unlocked{background:#cfe8d8}
+  .approval-status .small{font-weight:600}
   .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
   .item{border-top:1.5px solid var(--line);padding:12px 0}
   .item:first-of-type{border-top:0}
@@ -230,7 +233,7 @@
 <main>
   <p class="eyebrow">SPILLT MOTHERBOARD</p>
   <h1>Tea's in the dough.<br>The rest is between us.</h1>
-  <p class="lede">Final videos and posts only — check, approve, post. Nothing goes out without Alison or Kera's okay.</p>
+  <p class="lede">Final videos and posts only — check, approve, post. Everyone registered can approve; scheduling unlocks once all 3 team members (Alison, Kera, Phoebe) approve.</p>
 
   <nav aria-label="Motherboard sections">
     <a href="#home" data-tab="home">Home</a><a href="#review" data-tab="review">Final posts</a><a href="#telegram" data-tab="telegram">Telegram</a><a href="#more" data-tab="more">More</a>
@@ -261,7 +264,7 @@
     </div>
     <div class="subtab-panel" data-subtab-panel="home:calendar" hidden>
     <h3>Posting calendar</h3>
-    <p class="small">Scheduled final posts and Telegram postings. Tap any item to jump to it. Editors set a date in “Edit on this page” → Scheduled posting date.</p>
+    <p class="small">Scheduled final posts and Telegram postings. Tap any item to jump to it. A post can be scheduled only after Alison, Kera and Phoebe have all approved it (3/3); then an editor sets the date in “Edit on this page” → Scheduled posting date.</p>
     <div class="cal-legend" aria-label="Platform colours">
       <span><i class="cal-dot platform-instagram"></i>Instagram</span>
       <span><i class="cal-dot platform-tiktok"></i>TikTok</span>
@@ -634,6 +637,17 @@ if (window.supabase && window.supabase.createClient) {
 
 var EDITOR_EMAILS = ['liftea.co@gmail.com', 'alisonhengzl@gmail.com'];
 var TELEGRAM_EDITOR_EMAILS = ['liftea.co@gmail.com', 'alisonhengzl@gmail.com', 'lchiayee8@gmail.com'];
+/* Team approval gate (Alison, 23 Dec 2026): everyone registered can press
+   Approve, and scheduling unlocks only once ALL team members have approved.
+   Team = 3 people; Alison's two emails count once. */
+var TEAM_APPROVERS = [
+  { name: 'Alison', emails: ['liftea.co@gmail.com', 'alisonhengzl@gmail.com'],
+    aliases: ['alison', 'alison heng', 'liftea', 'liftea co'] },
+  { name: 'Kera', emails: ['lchiayee8@gmail.com'],
+    aliases: ['kera', 'chia yi', 'cy', 'l chiayee', 'lchiayee'] },
+  { name: 'Phoebe', emails: ['l.puayboon@gmail.com'],
+    aliases: ['phoebe', 'phoebe loh', 'phoebe loh puay boon', 'puay boon', 'l puayboon'] }
+];
 var state = { comments: [], votes: [], postings: [], telegramFilter: 'all',
   items: null, itemsFromDb: false, siteContent: {}, user: null, isEditor: false, canEditTelegram: false,
   editingItemId: null, editingSection: null, editingTelegramId: null };
@@ -936,6 +950,10 @@ function signedInName() {
      name set on that device, so the vote silently never inserted). */
   var user = state.user;
   if (!user) return '';
+  var knownEmail = user.email ? user.email.toLowerCase() : '';
+  for (var t = 0; t < TEAM_APPROVERS.length; t++) {
+    if (TEAM_APPROVERS[t].emails.indexOf(knownEmail) !== -1) return TEAM_APPROVERS[t].name;
+  }
   var meta = user.user_metadata || {};
   var profile = meta.full_name || meta.name || meta.display_name || meta.preferred_username || '';
   if (!profile && user.identities) {
@@ -962,9 +980,9 @@ function signedInName() {
   }).join(' ').slice(0, 60);
 }
 function getName() {
-  var typed = $('name').value.trim();
-  if (typed) return typed;
-  return signedInName();
+  /* Registered/signed-in identity wins over a typed name, so team approvals
+     count for the right person. Typed name is the fallback for guests. */
+  return signedInName() || $('name').value.trim();
 }
 function requireName() {
   var name = getName();
@@ -995,13 +1013,50 @@ function matchesItem(ref, item) { return ref === item.id || ref === item.title; 
 function commentsFor(item) {
   return state.comments.filter(function (c) { return matchesItem(c.topic, item); });
 }
-function voteCountsFor(item) {
-  var counts = { approve: 0, needs_changes: 0 };
+function canonicalApprover(authorName) {
+  var norm = String(authorName || '').toLowerCase().replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  for (var i = 0; i < TEAM_APPROVERS.length; i++) {
+    if (TEAM_APPROVERS[i].aliases.indexOf(norm) !== -1) return TEAM_APPROVERS[i].name;
+  }
+  return null;
+}
+function latestVotesFor(item) {
+  /* One counted vote per person: their latest vote wins, so tapping Approve
+     twice never inflates the count and Needs changes overrides an approval.
+     state.votes is newest-first. */
+  var seen = {}, latest = [];
   state.votes.forEach(function (v) {
     if (!matchesItem(v.item, item)) return;
+    var key = canonicalApprover(v.author_name) ||
+      String(v.author_name || '').toLowerCase().trim();
+    if (!key || seen[key]) return;
+    seen[key] = true;
+    latest.push(v);
+  });
+  return latest;
+}
+function voteCountsFor(item) {
+  var counts = { approve: 0, needs_changes: 0 };
+  latestVotesFor(item).forEach(function (v) {
     if (v.vote === 'approve') counts.approve++; else counts.needs_changes++;
   });
   return counts;
+}
+function teamApprovalFor(item) {
+  var latestByTeam = {};
+  latestVotesFor(item).forEach(function (v) {
+    var who = canonicalApprover(v.author_name);
+    if (who) latestByTeam[who] = v.vote;
+  });
+  var approved = [], waiting = [], changes = [];
+  TEAM_APPROVERS.forEach(function (member) {
+    if (latestByTeam[member.name] === 'approve') approved.push(member.name);
+    else if (latestByTeam[member.name] === 'needs_changes') changes.push(member.name);
+    else waiting.push(member.name);
+  });
+  return { approved: approved, waiting: waiting, changes: changes,
+    needed: TEAM_APPROVERS.length,
+    allApproved: approved.length === TEAM_APPROVERS.length };
 }
 function itemForRef(ref) {
   var found = null;
@@ -1165,8 +1220,10 @@ function renderNeedsReview() {
     if (counts.needs_changes > 0) {
       reasons.push(counts.needs_changes + (counts.needs_changes === 1 ? ' needs-changes vote' : ' needs-changes votes'));
     }
-    if (counts.approve === 0 && /ready|edited/i.test(item.status || '')) {
-      reasons.push('ready, no approval yet');
+    var team = teamApprovalFor(item);
+    if (!team.allApproved && /ready|edited/i.test(item.status || '')) {
+      reasons.push('team approval ' + team.approved.length + '/' + team.needed +
+        ' — waiting ' + team.waiting.concat(team.changes).join(', '));
     }
     if (reasons.length) {
       rows.push({ target: item.id, title: item.title, reason: reasons.join(' · '),
@@ -1233,7 +1290,11 @@ function submitVote(item, vote, noteInput, buttons) {
       state.votes = result.data.concat(state.votes);
       renderReview();
     }
-    showBanner('Vote counted on “' + item.title + '”. Alison or Kera still gives the final okay before anything posts.', false);
+    var teamNow = teamApprovalFor(item);
+    showBanner('Vote counted on “' + item.title + '”. Team approval ' +
+      teamNow.approved.length + '/' + teamNow.needed + (teamNow.allApproved
+        ? ' — all team approved, scheduling unlocked ✓'
+        : ' — waiting ' + teamNow.waiting.concat(teamNow.changes).join(', ') + '.'), false);
     loadAll();
   });
 }
@@ -1276,7 +1337,8 @@ function qcCheck(opts) {
   if (opts.hasMedia === false) warns.push('No photo/video attached.');
   if (opts.status && /idea/i.test(opts.status)) warns.push('Status is still Idea — mark ready when final.');
   if (opts.needsChanges > 0) warns.push(opts.needsChanges + ' “needs changes” vote(s) — check comments first.');
-  if (opts.approves === 0) warns.push('No approvals yet — Alison or Kera must approve before posting.');
+  if (opts.teamNeeded && !opts.teamAllApproved) warns.push('Team approval ' + (opts.teamApproved || 0) + '/' + opts.teamNeeded + ' — scheduling stays locked until Alison, Kera and Phoebe all approve.');
+  else if (!opts.teamNeeded && opts.approves === 0) warns.push('No approvals yet — Alison, Kera and Phoebe must all approve before scheduling/posting.');
   var tags = (text.match(/#/g) || []).length;
   if (tags > 5) warns.push(tags + ' hashtags — trim to 5 or fewer.');
   if (/[A-Z]{12,}/.test(text.replace(/SPILLT|PULL TO SPILL/g, ''))) warns.push('Long ALL-CAPS run — cheeky not loud.');
@@ -1719,8 +1781,20 @@ function renderReviewItem(item) {
   if (item.notes) card.appendChild(el('p', 'small', item.notes));
 
   var counts = voteCountsFor(item);
+  var team = teamApprovalFor(item);
   card.appendChild(el('p', 'vote-counts',
     counts.approve + ' approve · ' + counts.needs_changes + ' needs changes'));
+  var approvalBox = el('div', 'approval-status' + (team.allApproved ? ' unlocked' : ''));
+  approvalBox.appendChild(el('div', null, team.allApproved
+    ? 'All team approved ' + team.approved.length + '/' + team.needed + ' ✓ — scheduling unlocked'
+    : 'Team approval ' + team.approved.length + '/' + team.needed + ' — scheduling locked'));
+  approvalBox.appendChild(el('div', 'small',
+    (team.approved.length ? 'Approved: ' + team.approved.join(', ') + '. ' : 'No team approvals yet. ') +
+    (team.allApproved ? 'An editor can now set the scheduled posting date.'
+      : 'Waiting: ' + team.waiting.concat(team.changes).join(', ') +
+        (team.changes.length ? ' (' + team.changes.join(', ') + ' asked for changes)' : '') +
+        '. Everyone registered can tap Approve below.')));
+  card.appendChild(approvalBox);
 
   var noteInput = document.createElement('input');
   noteInput.type = 'text';
@@ -1749,6 +1823,7 @@ function renderReviewItem(item) {
     qcRunFull({ title: item.title, hook: item.hook, caption: item.caption,
       notes: item.notes, hasMedia: !!item.media_url, status: item.status,
       needsChanges: counts.needs_changes, approves: counts.approve,
+      teamApproved: team.approved.length, teamNeeded: team.needed, teamAllApproved: team.allApproved,
       mediaUrl: media.length ? media[0].url : '', mediaType: media.length ? media[0].type : '', qcKey: 'card:' + item.id }, qcOut, qcBtn);
   });
   actions.appendChild(qcBtn);
@@ -1917,6 +1992,9 @@ function renderItemEditForm(item) {
   var scheduledDate = document.createElement('input');
   scheduledDate.type = 'date';
   scheduledDate.value = scheduledMatch ? scheduledMatch[1] : '';
+  var teamForSchedule = isNew ? null : teamApprovalFor(item);
+  var scheduleUnlocked = !!(teamForSchedule && teamForSchedule.allApproved);
+  if (!scheduleUnlocked) scheduledDate.disabled = true;
   var dateLabel = textInput(scheduledMatch ? scheduledMatch[2] : item.date_label, 120);
   var hook = areaInput(item.hook, 500);
   var caption = areaInput(item.caption, 2000);
@@ -1948,8 +2026,12 @@ function renderItemEditForm(item) {
   renderMediaManager();
   var file = document.createElement('input'); file.type = 'file'; file.multiple = true;
   file.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm';
+  var scheduleNote = el('p', 'small', scheduleUnlocked
+    ? 'All team approved (' + teamForSchedule.approved.length + '/' + teamForSchedule.needed + ') — scheduling unlocked ✓'
+    : 'Scheduling locked: team approval ' + (teamForSchedule ? teamForSchedule.approved.length : 0) + '/' +
+      TEAM_APPROVERS.length + ' — Alison, Kera and Phoebe must all approve before a posting date can be set.');
   [field('Title', title), field('Section', section), field('Format', format),
-   field('Platform', platform), field('Status', status), field('Scheduled posting date', scheduledDate), field('Date note (optional)', dateLabel),
+   field('Platform', platform), field('Status', status), field('Scheduled posting date', scheduledDate), scheduleNote, field('Date note (optional)', dateLabel),
    field('Hook', hook), field('Caption', caption), field('Notes', notes),
    field('Targets metric', target), field('Sort order', sortOrder),
    field('Photos/reels in this post (sequence order)', mediaManager),
@@ -2007,6 +2089,13 @@ function renderItemEditForm(item) {
       media_url: encodeMedia(mediaItems).media_url, media_type: encodeMedia(mediaItems).media_type
     };
     if (!payload.title) { setBusy(form, false); showBanner('Give the card a title first.', true); return; }
+    var originalScheduled = scheduledMatch ? scheduledMatch[1] : '';
+    if (!scheduleUnlocked && scheduledDate.value && scheduledDate.value !== originalScheduled) {
+      setBusy(form, false);
+      showBanner('Scheduling is locked until Alison, Kera and Phoebe all approve (' +
+        (teamForSchedule ? teamForSchedule.approved.length : 0) + '/' + TEAM_APPROVERS.length + ').', true);
+      return;
+    }
     var uploadedPath = null;
     var uploadStep = chosenFiles.reduce(function (chain, f) {
       return chain.then(function () {
@@ -3813,7 +3902,7 @@ function alfieAnswer(raw) {
   if (has('hook')) { alfiePendingGen = 'hook'; return 'Sure \u2014 which flavour or topic? Type it below (e.g. Earl Grey, CNY pop-up, pantry break).'; }
   if (has('caption')) { alfiePendingGen = 'caption'; return 'Sure \u2014 which flavour or topic is the caption for? Type it below.'; }
   if (has('sign in', 'sign-in', 'login', 'log in', 'magic link', 'editor access', 'not an editor', 'phoebe', 'kera')) {
-    return 'Editors sign in under Final posts → Sign-in & edit (or tap the sign-in pill at the top): enter your email, tap \u201cEmail me a sign-in link\u201d, then open the link on this device. Alison\u2019s emails can edit everything; Kera\u2019s email can edit Telegram postings only. Phoebe\u2019s email gets added by Alfie once she supplies it. Team comments/votes need no sign-in, just your name at the top.';
+    return 'Editors sign in under Final posts → Sign-in & edit (or tap the sign-in pill at the top): enter your email, tap \u201cEmail me a sign-in link\u201d, then open the link on this device. Alison\u2019s emails can edit everything; Kera\u2019s email can edit Telegram postings only. Phoebe\u2019s email gets added by Alfie once she supplies it. Everyone registered can comment and tap Approve; sign in so your approval counts under your name. Scheduling unlocks at 3/3 team approvals (Alison, Kera, Phoebe).';
   }
   if (has('delete') && has('card', 'reel', 'post')) {
     return 'Sign in as an editor, open the card, tap \u201cEdit this card\u201d, then \u201cDelete card\u201d at the bottom and confirm. Comments/votes on it stay in the database but stop showing. Editors can also delete individual comments/votes under any card.';
@@ -3828,7 +3917,7 @@ function alfieAnswer(raw) {
     return 'Telegram section: add a posting with title + exact announcement text, date, status and optional photo/video/PDF. Copy the text into t.me/spillt_thetea, then mark it Ready/Posted. Main announcements go to Telegram first, email after. Editors can edit or delete any posting in-site.';
   }
   if (has('comment', 'vote', 'approve', 'needs changes')) {
-    return 'Put your name on Home, open Final posts, tap Comments on the exact card, then vote Approve or Needs changes and comment right under that card \u2014 it stays attached to that post, even if the card is renamed. Nothing posts without Alison or Kera\u2019s okay.';
+    return 'Put your name on Home, open Final posts, tap Comments on the exact card, then vote Approve or Needs changes and comment right under that card \u2014 it stays attached to that post, even if the card is renamed. Everyone registered can approve; scheduling unlocks only once Alison, Kera and Phoebe have all approved (3/3).';
   }
   if (has('upload', 'media', 'photo', 'replace')) {
     return 'Tap the \uD83D\uDCCE button in this chat to send a photo/video/PDF straight to Alfie \u2014 big videos get compressed here first, then I upload it straight to the Motherboard and send it back so you can save it too. Every card also has its own \uD83D\uDCCE Upload media button that sends files straight to that card. Editors can also upload via a card\u2019s \u201cReplace media\u201d (max 50 MB), Telegram postings, or the video editor. Wrong photo/reel? Tap \u201cUndo upload\u201d straight after \u2014 it puts the previous media back or removes the draft.';
