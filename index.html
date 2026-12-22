@@ -226,7 +226,21 @@
   #alfie-inbox{max-height:34dvh;overflow-y:auto;padding-bottom:12px}
   #alfie-inbox[hidden]{display:none}
   #alfie-inbox .item{background:#fffdf7;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}
-  @media (max-width:520px){h1{font-size:31px}.card{padding:16px}#ask-alfie-panel{right:10px;bottom:72px;width:calc(100vw - 20px);height:min(78dvh,640px);max-height:calc(100dvh - 86px)}#ask-alfie-btn{right:12px;bottom:12px}}
+  #nav-guide-btn{float:left;margin:2px 8px 8px 0;padding:8px 14px;border-radius:999px;background:var(--persimmon);color:#fff;border:0;font-size:13px}
+  #nav-guide-backdrop{position:fixed;inset:0;z-index:60;background:rgba(30,22,49,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+  #nav-guide-backdrop[hidden]{display:none}
+  #nav-guide{background:var(--butter);color:var(--plum);border-radius:22px;max-width:560px;width:100%;max-height:min(88dvh,720px);overflow-y:auto;padding:22px 20px 18px;position:relative;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  #nav-guide h2{margin:0 44px 4px 0;font-size:24px;line-height:1.15}
+  #nav-guide .guide-sub{margin:0 0 12px;color:var(--ink-soft);font-size:14px}
+  #nav-guide-close{position:absolute;top:12px;right:12px;width:38px;height:38px;margin:0;padding:0;border-radius:50%;background:var(--plum);color:var(--butter);font-size:22px;line-height:1}
+  .guide-step{display:flex;gap:12px;align-items:flex-start;background:#fffdf7;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin:9px 0}
+  .guide-step .guide-ico{flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:var(--lavender);color:var(--plum);display:grid;place-items:center;font-weight:900;font-size:17px}
+  .guide-step b{display:block;font-size:15.5px}
+  .guide-step span{display:block;font-size:13.5px;color:var(--ink-soft);margin-top:2px}
+  .guide-dont{display:flex;gap:10px;align-items:center;margin:16px 2px 4px;font-weight:700;font-size:14.5px;cursor:pointer}
+  .guide-dont input{width:20px;height:20px;flex:0 0 20px;accent-color:var(--persimmon)}
+  #nav-guide-ok{width:100%;margin-top:12px;background:var(--persimmon);color:#fff;font-size:16px;padding:13px 18px}
+  @media (max-width:520px){h1{font-size:31px}.card{padding:16px}#ask-alfie-panel{right:10px;bottom:72px;width:calc(100vw - 20px);height:min(78dvh,640px);max-height:calc(100dvh - 86px)}#ask-alfie-btn{right:12px;bottom:12px}#nav-guide{padding:18px 15px 15px}}
 </style>
 </head>
 <body>
@@ -239,7 +253,24 @@
     <a href="#home" data-tab="home">Home</a><a href="#review" data-tab="review">Final posts</a><a href="#telegram" data-tab="telegram">Telegram</a><a href="#more" data-tab="more">More</a>
   </nav>
 
+  <button id="nav-guide-btn" type="button">🧭 How to navigate</button>
   <button id="signin-pill" type="button">Not signed in — tap to sign in / edit</button>
+
+  <div id="nav-guide-backdrop" hidden>
+    <div id="nav-guide" role="dialog" aria-modal="true" aria-labelledby="nav-guide-title">
+      <button id="nav-guide-close" type="button" aria-label="Close navigation guide">×</button>
+      <h2 id="nav-guide-title">How to navigate 🧭</h2>
+      <p class="guide-sub">Four tabs at the top — that's the whole Motherboard:</p>
+      <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Instagram/TikTok scheduling unlocks when Alison, Kera and Phoebe all approve (3/3). Ideas not ready yet sit under “Not final yet”.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">🔑</div><div><b>Sign in to edit</b><span>Tap the sign-in pill at the top. Alison and Phoebe edit everything; Kera edits Telegram. Everyone registered can approve and comment.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">💬</div><div><b>Ask Alfie</b><span>The orange button at the bottom-right — ask questions, upload media, or get help finding anything on this page.</span></div></div>
+      <label class="guide-dont" for="nav-guide-dont"><input id="nav-guide-dont" type="checkbox"> Do not show this again</label>
+      <button id="nav-guide-ok" type="button">Got it — let's go</button>
+    </div>
+  </div>
   <div id="banner" class="banner" role="status"></div>
   <div id="undo-bar" hidden role="status"><span id="undo-text"></span><button id="undo-btn" type="button">↩ Undo upload</button><button id="undo-dismiss" type="button" aria-label="Dismiss undo">×</button></div>
 
@@ -4862,6 +4893,44 @@ $('telegram-form').addEventListener('submit', function (event) {
     });
 });
 
+/* ---- Navigation guide popup (Alison, 23 Dec 2026) -----------------------
+   Shows on open until the person ticks "Do not show this again"
+   (saved on this device only). X, "Got it", backdrop tap or Esc closes.
+   Reopen anytime with the "How to navigate" button at the top. */
+var NAV_GUIDE_KEY = 'spillt-nav-guide-dismissed-v1';
+function initNavGuide() {
+  var backdrop = $('nav-guide-backdrop');
+  if (!backdrop) return;
+  var dont = $('nav-guide-dont');
+  function closeGuide() {
+    if (dont && dont.checked) {
+      try { window.localStorage.setItem(NAV_GUIDE_KEY, '1'); } catch (e) { /* ignore */ }
+    }
+    backdrop.hidden = true;
+    document.body.style.overflow = '';
+  }
+  function openGuide() {
+    if (dont) dont.checked = false;
+    backdrop.hidden = false;
+    document.body.style.overflow = 'hidden';
+    var ok = $('nav-guide-ok');
+    if (ok) ok.focus();
+  }
+  $('nav-guide-close').addEventListener('click', closeGuide);
+  $('nav-guide-ok').addEventListener('click', closeGuide);
+  backdrop.addEventListener('click', function (event) {
+    if (event.target === backdrop) closeGuide();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !backdrop.hidden) closeGuide();
+  });
+  var btn = $('nav-guide-btn');
+  if (btn) btn.addEventListener('click', openGuide);
+  var dismissed = false;
+  try { dismissed = window.localStorage.getItem(NAV_GUIDE_KEY) === '1'; } catch (e) { /* ignore */ }
+  if (!dismissed) openGuide();
+}
+
 /* ---- Page wiring -------------------------------------------------------- */
 (function init() {
   var nameInput = $('name');
@@ -4940,6 +5009,7 @@ $('telegram-form').addEventListener('submit', function (event) {
   if (moreGeneral) moreGeneral.addEventListener('click', function () { jumpToId('general-comments'); });
   renderSiteContent();
   renderNeedsReview();
+  initNavGuide();
   initTabs();
   initVideoEditor();
   initUploadUndo();
