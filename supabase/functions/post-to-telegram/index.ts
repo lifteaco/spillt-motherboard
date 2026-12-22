@@ -11,7 +11,24 @@ const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
-const EDITORS = ["liftea.co@gmail.com", "alisonhengzl@gmail.com"];
+// Alison (full editor) + Kera (Telegram-only editor) may auto-post.
+const TELEGRAM_EDITORS = ["liftea.co@gmail.com", "alisonhengzl@gmail.com", "lchiayee8@gmail.com"];
+// Team approval gate (Alison, 23 Dec 2026): a posting synced from a card
+// (title ends with [card:<id>]) may only be sent once Alison, Kera and
+// Phoebe have all approved that card. Latest vote per person wins.
+const TEAM_APPROVERS: Record<string, string[]> = {
+  Alison: ["alison", "alison heng", "liftea", "liftea co"],
+  Kera: ["kera", "chia yi", "cy", "l chiayee", "lchiayee"],
+  Phoebe: ["phoebe", "phoebe loh", "phoebe loh puay boon", "puay boon", "l puayboon"],
+};
+function canonicalApprover(authorName: string): string | null {
+  const norm = String(authorName || "").toLowerCase()
+    .replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
+  for (const [name, aliases] of Object.entries(TEAM_APPROVERS)) {
+    if (aliases.includes(norm)) return name;
+  }
+  return null;
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -32,7 +49,7 @@ Deno.serve(async (req) => {
     );
     const { data: userData } = await authClient.auth.getUser();
     const email = (userData?.user?.email || "").toLowerCase();
-    if (!EDITORS.includes(email)) return json({ error: "editors_only" }, 403);
+    if (!TELEGRAM_EDITORS.includes(email)) return json({ error: "editors_only" }, 403);
 
     const { posting_id } = await req.json();
     if (!posting_id) return json({ error: "posting_id_required" }, 400);
@@ -46,8 +63,37 @@ Deno.serve(async (req) => {
     if (error || !posting) return json({ error: "posting_not_found" }, 404);
     if (posting.status === "posted") return json({ error: "already_posted" }, 409);
 
-    const text = posting.announcement_text || posting.title;
-    const url = posting.attachment_url || "";
+    // Card-synced postings: enforce 3/3 team approval server-side too,
+    // so the bot cannot send before Alison, Kera and Phoebe approve.
+    const cardMatch = /\[card:([^\]]+)\]\s*$/.exec(String(posting.title || ""));
+    if (cardMatch) {
+      const { data: votes } = await admin
+        .from("approval_votes").select("*")
+        .eq("item", cardMatch[1])
+        .order("created_at", { ascending: false });
+      const latest: Record<string, string> = {};
+      for (const vote of votes || []) {
+        const who = canonicalApprover(vote.author_name);
+        if (who && !(who in latest)) latest[who] = vote.vote;
+      }
+      const approved = Object.keys(TEAM_APPROVERS)
+        .filter((name) => latest[name] === "approve");
+      if (approved.length < Object.keys(TEAM_APPROVERS).length) {
+        return json({
+          error: "approval_required",
+          approved,
+          waiting: Object.keys(TEAM_APPROVERS).filter((n) => !approved.includes(n)),
+        }, 403);
+      }
+    }
+
+    const text = posting.announcement_text ||
+      String(posting.title || "").replace(/\s*\[card:[^\]]+\]\s*$/, "");
+    // telegram_postings stores attachment_path in the public team-uploads
+    // bucket (there is no attachment_url column) — build the public URL.
+    const url = posting.attachment_url || (posting.attachment_path
+      ? `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/team-uploads/${posting.attachment_path}`
+      : "");
     const type = posting.attachment_type || "";
     let method = "sendMessage";
     let payload: Record<string, unknown> = { chat_id: chatId, text };

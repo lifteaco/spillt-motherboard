@@ -527,7 +527,7 @@
 
   <section class="card" id="telegram" aria-labelledby="telegram-heading">
     <h2 id="telegram-heading">Telegram postings</h2>
-    <p class="small">Main announcements go to Telegram first (<a href="https://t.me/spillt_thetea" target="_blank" rel="noopener">t.me/spillt_thetea</a>), email after.</p>
+    <p class="small">Main announcements go to Telegram first (<a href="https://t.me/spillt_thetea" target="_blank" rel="noopener">t.me/spillt_thetea</a>), email after. Cards with Telegram ticked as a posting destination appear here automatically for Kera — the bot can send them once Alison, Kera and Phoebe have all approved the card (3/3).</p>
     <div class="subtabs" role="tablist" aria-label="telegram sub-sections"><button type="button" data-subtab-btn="telegram:tracker">Tracker</button><button type="button" data-subtab-btn="telegram:add">Add posting</button></div>
     <div class="subtab-panel" data-subtab-panel="telegram:add" hidden>
     <form id="telegram-form">
@@ -1063,6 +1063,207 @@ function itemForRef(ref) {
   allItems().forEach(function (i) { if (matchesItem(ref, i)) found = i; });
   return found;
 }
+
+/* ---- Card -> Telegram tab sync (Alison, 23 Dec 2026) --------------------
+   When Alison adds/edits a card and picks Telegram as a posting
+   destination, the same card must also appear in the Telegram tab so
+   Kera can access it and the bot can send it after team approval.
+   The link is stored as a [card:<id>] marker at the end of the Telegram
+   posting title (stripped everywhere it is displayed), because
+   telegram_postings has no card-id column. The card stays the source of
+   truth for title/caption/date/media; approval status drives
+   draft -> ready, and sending stays locked until Alison, Kera and
+   Phoebe have all approved (3/3). */
+function platformDestinations(platform) {
+  var text = String(platform || '');
+  var lower = text.toLowerCase();
+  var dest = {
+    instagram: lower.indexOf('instagram') !== -1 && lower.indexOf('instagram stories') === -1,
+    tiktok: lower.indexOf('tiktok') !== -1 || lower.indexOf('tik tok') !== -1,
+    telegram: lower.indexOf('telegram') !== -1,
+    other: ''
+  };
+  var others = text.split(/[+&,/]/).map(function (part) { return part.trim(); })
+    .filter(function (part) {
+      var l = part.toLowerCase();
+      return part && l !== 'instagram' && l !== 'tiktok' && l !== 'tik tok' && l !== 'telegram';
+    });
+  dest.other = others.join(' + ');
+  return dest;
+}
+function platformIncludesTelegram(platform) {
+  return platformDestinations(platform).telegram;
+}
+function telegramCardMarker(itemId) { return ' [card:' + itemId + ']'; }
+function linkedCardId(posting) {
+  var m = /\[card:([^\]]+)\]\s*$/.exec(String((posting && posting.title) || ''));
+  return m ? m[1] : null;
+}
+function displayTelegramTitle(posting) {
+  return String((posting && posting.title) || '').replace(/\s*\[card:[^\]]+\]\s*$/, '');
+}
+function linkedPostingForItem(item) {
+  var found = null;
+  state.postings.forEach(function (posting) {
+    if (!found && linkedCardId(posting) === item.id) found = posting;
+  });
+  return found;
+}
+function linkedItemForPosting(posting) {
+  var id = linkedCardId(posting);
+  return id ? itemById(id) : null;
+}
+function telegramMimeFor(media) {
+  var url = String((media && media.url) || '').toLowerCase();
+  if (/\.mov(\?|$)/.test(url)) return 'video/quicktime';
+  if (/\.webm(\?|$)/.test(url)) return 'video/webm';
+  if (/\.png(\?|$)/.test(url)) return 'image/png';
+  if (/\.webp(\?|$)/.test(url)) return 'image/webp';
+  if (/\.gif(\?|$)/.test(url)) return 'image/gif';
+  if (/\.pdf(\?|$)/.test(url)) return 'application/pdf';
+  return media && media.type === 'video' ? 'video/mp4' : 'image/jpeg';
+}
+function telegramRowForCard(item, existing) {
+  var marker = telegramCardMarker(item.id);
+  var title = String(item.title || 'Untitled').slice(0, 160 - marker.length) + marker;
+  var text = String(item.caption || item.hook || item.title || '').trim();
+  var media = mediaList(item);
+  var first = media.length ? media[0] : null;
+  var path = first ? storagePathFromUrl(first.url) : null;
+  if (first && !path && text.indexOf(first.url) === -1) {
+    text = (text ? text + '\n\n' : '') + 'Media: ' + first.url;
+  }
+  var dateMatch = /^(\d{4}-\d{2}-\d{2})/.exec(item.date_label || '');
+  var team = teamApprovalFor(item);
+  return {
+    author_name: (existing && existing.author_name) || getName() || 'Alison',
+    title: title,
+    announcement_text: (text || item.title || 'SpillT').slice(0, 4000),
+    posting_date: dateMatch ? dateMatch[1] : null,
+    status: existing && existing.status === 'posted' ? 'posted'
+      : (team.allApproved ? 'ready' : 'draft'),
+    pinned: existing ? !!existing.pinned : false,
+    attachment_path: path,
+    attachment_name: path ? path.split('/').pop().slice(0, 255) : null,
+    attachment_type: path ? telegramMimeFor(first) : null
+  };
+}
+function upsertPostingInState(posting) {
+  var replaced = false;
+  state.postings = state.postings.map(function (p) {
+    if (p.id === posting.id) { replaced = true; return posting; }
+    return p;
+  });
+  if (!replaced) state.postings.unshift(posting);
+}
+function syncTelegramForCard(item) {
+  /* Create or refresh the Telegram-tab copy of a Telegram-destination
+     card. Queries fresh first so two editors saving at once do not
+     create duplicates from stale state. */
+  if (!client || !item || !platformIncludesTelegram(item.platform)) {
+    return Promise.resolve(null);
+  }
+  return client.from('telegram_postings').select('*')
+    .ilike('title', '%[card:' + item.id + ']%')
+    .order('created_at', { ascending: true })
+    .then(function (result) {
+      if (result.error) throw result.error;
+      var rows = result.data || [];
+      var existing = rows.length ? rows[0] : null;
+      var row = telegramRowForCard(item, existing);
+      var write = existing
+        ? client.from('telegram_postings').update(row).eq('id', existing.id).select().single()
+        : client.from('telegram_postings').insert(row).select().single();
+      return write.then(function (writeResult) {
+        if (writeResult.error) throw writeResult.error;
+        upsertPostingInState(writeResult.data);
+        /* Clean up any duplicate linked copies, keeping posted history. */
+        var extras = rows.slice(1).filter(function (p) { return p.status !== 'posted'; });
+        if (!extras.length || !state.canEditTelegram) return writeResult.data;
+        return Promise.all(extras.map(function (p) {
+          return client.from('telegram_postings').delete().eq('id', p.id);
+        })).then(function () {
+          var extraIds = extras.map(function (p) { return p.id; });
+          state.postings = state.postings.filter(function (p) {
+            return extraIds.indexOf(p.id) === -1;
+          });
+          return writeResult.data;
+        });
+      });
+    });
+}
+function removeTelegramForCard(item) {
+  /* Telegram destination unticked / card deleted: take the unsent copy
+     out of the Telegram tab so Kera's bot cannot send it. A posting
+     already sent stays as history. */
+  if (!client || !item) return Promise.resolve(false);
+  return client.from('telegram_postings').select('*')
+    .ilike('title', '%[card:' + item.id + ']%')
+    .then(function (result) {
+      if (result.error) throw result.error;
+      var removable = (result.data || []).filter(function (p) { return p.status !== 'posted'; });
+      if (!removable.length) return false;
+      return Promise.all(removable.map(function (p) {
+        return client.from('telegram_postings').delete().eq('id', p.id);
+      })).then(function () {
+        var ids = removable.map(function (p) { return p.id; });
+        state.postings = state.postings.filter(function (p) { return ids.indexOf(p.id) === -1; });
+        return true;
+      });
+    });
+}
+function syncTelegramApprovalStatus(item) {
+  /* After a vote, flip the linked Telegram copy draft <-> ready.
+     Status-only update, so any registered voter can do it. */
+  if (!client || !item || !platformIncludesTelegram(item.platform)) {
+    return Promise.resolve(null);
+  }
+  var posting = linkedPostingForItem(item);
+  if (!posting || posting.status === 'posted') return Promise.resolve(posting);
+  var desired = teamApprovalFor(item).allApproved ? 'ready' : 'draft';
+  if (posting.status === desired) return Promise.resolve(posting);
+  return client.from('telegram_postings').update({ status: desired })
+    .eq('id', posting.id).select().single()
+    .then(function (result) {
+      if (!result.error && result.data) upsertPostingInState(result.data);
+      return result.data || posting;
+    })
+    .catch(function () { return posting; });
+}
+var telegramReconcileRunning = false;
+function reconcileTelegramCards() {
+  /* Safety net for Alison/Kera opening the page: any card whose
+     destination includes Telegram but has no Telegram-tab copy gets one;
+     a card edited since its copy (e.g. media uploaded onto the card)
+     refreshes the copy. Otherwise only approval status is synced, so
+     Kera's own edits in the Telegram tab are not overwritten on load. */
+  if (!client || telegramReconcileRunning) return Promise.resolve();
+  if (!state.isEditor && !state.canEditTelegram) return Promise.resolve();
+  if (!state.itemsFromDb) return Promise.resolve();
+  var cards = allItems().filter(function (item) {
+    return platformIncludesTelegram(item.platform);
+  });
+  if (!cards.length) return Promise.resolve();
+  telegramReconcileRunning = true;
+  var chain = Promise.resolve();
+  var changed = false;
+  cards.forEach(function (item) {
+    chain = chain.then(function () {
+      var posting = linkedPostingForItem(item);
+      var cardNewer = posting && item.updated_at && posting.updated_at &&
+        new Date(item.updated_at) > new Date(posting.updated_at);
+      var step = (!posting || cardNewer)
+        ? syncTelegramForCard(item)
+        : syncTelegramApprovalStatus(item);
+      return step.then(function (result) { if (result) changed = true; })
+        .catch(function () { /* next open retries */ });
+    });
+  });
+  return chain.then(function () {
+    telegramReconcileRunning = false;
+    if (changed) { renderTelegram(); renderUpdates(); }
+  });
+}
 function flashTarget(node) {
   if (!node) return;
   node.classList.remove('jump-highlight');
@@ -1232,7 +1433,7 @@ function renderNeedsReview() {
   });
   state.postings.forEach(function (p) {
     if (p.status === 'draft') {
-      rows.push({ target: 'telegram-' + p.id, title: p.title,
+      rows.push({ target: 'telegram-' + p.id, title: displayTelegramTitle(p),
         reason: 'Telegram draft · by ' + (p.author_name || 'team'), rank: 2 });
     }
   });
@@ -1293,9 +1494,11 @@ function submitVote(item, vote, noteInput, buttons) {
     var teamNow = teamApprovalFor(item);
     showBanner('Vote counted on “' + item.title + '”. Team approval ' +
       teamNow.approved.length + '/' + teamNow.needed + (teamNow.allApproved
-        ? ' — all team approved, scheduling unlocked ✓'
+        ? ' — all team approved, scheduling unlocked ✓' +
+          (platformIncludesTelegram(item.platform)
+            ? ' Telegram copy is Ready for Kera to auto-post.' : '')
         : ' — waiting ' + teamNow.waiting.concat(teamNow.changes).join(', ') + '.'), false);
-    loadAll();
+    syncTelegramApprovalStatus(item).then(function () { loadAll(); });
   });
 }
 
@@ -1795,6 +1998,22 @@ function renderReviewItem(item) {
         (team.changes.length ? ' (' + team.changes.join(', ') + ' asked for changes)' : '') +
         '. Everyone registered can tap Approve below.')));
   card.appendChild(approvalBox);
+  if (platformIncludesTelegram(item.platform)) {
+    var tgPosting = linkedPostingForItem(item);
+    var tgLine = el('p', 'small');
+    tgLine.appendChild(document.createTextNode(tgPosting
+      ? 'Telegram destination ticked \u2014 this card is in the Telegram tab for Kera (' +
+        tgPosting.status + (team.allApproved ? ', bot can send' : ', bot locked until 3/3 approval') + '). '
+      : 'Telegram destination ticked \u2014 Telegram-tab copy will appear for Kera when Alison/Kera next opens the page signed in. '));
+    if (tgPosting) {
+      var tgLink = document.createElement('a');
+      tgLink.href = '#telegram-' + tgPosting.id;
+      tgLink.textContent = 'Open in Telegram tab \u2192';
+      linkToTarget(tgLink, 'telegram-' + tgPosting.id);
+      tgLine.appendChild(tgLink);
+    }
+    card.appendChild(tgLine);
+  }
 
   var noteInput = document.createElement('input');
   noteInput.type = 'text';
@@ -1981,7 +2200,35 @@ function renderItemEditForm(item) {
   var title = textInput(item.title, 160);
   var section = selectInput([['review','Posts & reels to review'],['create','Create / templates']], item.section || 'review');
   var format = textInput(item.format, 80);
-  var platform = textInput(item.platform, 80);
+  /* Posting destinations: tick where this card should be posted.
+     Ticking Telegram also puts the card in the Telegram tab for Kera. */
+  var destinations = platformDestinations(item.platform);
+  var destinationBox = el('div', 'destination-box');
+  var destinationChecks = {};
+  [['instagram', 'Instagram'], ['tiktok', 'TikTok'],
+   ['telegram', 'Telegram — also add to Telegram tab for Kera']].forEach(function (pair) {
+    var row = el('label', 'check-row');
+    var box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = !!destinations[pair[0]];
+    destinationChecks[pair[0]] = box;
+    row.appendChild(box);
+    row.appendChild(document.createTextNode(' ' + pair[1]));
+    destinationBox.appendChild(row);
+  });
+  var platformOther = textInput(destinations.other, 80);
+  platformOther.placeholder = 'Other destination (optional), e.g. Instagram Stories';
+  destinationBox.appendChild(platformOther);
+  destinationBox.appendChild(el('p', 'small',
+    'Tick Telegram and this card appears in the Telegram tab too, ready for Kera\u2019s bot once Alison, Kera and Phoebe approve it (3/3).'));
+  function chosenPlatform() {
+    var picked = [];
+    if (destinationChecks.instagram.checked) picked.push('Instagram');
+    if (destinationChecks.tiktok.checked) picked.push('TikTok');
+    if (destinationChecks.telegram.checked) picked.push('Telegram');
+    if (platformOther.value.trim()) picked.push(platformOther.value.trim());
+    return picked.join(' + ');
+  }
   var statusOptions = [['Ready to post', 'Ready to post'], ['Not final yet', 'Not final yet'],
     ['Idea', 'Idea'], ['Posted', 'Posted'], ['To review', 'To review']];
   if (item.status && !statusOptions.some(function (o) { return o[0] === item.status; })) {
@@ -2031,7 +2278,7 @@ function renderItemEditForm(item) {
     : 'Scheduling locked: team approval ' + (teamForSchedule ? teamForSchedule.approved.length : 0) + '/' +
       TEAM_APPROVERS.length + ' — Alison, Kera and Phoebe must all approve before a posting date can be set.');
   [field('Title', title), field('Section', section), field('Format', format),
-   field('Platform', platform), field('Status', status), field('Scheduled posting date', scheduledDate), scheduleNote, field('Date note (optional)', dateLabel),
+   field('Where should this be posted?', destinationBox), field('Status', status), field('Scheduled posting date', scheduledDate), scheduleNote, field('Date note (optional)', dateLabel),
    field('Hook', hook), field('Caption', caption), field('Notes', notes),
    field('Targets metric', target), field('Sort order', sortOrder),
    field('Photos/reels in this post (sequence order)', mediaManager),
@@ -2051,8 +2298,12 @@ function renderItemEditForm(item) {
         delBtn.disabled = false;
         if (result.error) { showBanner(editorError(result.error), true); return; }
         state.editingItemId = null;
-        showBanner('Card deleted.', false);
-        loadAll();
+        removeTelegramForCard(item).catch(function () { return false; })
+          .then(function (removed) {
+            showBanner('Card deleted.' +
+              (removed ? ' Its unsent Telegram copy was removed too.' : ''), false);
+            loadAll();
+          });
       });
     });
     actions.appendChild(delBtn);
@@ -2082,7 +2333,7 @@ function renderItemEditForm(item) {
     var payload = {
       id: item.id || ('item-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
       section: section.value, title: title.value.trim(), format: format.value.trim(),
-      platform: platform.value.trim(), status: status.value.trim(),
+      platform: chosenPlatform(), status: status.value.trim(),
       date_label: scheduledDate.value ? scheduledDate.value + (dateLabel.value.trim() ? ' · ' + dateLabel.value.trim() : '') : dateLabel.value.trim(),
       hook: hook.value.trim(), caption: caption.value.trim(), notes: notes.value.trim(),
       target_metric: target.value.trim(), sort_order: parseInt(sortOrder.value, 10) || 99,
@@ -2110,15 +2361,38 @@ function renderItemEditForm(item) {
     uploadStep.then(function () {
       return client.from('content_items').upsert(payload).select().single();
     }).then(function (result) {
-      setBusy(form, false);
-      if (result.error) { showBanner(editorError(result.error), true); return; }
-      state.editingItemId = null;
-      showBanner('Card saved — everyone sees the update.', false);
-      if (chosen) saveUploadUndo({ kind: 'card-media', cardId: payload.id,
-        prevUrl: item.media_url || '', prevType: item.media_type || '',
-        newUrl: payload.media_url, path: uploadedPath,
-        label: 'Photo/reel uploaded to “' + payload.title + '”. Wrong one?' });
-      loadAll();
+      if (result.error) {
+        setBusy(form, false);
+        showBanner(editorError(result.error), true);
+        return null;
+      }
+      var savedItem = result.data || payload;
+      var telegramStep = platformIncludesTelegram(savedItem.platform)
+        ? syncTelegramForCard(savedItem).then(function () { return 'added'; })
+        : removeTelegramForCard(savedItem).then(function (removed) {
+            return removed ? 'removed' : 'none';
+          });
+      return telegramStep.catch(function () { return 'failed'; })
+        .then(function (telegramOutcome) {
+          setBusy(form, false);
+          state.editingItemId = null;
+          showBanner('Card saved — everyone sees the update.' +
+            (telegramOutcome === 'added'
+              ? ' Telegram ticked, so it is in the Telegram tab for Kera too' +
+                (teamApprovalFor(savedItem).allApproved
+                  ? ' (Ready — all team approved).'
+                  : ' (Draft until Alison, Kera and Phoebe approve 3/3).')
+              : telegramOutcome === 'removed'
+                ? ' Telegram unticked, so its unsent Telegram copy was removed.'
+                : telegramOutcome === 'failed'
+                  ? ' Telegram copy could not sync just now — reopen the page signed in and it will retry.'
+                  : ''), telegramOutcome === 'failed');
+          if (chosen) saveUploadUndo({ kind: 'card-media', cardId: payload.id,
+            prevUrl: item.media_url || '', prevType: item.media_type || '',
+            newUrl: payload.media_url, path: uploadedPath,
+            label: 'Photo/reel uploaded to “' + payload.title + '”. Wrong one?' });
+          loadAll();
+        });
     }).catch(function (err) {
       setBusy(form, false);
       showBanner(editorError(err), true);
@@ -2236,7 +2510,7 @@ function buildUpdates() {
       when: p.updated_at || p.created_at,
       kind: 'Telegram · ' + p.status + (p.pinned ? ' · pinned' : ''),
       target: 'telegram-' + p.id,
-      text: p.author_name + ': ' + p.title
+      text: p.author_name + ': ' + displayTelegramTitle(p)
     });
   });
   updates.sort(function (a, b) { return new Date(b.when).getTime() - new Date(a.when).getTime(); });
@@ -2273,7 +2547,7 @@ function calendarEntries() {
       var parts = posting.posting_date.split('-');
       date = new Date(+parts[0], +parts[1] - 1, +parts[2]);
     }
-    entries.push({ title: posting.title, date: date, exact: !!date, kind: 'telegram',
+    entries.push({ title: displayTelegramTitle(posting), date: date, exact: !!date, kind: 'telegram',
       label: 'Telegram · ' + posting.status, platform: 'Telegram', target: 'telegram-' + posting.id });
   });
   return entries;
@@ -2453,7 +2727,12 @@ function updatePosting(posting, changes, button) {
 function renderTelegramEditForm(p) {
   var form = el('form', 'edit-form');
   form.appendChild(el('h4', null, 'Edit Telegram posting'));
-  var title = textInput(p.title, 160);
+  var linkedCard = linkedItemForPosting(p);
+  if (linkedCard) {
+    form.appendChild(el('p', 'small',
+      'Synced from the “' + linkedCard.title + '” card — edit that card to change caption, date or media, or your changes here may be overwritten when the card is saved.'));
+  }
+  var title = textInput(displayTelegramTitle(p), 160);
   var text = areaInput(p.announcement_text, 4000);
   var date = document.createElement('input'); date.type = 'date'; date.value = p.posting_date || '';
   var status = selectInput([['draft','Draft'],['ready','Ready'],['posted','Posted']], p.status);
@@ -2483,7 +2762,9 @@ function renderTelegramEditForm(p) {
       showBanner('That file is over 50 MB — please use a smaller one.', true); return;
     }
     setBusy(form, true);
-    var changes = { title: title.value.trim(), announcement_text: text.value.trim(),
+    var marker = linkedCardId(p) ? telegramCardMarker(linkedCardId(p)) : '';
+    var changes = { title: title.value.trim().slice(0, 160 - marker.length) + marker,
+      announcement_text: text.value.trim(),
       posting_date: date.value || null, status: status.value, pinned: pinned.checked };
     var uploadedPath = null;
     var step = chosen ? uploadToBucket(chosen, 'telegram').then(function (up) {
@@ -2504,7 +2785,7 @@ function renderTelegramEditForm(p) {
           attachment_name: p.attachment_name || null,
           attachment_type: p.attachment_type || null },
         path: uploadedPath,
-        label: 'Attachment uploaded to “' + p.title + '”. Wrong one?' });
+        label: 'Attachment uploaded to “' + displayTelegramTitle(p) + '”. Wrong one?' });
       loadAll();
     }).catch(function (err) {
       setBusy(form, false);
@@ -2531,15 +2812,42 @@ function renderTelegram() {
   visible.forEach(function (p) {
     var item = el('div', 'item telegram-item');
     item.id = 'telegram-' + p.id;
+    var linkedCard = linkedItemForPosting(p);
+    var team = linkedCard ? teamApprovalFor(linkedCard) : null;
+    var approvalLocked = !!(team && !team.allApproved && p.status !== 'posted');
     var head = el('div');
-    head.appendChild(el('span', 'title', p.title));
+    head.appendChild(el('span', 'title', displayTelegramTitle(p)));
     head.appendChild(document.createTextNode(' '));
     head.appendChild(el('span', 'pill status-' + p.status, p.status));
     if (p.pinned) head.appendChild(el('span', 'pill', 'Pinned'));
+    if (linkedCard) head.appendChild(el('span', 'pill', 'From card'));
     item.appendChild(head);
     var meta = p.author_name + ' · added ' + fmtDateTime(p.created_at);
     if (p.posting_date) meta += ' · for ' + fmtDate(p.posting_date);
     item.appendChild(el('div', 'meta', meta));
+    if (linkedCard) {
+      var approvalBox = el('div', 'approval-status' + (team.allApproved ? ' unlocked' : ''));
+      approvalBox.appendChild(el('div', null, team.allApproved
+        ? 'All team approved ' + team.approved.length + '/' + team.needed +
+          ' \u2713 — Kera can auto-post this to Telegram'
+        : 'Team approval ' + team.approved.length + '/' + team.needed +
+          ' — bot sending locked until Alison, Kera and Phoebe all approve the card'));
+      var approvalDetail = el('div', 'small',
+        (team.approved.length ? 'Approved: ' + team.approved.join(', ') + '. ' : 'No team approvals yet. ') +
+        (team.allApproved ? '' : 'Waiting: ' + team.waiting.concat(team.changes).join(', ') + '. '));
+      var cardLink = document.createElement('a');
+      cardLink.href = '#' + linkedCard.id;
+      cardLink.textContent = 'Open the card to approve \u2192';
+      linkToTarget(cardLink, linkedCard.id);
+      approvalDetail.appendChild(cardLink);
+      var cardMedia = mediaList(linkedCard);
+      if (cardMedia.length > 1) {
+        approvalDetail.appendChild(document.createTextNode(
+          ' Card has ' + cardMedia.length + ' photos/reels — the bot sends the first one; open the card for the rest.'));
+      }
+      approvalBox.appendChild(approvalDetail);
+      item.appendChild(approvalBox);
+    }
     item.appendChild(el('div', 'body', p.announcement_text));
 
     var url = attachmentUrl(p);
@@ -2572,7 +2880,12 @@ function renderTelegram() {
     var postBtn = el('button', 'primary', 'Copy + Open Telegram');
     postBtn.type = 'button';
     postBtn.addEventListener('click', function () {
-      if (!qcGateMedia(qcCheck({ title: p.title, caption: p.announcement_text, notes: '',
+      if (approvalLocked) {
+        window.alert('Locked: Alison, Kera and Phoebe must all approve the card first (team approval ' +
+          team.approved.length + '/' + team.needed + ').');
+        return;
+      }
+      if (!qcGateMedia(qcCheck({ title: displayTelegramTitle(p), caption: p.announcement_text, notes: '',
         hasMedia: !!p.attachment_path, status: p.status }), 'Copy + open Telegram',
         'telegram:' + p.id, attachmentUrl(p), (p.attachment_type || '').indexOf('video/') === 0)) return;
       copyText(p.announcement_text, postBtn);
@@ -2584,12 +2897,17 @@ function renderTelegram() {
       var autoBtn = el('button', 'ghost', 'Auto-post to Telegram');
       autoBtn.type = 'button';
       autoBtn.addEventListener('click', function () {
-        var qc = qcCheck({ title: p.title, caption: p.announcement_text, notes: '',
+        if (approvalLocked) {
+          window.alert('Locked: Alison, Kera and Phoebe must all approve the card first (team approval ' +
+            team.approved.length + '/' + team.needed + ').');
+          return;
+        }
+        var qc = qcCheck({ title: displayTelegramTitle(p), caption: p.announcement_text, notes: '',
           hasMedia: !!p.attachment_path, status: p.status });
         if (qc.fails.length) { window.alert('QC — fix before auto-posting:\n\n' + qcSummary(qc)); return; }
         if (!qcGateMedia(qc, 'Auto-post', 'telegram:' + p.id, attachmentUrl(p),
           (p.attachment_type || '').indexOf('video/') === 0)) return;
-        if (!window.confirm('Auto-post “' + p.title + '” to Telegram now?')) return;
+        if (!window.confirm('Auto-post “' + displayTelegramTitle(p) + '” to Telegram now?')) return;
         autoBtn.disabled = true;
         autoBtn.textContent = 'Posting…';
         client.functions.invoke('post-to-telegram', { body: { posting_id: p.id } })
@@ -2597,7 +2915,13 @@ function renderTelegram() {
             autoBtn.disabled = false;
             autoBtn.textContent = 'Auto-post to Telegram';
             if (result.error || (result.data && result.data.error)) {
-              showBanner('Auto-post not set up yet — use Copy + Open Telegram for now. Alfie needs the Telegram bot token added in Supabase secrets.', true);
+              var code = result.data && result.data.error;
+              showBanner(code === 'approval_required'
+                ? 'Locked: Alison, Kera and Phoebe must all approve the card before the bot can send it.'
+                : code === 'already_posted'
+                  ? 'Already posted to Telegram.'
+                  : 'Auto-post did not go through — use Copy + Open Telegram for now, or tell Alfie. (' +
+                    (code || (result.error && result.error.message) || 'unknown error') + ')', true);
               return;
             }
             showBanner('Posted to Telegram.', false);
@@ -2616,7 +2940,7 @@ function renderTelegram() {
     tgQcOut.hidden = true;
     tgQcBtn.addEventListener('click', function () {
       var type = p.attachment_type || '';
-      qcRunFull({ title: p.title, caption: p.announcement_text, notes: '',
+      qcRunFull({ title: displayTelegramTitle(p), caption: p.announcement_text, notes: '',
         hasMedia: !!p.attachment_path, status: p.status,
         mediaUrl: attachmentUrl(p),
         mediaType: type.indexOf('video/') === 0 ? 'video' : type.indexOf('image/') === 0 ? 'image' : '',
@@ -2627,7 +2951,14 @@ function renderTelegram() {
       if (status === p.status) return;
       var btn = el('button', 'ghost', 'Mark ' + status);
       btn.type = 'button';
-      btn.addEventListener('click', function () { updatePosting(p, { status: status }, btn); });
+      btn.addEventListener('click', function () {
+        if (approvalLocked && status !== 'draft') {
+          window.alert('Locked: Alison, Kera and Phoebe must all approve the card first (team approval ' +
+            team.approved.length + '/' + team.needed + ').');
+          return;
+        }
+        updatePosting(p, { status: status }, btn);
+      });
       actions.appendChild(btn);
     });
     var pinBtn = el('button', 'ghost', p.pinned ? 'Unpin' : 'Pin');
@@ -2645,7 +2976,7 @@ function renderTelegram() {
       var delTgBtn = el('button', 'danger', 'Delete posting');
       delTgBtn.type = 'button';
       delTgBtn.addEventListener('click', function () {
-        if (!window.confirm('Delete Telegram posting “' + p.title + '”?')) return;
+        if (!window.confirm('Delete Telegram posting “' + displayTelegramTitle(p) + '”?')) return;
         delTgBtn.disabled = true;
         client.from('telegram_postings').delete().eq('id', p.id).then(function (result) {
           delTgBtn.disabled = false;
@@ -2886,6 +3217,7 @@ function applySession(session) {
   renderSiteContent();
   renderTelegram();
   renderHelpInbox();
+  reconcileTelegramCards();
   if (deepLinkDone && !authDeepLinkChecked) {
     authDeepLinkChecked = true;
     window.setTimeout(handleDeepLink, 60);
@@ -3914,7 +4246,7 @@ function alfieAnswer(raw) {
     return 'In Create \u2192 \u201cEdit a reel here\u201d: pick a video or load the Baking process reel, set trim start/end, add hook text (top) and caption text (bottom), preview, then Export. Export records in real time as WebM \u2014 keep the tab open. WebM is fine for review/Telegram; Alfie can convert to MP4 for Instagram/TikTok. \u201cDownload cover frame\u201d saves a PNG. Editors can save the edited video straight onto a card.';
   }
   if (has('telegram')) {
-    return 'Telegram section: add a posting with title + exact announcement text, date, status and optional photo/video/PDF. Copy the text into t.me/spillt_thetea, then mark it Ready/Posted. Main announcements go to Telegram first, email after. Editors can edit or delete any posting in-site.';
+    return 'Telegram section: cards with Telegram ticked under \u201cWhere should this be posted?\u201d appear here automatically for Kera, with the card caption, date and first photo/video. The bot can send them once Alison, Kera and Phoebe have all approved the card (3/3); before that they stay Draft and sending is locked. You can also add a posting manually with title + exact announcement text, date, status and optional photo/video/PDF. Main announcements go to Telegram first, email after.';
   }
   if (has('comment', 'vote', 'approve', 'needs changes')) {
     return 'Put your name on Home, open Final posts, tap Comments on the exact card, then vote Approve or Needs changes and comment right under that card \u2014 it stays attached to that post, even if the card is renamed. Everyone registered can approve; scheduling unlocks only once Alison, Kera and Phoebe have all approved (3/3).';
@@ -4161,6 +4493,7 @@ function loadAll() {
     renderGeneral();
     renderSiteContent();
     renderUpdates();
+    reconcileTelegramCards();
     if (anyError) {
       showBanner('Some sections could not load yet. Anything that did load is shown on this page.', true);
     }
