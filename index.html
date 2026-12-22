@@ -928,12 +928,54 @@ function showEmpty(container, message) {
   clear(container);
   container.appendChild(el('p', 'empty', message));
 }
-function getName() { return $('name').value.trim(); }
+function signedInName() {
+  /* Any registered/signed-in email auto-names approvals/comments, not only
+     Alison/Kera: profile name first, known team emails next, then a readable
+     name derived from the email itself. Signed-in users should not be blocked
+     by the separate Home name box (Kera tapping Approve on Final posts had no
+     name set on that device, so the vote silently never inserted). */
+  var user = state.user;
+  if (!user) return '';
+  var meta = user.user_metadata || {};
+  var profile = meta.full_name || meta.name || meta.display_name || meta.preferred_username || '';
+  if (!profile && user.identities) {
+    for (var i = 0; i < user.identities.length && !profile; i++) {
+      var idData = user.identities[i].identity_data || {};
+      profile = idData.full_name || idData.name || idData.display_name || '';
+    }
+  }
+  if (profile && String(profile).trim()) return String(profile).trim().slice(0, 60);
+  var email = user.email ? user.email.toLowerCase() : '';
+  var known = {
+    'lchiayee8@gmail.com': 'Kera',
+    'liftea.co@gmail.com': 'Alison',
+    'alisonhengzl@gmail.com': 'Alison',
+    'l.puayboon@gmail.com': 'Phoebe'
+  };
+  if (known[email]) return known[email];
+  if (!email) return '';
+  var local = email.split('@')[0].replace(/[0-9]+$/g, '');
+  var parts = local.split(/[._-]+/).filter(function (p) { return p; });
+  if (!parts.length) return email.slice(0, 60);
+  return parts.map(function (p) {
+    return p.charAt(0).toUpperCase() + p.slice(1);
+  }).join(' ').slice(0, 60);
+}
+function getName() {
+  var typed = $('name').value.trim();
+  if (typed) return typed;
+  return signedInName();
+}
 function requireName() {
   var name = getName();
   if (!name) {
     showBanner('Pop your name in at the top first, so the team knows who is spilling.', true);
-    $('name').focus();
+    /* The name box lives on Home and the banner is at the very top, so from a
+       card lower down the tap looked like it did nothing. Go there visibly. */
+    showTab('home', { scroll: true });
+    var banner = $('banner');
+    if (banner) banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.setTimeout(function () { $('name').focus(); }, 350);
     return null;
   }
   return name;
@@ -1055,6 +1097,14 @@ function initTabs() {
   try {
     var saved = JSON.parse(window.localStorage.getItem('spillt-motherboard-tabs-v1') || 'null');
     if (saved && saved.subs) activeSubtabs = saved.subs;
+    /* Simplifying must not hide information: ignore stale pre-simplification
+       sub-tabs so Create/Ideas always open showing all info, Brand the full deck. */
+    activeSubtabs.create = 'all';
+    activeSubtabs.ideas = 'all';
+    activeSubtabs.brand = 'deck';
+    ['home', 'results'].forEach(function (tab) {
+      if (activeSubtabs[tab] === 'edit') delete activeSubtabs[tab];
+    });
     /* Always land on Home on a fresh open — foolproof, no surprise tab. */
   } catch (e) { /* ignore */ }
   showTab('home');
@@ -1168,10 +1218,21 @@ function submitVote(item, vote, noteInput, buttons) {
   buttons.forEach(function (b) { b.disabled = true; });
   client.from('approval_votes').insert({
     author_name: name, item: item.id, vote: vote, note: noteInput.value.trim()
-  }).then(function (result) {
+  }).select().then(function (result) {
     buttons.forEach(function (b) { b.disabled = false; });
-    if (result.error) { showBanner(friendlyError(result.error), true); return; }
+    if (result.error) {
+      showBanner(friendlyError(result.error), true);
+      var banner = $('banner');
+      if (banner) banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     noteInput.value = '';
+    /* Show the new count straight away from the inserted row, instead of
+       relying only on the reload below succeeding. */
+    if (result.data && result.data.length) {
+      state.votes = result.data.concat(state.votes);
+      renderReview();
+    }
     showBanner('Vote counted on “' + item.title + '”. Alison or Kera still gives the final okay before anything posts.', false);
     loadAll();
   });
@@ -2724,6 +2785,12 @@ function applySession(session) {
   state.canEditTelegram = TELEGRAM_EDITOR_EMAILS.indexOf(email) !== -1;
   if (!state.isEditor) { state.editingItemId = null; state.editingSection = null; }
   if (!state.canEditTelegram) { state.editingTelegramId = null; }
+  /* Show signed-in users their auto approval/comment name in the Home box. */
+  var nameBox = $('name');
+  if (nameBox && !nameBox.value.trim()) {
+    var autoName = signedInName();
+    if (autoName) nameBox.value = autoName;
+  }
   renderEditorUI();
   renderReview();
   renderGeneral();
