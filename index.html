@@ -103,6 +103,7 @@
   button.ghost{background:transparent;color:var(--plum);border:1.5px solid var(--plum);padding:7px 13px;margin-top:0;font-size:13px}
   button.approve-btn{background:#2e7d4f;color:#fff;margin-top:0}
   button.changes-btn{background:#f6d9c8;color:var(--plum);margin-top:0}
+  button.undo-vote-btn{background:transparent;color:var(--plum);border:1.5px dashed var(--plum);margin-top:0;font-size:13px;padding:9px 14px}
   .pill{display:inline-block;background:var(--lavender);color:var(--plum);border-radius:999px;padding:5px 12px;margin:4px 4px 0 0;font-weight:600;font-size:13px}
   .pill.status-draft,.pill.status-idea{background:#e8e2d4}
   .pill.status-ready,.pill.status-edited{background:#cfe8d8}
@@ -262,7 +263,7 @@
       <h2 id="nav-guide-title">How to navigate 🧭</h2>
       <p class="guide-sub">Four tabs at the top — that's the whole Motherboard:</p>
       <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
-      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Instagram/TikTok scheduling unlocks when Alison, Kera and Phoebe all approve (3/3). Ideas not ready yet sit under “Not final yet”.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b> (clicked wrongly? tap <b>Undo my approval</b>). Instagram/TikTok scheduling unlocks when Alison, Kera and Phoebe all approve (3/3). Ideas not ready yet sit under “Not final yet”.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card.</span></div></div>
       <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🔑</div><div><b>Sign in to edit</b><span>Tap the sign-in pill at the top. Alison and Phoebe edit everything; Kera edits Telegram. Everyone registered can approve and comment.</span></div></div>
@@ -1075,9 +1076,33 @@ function latestVotesFor(item) {
   });
   return latest;
 }
+var UNDO_VOTE_MARKER = '[undo-vote]';
+function isUndoVote(v) {
+  /* Undo rows are stored as needs_changes with this marker (the vote column
+     only allows approve/needs_changes), so the Telegram bot gate also sees
+     'not approved' without a database change. Counting treats the marker
+     as no vote at all: the person goes back to waiting. */
+  return !!v && String(v.note || '').indexOf(UNDO_VOTE_MARKER) === 0;
+}
+function sameVoter(a, b) {
+  var ca = canonicalApprover(a), cb = canonicalApprover(b);
+  if (ca && cb) return ca === cb;
+  return String(a || '').toLowerCase().trim() ===
+    String(b || '').toLowerCase().trim();
+}
+function myLatestVoteFor(item) {
+  var name = getName();
+  if (!name) return null;
+  var mine = null;
+  latestVotesFor(item).forEach(function (v) {
+    if (!mine && sameVoter(v.author_name, name)) mine = v;
+  });
+  return mine;
+}
 function voteCountsFor(item) {
   var counts = { approve: 0, needs_changes: 0 };
   latestVotesFor(item).forEach(function (v) {
+    if (isUndoVote(v)) return;
     if (v.vote === 'approve') counts.approve++; else counts.needs_changes++;
   });
   return counts;
@@ -1092,7 +1117,7 @@ function teamApprovalFor(item, approverNames) {
   var latestByTeam = {};
   latestVotesFor(item).forEach(function (v) {
     var who = canonicalApprover(v.author_name);
-    if (who) latestByTeam[who] = v.vote;
+    if (who) latestByTeam[who] = isUndoVote(v) ? 'undo' : v.vote;
   });
   var approved = [], waiting = [], changes = [];
   members.forEach(function (member) {
@@ -1693,6 +1718,66 @@ function submitVote(item, vote, noteInput, buttons) {
   });
 }
 
+function undoMyVote(item, buttons) {
+  /* Undo only your own vote (signed-in name wins; typed name for guests).
+     First try deleting your vote rows on this card. Editors can delete;
+     Kera/guests cannot under current database rules, so if nothing was
+     deleted, record an undo marker instead — counts, scheduling lock and
+     the Telegram bot gate all treat it as 'no vote', straight away. */
+  var name = requireName();
+  if (!name || !requireClient()) return;
+  var mine = state.votes.filter(function (v) {
+    return matchesItem(v.item, item) && sameVoter(v.author_name, name);
+  });
+  var latest = myLatestVoteFor(item);
+  if (!mine.length || !latest || isUndoVote(latest)) {
+    showBanner('No vote of yours to undo on \u201c' + item.title + '\u201d.', true);
+    return;
+  }
+  var what = latest.vote === 'approve' ? 'approval' : 'needs-changes vote';
+  if (!window.confirm('Undo your ' + what + ' on \u201c' + item.title +
+      '\u201d? You will go back to waiting, and scheduling locks again ' +
+      'until everyone approves.')) return;
+  buttons.forEach(function (b) { b.disabled = true; });
+  function finish(message) {
+    buttons.forEach(function (b) { b.disabled = false; });
+    renderReview();
+    showBanner(message, false);
+    syncTelegramApprovalStatus(item).then(function () { loadAll(); });
+  }
+  function recordUndoMarker() {
+    client.from('approval_votes').insert({
+      author_name: name, item: item.id, vote: 'needs_changes',
+      note: UNDO_VOTE_MARKER + ' Undid my ' + what + ' (clicked wrongly).'
+    }).select().then(function (result) {
+      if (result.error) {
+        buttons.forEach(function (b) { b.disabled = false; });
+        showBanner(friendlyError(result.error), true);
+        return;
+      }
+      if (result.data && result.data.length) {
+        state.votes = result.data.concat(state.votes);
+      }
+      finish('Undone \u2014 your ' + what + ' on \u201c' + item.title +
+        '\u201d no longer counts. Tap Approve again when ready.');
+    });
+  }
+  var ids = mine.map(function (v) { return v.id; }).filter(function (id) { return id; });
+  if (!ids.length) { recordUndoMarker(); return; }
+  client.from('approval_votes').delete().in('id', ids).select()
+    .then(function (result) {
+      if (!result.error && result.data && result.data.length) {
+        var gone = {};
+        result.data.forEach(function (v) { gone[v.id] = true; });
+        state.votes = state.votes.filter(function (v) { return !gone[v.id]; });
+        finish('Undone \u2014 your ' + what + ' on \u201c' + item.title +
+          '\u201d was removed. Tap Approve again when ready.');
+      } else {
+        recordUndoMarker();
+      }
+    });
+}
+
 function submitComment(item, bodyInput, button) {
   var name = requireName();
   if (!name || !requireClient()) return;
@@ -2237,6 +2322,17 @@ function renderReviewItem(item) {
   });
   actions.appendChild(approveBtn);
   actions.appendChild(changesBtn);
+  var myVote = myLatestVoteFor(item);
+  if (myVote && !isUndoVote(myVote)) {
+    var undoBtn = el('button', 'undo-vote-btn',
+      '\u21a9 Undo my ' + (myVote.vote === 'approve' ? 'approval' : 'needs-changes vote'));
+    undoBtn.type = 'button';
+    undoBtn.title = 'Clicked wrongly? Undo your own vote on this card';
+    undoBtn.addEventListener('click', function () {
+      undoMyVote(item, [approveBtn, changesBtn, undoBtn]);
+    });
+    actions.appendChild(undoBtn);
+  }
   var qcBtn = el('button', 'ghost', 'QC check');
   qcBtn.type = 'button';
   var qcOut = el('div', 'qc-panel');
@@ -2327,8 +2423,11 @@ function renderReviewItem(item) {
   itemVotes.forEach(function (v) {
     var row = el('div', 'item');
     row.appendChild(el('div', 'meta',
-      v.author_name + ' · ' + (v.vote === 'approve' ? 'Approve' : 'Needs changes') + ' · ' + fmtDateTime(v.created_at)));
-    row.appendChild(el('div', 'body', v.note));
+      v.author_name + ' · ' + (isUndoVote(v) ? 'Undid vote'
+        : v.vote === 'approve' ? 'Approve' : 'Needs changes') +
+      ' · ' + fmtDateTime(v.created_at)));
+    row.appendChild(el('div', 'body',
+      isUndoVote(v) ? v.note.replace(UNDO_VOTE_MARKER, '').trim() : v.note));
     if (state.isEditor) {
       var delV = el('button', 'danger', 'Delete vote'); delV.type = 'button';
       delV.addEventListener('click', function () { deleteModeration('approval_votes', v.id, 'vote', delV); });
@@ -2748,9 +2847,12 @@ function buildUpdates() {
   state.votes.forEach(function (v) {
     updates.push({
       when: v.created_at,
-      kind: v.vote === 'approve' ? 'Vote · Approve' : 'Vote · Needs changes',
+      kind: isUndoVote(v) ? 'Vote · Undone'
+        : v.vote === 'approve' ? 'Vote · Approve' : 'Vote · Needs changes',
       target: targetIdForRef(v.item),
-      text: v.author_name + ' voted on “' + titleForRef(v.item) + '”' + (v.note ? ': ' + v.note : '')
+      text: v.author_name + (isUndoVote(v) ? ' undid their vote on “' : ' voted on “') +
+        titleForRef(v.item) + '”' +
+        (v.note && !isUndoVote(v) ? ': ' + v.note : '')
     });
   });
   state.postings.forEach(function (p) {
@@ -4550,7 +4652,7 @@ function alfieAnswer(raw) {
     return 'Telegram section: cards with Telegram ticked under \u201cWhere should this be posted?\u201d appear here automatically for Kera, with the card caption, date and first photo/video. The bot can send them once Alison and Kera have approved the card (2/2, Phoebe not needed for Telegram); before that they stay Draft and sending is locked. Each card shows Telegram send timing \u2014 Post straight away or Scheduled with a date/time \u2014 and the bot reads that from the card and will not send a scheduled posting early. You can also add a posting manually with title + exact announcement text, date, status and optional photo/video/PDF. Main announcements go to Telegram first, email after.';
   }
   if (has('comment', 'vote', 'approve', 'needs changes')) {
-    return 'Put your name on Home, open Final posts, tap Comments on the exact card, then vote Approve or Needs changes and comment right under that card \u2014 it stays attached to that post, even if the card is renamed. Everyone registered can approve; Instagram/TikTok scheduling unlocks at 3/3 (Alison, Kera, Phoebe), Telegram at 2/2 (Alison and Kera).';
+    return 'Put your name on Home, open Final posts, tap Comments on the exact card, then vote Approve or Needs changes and comment right under that card \u2014 it stays attached to that post, even if the card is renamed. Everyone registered can approve; clicked wrongly, tap Undo my approval on the card to take your own vote back. Instagram/TikTok scheduling unlocks at 3/3 (Alison, Kera, Phoebe), Telegram at 2/2 (Alison and Kera).';
   }
   if (has('upload', 'media', 'photo', 'replace')) {
     return 'Tap the \uD83D\uDCCE button in this chat to send a photo/video/PDF straight to Alfie \u2014 big videos get compressed here first, then I upload it straight to the Motherboard and send it back so you can save it too. Every card also has its own \uD83D\uDCCE Upload media button that sends files straight to that card. Editors can also upload via a card\u2019s \u201cReplace media\u201d (max 50 MB), Telegram postings, or the video editor. Wrong photo/reel? Tap \u201cUndo upload\u201d straight after \u2014 it puts the previous media back or removes the draft.';

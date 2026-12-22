@@ -253,6 +253,29 @@ create policy "editors can delete approval votes"
   on public.approval_votes for delete to authenticated
   using (public.is_spillt_editor());
 
+-- Undo my approval: a signed-in team member may delete their OWN vote rows
+-- (author_name matched to their sign-in email), nobody else's. Until this
+-- runs in Supabase, the page falls back to an undo-marker vote that counts
+-- as no vote, so undo still works for Kera/guests.
+create or replace function public.is_own_approval_vote(vote_author text)
+returns boolean
+language sql
+stable
+as $$
+  select case lower(coalesce(auth.jwt() ->> 'email', ''))
+    when 'liftea.co@gmail.com' then lower(btrim(vote_author)) in ('alison', 'alison heng')
+    when 'alisonhengzl@gmail.com' then lower(btrim(vote_author)) in ('alison', 'alison heng')
+    when 'lchiayee8@gmail.com' then lower(btrim(vote_author)) in ('kera', 'cy', 'kera cy')
+    when 'l.puayboon@gmail.com' then lower(btrim(vote_author)) in ('phoebe', 'phoebe loh', 'phoebe loh puay boon')
+    else false
+  end;
+$$;
+grant execute on function public.is_own_approval_vote(text) to authenticated;
+drop policy if exists "team can undo own approval votes" on public.approval_votes;
+create policy "team can undo own approval votes"
+  on public.approval_votes for delete to authenticated
+  using (public.is_own_approval_vote(author_name));
+
 grant select, insert on public.telegram_postings to authenticated;
 grant update, delete on public.telegram_postings to authenticated;
 drop policy if exists "signed-in can read telegram postings" on public.telegram_postings;
