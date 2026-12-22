@@ -233,7 +233,7 @@
 <main>
   <p class="eyebrow">SPILLT MOTHERBOARD</p>
   <h1>Tea's in the dough.<br>The rest is between us.</h1>
-  <p class="lede">Final videos and posts only — check, approve, post. Everyone registered can approve; scheduling unlocks once all 3 team members (Alison, Kera, Phoebe) approve.</p>
+  <p class="lede">Final videos and posts only — check, approve, post. Everyone registered can approve; Instagram/TikTok scheduling unlocks at 3/3 (Alison, Kera, Phoebe), Telegram at 2/2 (Alison and Kera).</p>
 
   <nav aria-label="Motherboard sections">
     <a href="#home" data-tab="home">Home</a><a href="#review" data-tab="review">Final posts</a><a href="#telegram" data-tab="telegram">Telegram</a><a href="#more" data-tab="more">More</a>
@@ -264,7 +264,7 @@
     </div>
     <div class="subtab-panel" data-subtab-panel="home:calendar" hidden>
     <h3>Posting calendar</h3>
-    <p class="small">Scheduled final posts and Telegram postings. Tap any item to jump to it. A post can be scheduled only after Alison, Kera and Phoebe have all approved it (3/3); then an editor sets the date in “Edit on this page” → Scheduled posting date.</p>
+    <p class="small">Scheduled final posts and Telegram postings. Tap any item to jump to it. Instagram/TikTok posts can be scheduled only after Alison, Kera and Phoebe have all approved (3/3); Telegram-only postings need Alison and Kera (2/2). Then an editor sets the date in “Edit on this page” → Scheduled posting date.</p>
     <div class="cal-legend" aria-label="Platform colours">
       <span><i class="cal-dot platform-instagram"></i>Instagram</span>
       <span><i class="cal-dot platform-tiktok"></i>TikTok</span>
@@ -527,7 +527,7 @@
 
   <section class="card" id="telegram" aria-labelledby="telegram-heading">
     <h2 id="telegram-heading">Telegram postings</h2>
-    <p class="small">Main announcements go to Telegram first (<a href="https://t.me/spillt_thetea" target="_blank" rel="noopener">t.me/spillt_thetea</a>), email after. Cards with Telegram ticked as a posting destination appear here automatically for Kera — the bot can send them once Alison, Kera and Phoebe have all approved the card (3/3).</p>
+    <p class="small">Main announcements go to Telegram first (<a href="https://t.me/spillt_thetea" target="_blank" rel="noopener">t.me/spillt_thetea</a>), email after. Cards with Telegram ticked as a posting destination appear here automatically for Kera — the bot can send them once Alison and Kera have approved the card (2/2 — Phoebe is not needed for Telegram).</p>
     <div class="subtabs" role="tablist" aria-label="telegram sub-sections"><button type="button" data-subtab-btn="telegram:tracker">Tracker</button><button type="button" data-subtab-btn="telegram:add">Add posting</button></div>
     <div class="subtab-panel" data-subtab-panel="telegram:add" hidden>
     <form id="telegram-form">
@@ -549,6 +549,13 @@
           </select>
         </div>
       </div>
+      <fieldset>
+        <legend>Telegram send timing — bot reads this</legend>
+        <label class="check-row"><input type="radio" name="tg-send-mode" value="now" checked> Post straight away</label>
+        <label class="check-row"><input type="radio" name="tg-send-mode" value="scheduled"> Scheduled — bot must not send before:</label>
+        <input id="tg-send-at" type="datetime-local" aria-label="Scheduled Telegram date and time, Singapore time">
+        <p class="small">Singapore time. Scheduled postings stay locked for the bot until that date/time; tap Auto-post on/after it.</p>
+      </fieldset>
       <label class="check-row"><input id="tg-pinned" type="checkbox"> Pin this posting</label>
       <label for="tg-file">Photo, video, or PDF (optional, max 50 MB)</label>
       <input id="tg-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,application/pdf">
@@ -638,8 +645,9 @@ if (window.supabase && window.supabase.createClient) {
 var EDITOR_EMAILS = ['liftea.co@gmail.com', 'alisonhengzl@gmail.com', 'l.puayboon@gmail.com'];
 var TELEGRAM_EDITOR_EMAILS = ['liftea.co@gmail.com', 'alisonhengzl@gmail.com', 'l.puayboon@gmail.com', 'lchiayee8@gmail.com'];
 /* Team approval gate (Alison, 23 Dec 2026): everyone registered can press
-   Approve, and scheduling unlocks only once ALL team members have approved.
-   Team = 3 people; Alison's two emails count once. */
+   Approve. Instagram/TikTok scheduling unlocks only once ALL 3 team members
+   have approved; Telegram posting needs only Alison + Kera (2/2), Phoebe is
+   not required for Telegram. Alison's two emails count once. */
 var TEAM_APPROVERS = [
   { name: 'Alison', emails: ['liftea.co@gmail.com', 'alisonhengzl@gmail.com'],
     aliases: ['alison', 'alison heng', 'liftea', 'liftea co'] },
@@ -648,6 +656,7 @@ var TEAM_APPROVERS = [
   { name: 'Phoebe', emails: ['l.puayboon@gmail.com'],
     aliases: ['phoebe', 'phoebe loh', 'phoebe loh puay boon', 'puay boon', 'l puayboon'] }
 ];
+var TELEGRAM_APPROVER_NAMES = ['Alison', 'Kera'];
 var state = { comments: [], votes: [], postings: [], telegramFilter: 'all',
   items: null, itemsFromDb: false, siteContent: {}, user: null, isEditor: false, canEditTelegram: false,
   editingItemId: null, editingSection: null, editingTelegramId: null };
@@ -1042,21 +1051,45 @@ function voteCountsFor(item) {
   });
   return counts;
 }
-function teamApprovalFor(item) {
+function teamApprovalFor(item, approverNames) {
+  /* Default gate is the full team (Alison, Kera, Phoebe = 3/3) for
+     Instagram/TikTok. Pass TELEGRAM_APPROVER_NAMES for the Telegram
+     gate (Alison + Kera = 2/2); Phoebe's vote does not count there. */
+  var members = approverNames
+    ? TEAM_APPROVERS.filter(function (m) { return approverNames.indexOf(m.name) !== -1; })
+    : TEAM_APPROVERS;
   var latestByTeam = {};
   latestVotesFor(item).forEach(function (v) {
     var who = canonicalApprover(v.author_name);
     if (who) latestByTeam[who] = v.vote;
   });
   var approved = [], waiting = [], changes = [];
-  TEAM_APPROVERS.forEach(function (member) {
+  members.forEach(function (member) {
     if (latestByTeam[member.name] === 'approve') approved.push(member.name);
     else if (latestByTeam[member.name] === 'needs_changes') changes.push(member.name);
     else waiting.push(member.name);
   });
   return { approved: approved, waiting: waiting, changes: changes,
-    needed: TEAM_APPROVERS.length,
-    allApproved: approved.length === TEAM_APPROVERS.length };
+    names: members.map(function (m) { return m.name; }),
+    needed: members.length,
+    allApproved: approved.length === members.length };
+}
+function telegramApprovalFor(item) {
+  return teamApprovalFor(item, TELEGRAM_APPROVER_NAMES);
+}
+function isTelegramOnly(item) {
+  var dest = platformDestinations(item && item.platform);
+  return dest.telegram && !dest.instagram && !dest.tiktok && !dest.other;
+}
+function schedulingApprovalFor(item) {
+  /* Telegram-only cards schedule on Alison + Kera (2/2). Anything going
+     to Instagram/TikTok (or another destination) stays 3/3. */
+  return isTelegramOnly(item) ? telegramApprovalFor(item) : teamApprovalFor(item);
+}
+function approvalNamesText(team) {
+  var names = (team && team.names) || TEAM_APPROVERS.map(function (m) { return m.name; });
+  if (names.length === 2) return names[0] + ' and ' + names[1];
+  return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
 }
 function itemForRef(ref) {
   var found = null;
@@ -1072,8 +1105,8 @@ function itemForRef(ref) {
    posting title (stripped everywhere it is displayed), because
    telegram_postings has no card-id column. The card stays the source of
    truth for title/caption/date/media; approval status drives
-   draft -> ready, and sending stays locked until Alison, Kera and
-   Phoebe have all approved (3/3). */
+   draft -> ready, and sending stays locked until Alison and Kera
+   have approved (2/2 for Telegram; Phoebe not required). */
 function platformDestinations(platform) {
   var text = String(platform || '');
   var lower = text.toLowerCase();
@@ -1100,7 +1133,110 @@ function linkedCardId(posting) {
   return m ? m[1] : null;
 }
 function displayTelegramTitle(posting) {
-  return String((posting && posting.title) || '').replace(/\s*\[card:[^\]]+\]\s*$/, '');
+  return String((posting && posting.title) || '')
+    .replace(/\s*\[(?:card|send):[^\]]+\]\s*/g, ' ').replace(/\s+/g, ' ').trim();
+}
+/* Telegram send timing (Alison, 23 Dec 2026): every Telegram posting is
+   either "post straight away" or "scheduled" for a date/time, and the bot
+   must respect it — never send a scheduled posting early. Stored as a
+   [send:now] / [send:<ISO +08:00>] marker in the title (stripped on
+   display), because telegram_postings has no send-mode column. Older
+   postings with only a future posting_date count as scheduled 09:00 SGT
+   that day; no date counts as straight away. */
+function telegramSendMarker(posting) {
+  var m = /\[send:([^\]]+)\]/.exec(String((posting && posting.title) || ''));
+  return m ? m[1] : null;
+}
+function telegramSendInfo(posting) {
+  var marker = telegramSendMarker(posting);
+  if (marker === 'now') return { mode: 'now', at: null };
+  if (marker) {
+    var at = new Date(marker);
+    if (!isNaN(at.getTime())) return { mode: 'scheduled', at: at };
+  }
+  if (posting && posting.posting_date) {
+    var due = new Date(posting.posting_date + 'T09:00:00+08:00');
+    if (!isNaN(due.getTime()) && due.getTime() > Date.now()) {
+      return { mode: 'scheduled', at: due };
+    }
+  }
+  return { mode: 'now', at: null };
+}
+function fmtSendAt(at) {
+  try {
+    return at.toLocaleString('en-GB', { timeZone: 'Asia/Singapore',
+      day: 'numeric', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: false }) + ' SGT';
+  } catch (e) { return at.toISOString(); }
+}
+function telegramSendLabel(posting) {
+  var info = telegramSendInfo(posting);
+  return info.mode === 'scheduled'
+    ? 'Scheduled \u2014 bot sends on/after ' + fmtSendAt(info.at)
+    : 'Post straight away \u2014 bot sends as soon as Kera taps Auto-post';
+}
+function telegramSendDue(posting) {
+  var info = telegramSendInfo(posting);
+  return info.mode === 'now' || info.at.getTime() <= Date.now();
+}
+function sendMarkerFor(mode, atLocalValue) {
+  /* atLocalValue is a datetime-local value read as Singapore time. */
+  if (mode !== 'scheduled' || !atLocalValue) return ' [send:now]';
+  var v = atLocalValue.length === 16 ? atLocalValue + ':00' : atLocalValue;
+  return ' [send:' + v + '+08:00]';
+}
+function sendAtLocalValue(posting) {
+  var info = telegramSendInfo(posting);
+  if (info.mode !== 'scheduled') return '';
+  try {
+    return info.at.toLocaleString('sv-SE', { timeZone: 'Asia/Singapore' })
+      .replace(' ', 'T').slice(0, 16);
+  } catch (e) { return ''; }
+}
+/* The scheduled/post-now choice lives ON THE CARD (Alison, 23 Dec 2026)
+   so the bot reads it from the card itself: a [tg-send:now] /
+   [tg-send:<ISO +08:00>] marker at the end of the card's date_label,
+   stripped wherever the date label is displayed. Cards without a marker
+   derive it: scheduled date = scheduled 09:00 SGT that day, no date =
+   post straight away. */
+function cardSendMarker(item) {
+  var m = /\[tg-send:([^\]]+)\]/.exec(String((item && item.date_label) || ''));
+  return m ? m[1] : null;
+}
+function cardSendInfo(item) {
+  var marker = cardSendMarker(item);
+  if (marker === 'now') return { mode: 'now', at: null };
+  if (marker) {
+    var at = new Date(marker);
+    if (!isNaN(at.getTime())) return { mode: 'scheduled', at: at };
+  }
+  var d = /^(\d{4}-\d{2}-\d{2})/.exec((item && item.date_label) || '');
+  if (d) {
+    var due = new Date(d[1] + 'T09:00:00+08:00');
+    if (!isNaN(due.getTime())) return { mode: 'scheduled', at: due };
+  }
+  return { mode: 'now', at: null };
+}
+function cardSendLabel(item) {
+  var info = cardSendInfo(item);
+  return info.mode === 'scheduled'
+    ? 'Telegram: Scheduled \u2014 bot sends on/after ' + fmtSendAt(info.at)
+    : 'Telegram: Post straight away \u2014 bot sends once Alison and Kera approve (2/2)';
+}
+function displayDateLabel(item) {
+  return String((item && item.date_label) || '')
+    .replace(/\s*\u00b7\s*\[tg-send:[^\]]+\]\s*/g, '')
+    .replace(/\s*\[tg-send:[^\]]+\]\s*/g, ' ').trim();
+}
+function effectiveTelegramSendInfo(posting, linkedCard) {
+  /* Card is the source of truth for scheduled vs post straight away. */
+  return linkedCard ? cardSendInfo(linkedCard) : telegramSendInfo(posting);
+}
+function effectiveTelegramSendLabel(posting, linkedCard) {
+  var info = effectiveTelegramSendInfo(posting, linkedCard);
+  return info.mode === 'scheduled'
+    ? 'Scheduled \u2014 bot sends on/after ' + fmtSendAt(info.at)
+    : 'Post straight away \u2014 bot sends as soon as Kera taps Auto-post';
 }
 function linkedPostingForItem(item) {
   var found = null;
@@ -1125,7 +1261,18 @@ function telegramMimeFor(media) {
 }
 function telegramRowForCard(item, existing) {
   var marker = telegramCardMarker(item.id);
-  var title = String(item.title || 'Untitled').slice(0, 160 - marker.length) + marker;
+  /* Keep Kera's straight-away/scheduled choice if she already set one;
+     The card's own [tg-send:] choice wins; otherwise a card with a
+     scheduled date is scheduled 09:00 SGT that
+     day, and a card with no date posts straight away once approved. */
+  var fromCard = cardSendMarker(item);
+  var existingSend = existing ? telegramSendMarker(existing) : null;
+  var cardDate = /^(\d{4}-\d{2}-\d{2})/.exec(item.date_label || '');
+  var sendMarker = fromCard ? ' [send:' + fromCard + ']'
+    : existingSend ? ' [send:' + existingSend + ']'
+    : cardDate ? ' [send:' + cardDate[1] + 'T09:00:00+08:00]' : ' [send:now]';
+  var title = String(item.title || 'Untitled')
+    .slice(0, 160 - marker.length - sendMarker.length) + sendMarker + marker;
   var text = String(item.caption || item.hook || item.title || '').trim();
   var media = mediaList(item);
   var first = media.length ? media[0] : null;
@@ -1134,12 +1281,15 @@ function telegramRowForCard(item, existing) {
     text = (text ? text + '\n\n' : '') + 'Media: ' + first.url;
   }
   var dateMatch = /^(\d{4}-\d{2}-\d{2})/.exec(item.date_label || '');
-  var team = teamApprovalFor(item);
+  var team = telegramApprovalFor(item);
   return {
     author_name: (existing && existing.author_name) || getName() || 'Alison',
     title: title,
     announcement_text: (text || item.title || 'SpillT').slice(0, 4000),
-    posting_date: dateMatch ? dateMatch[1] : null,
+    posting_date: dateMatch ? dateMatch[1]
+      : (cardSendInfo(item).mode === 'scheduled'
+        ? sendAtLocalValue({ title: '[send:' + cardSendInfo(item).at.toISOString() + ']' }).slice(0, 10) || null
+        : null),
     status: existing && existing.status === 'posted' ? 'posted'
       : (team.allApproved ? 'ready' : 'draft'),
     pinned: existing ? !!existing.pinned : false,
@@ -1220,7 +1370,7 @@ function syncTelegramApprovalStatus(item) {
   }
   var posting = linkedPostingForItem(item);
   if (!posting || posting.status === 'posted') return Promise.resolve(posting);
-  var desired = teamApprovalFor(item).allApproved ? 'ready' : 'draft';
+  var desired = telegramApprovalFor(item).allApproved ? 'ready' : 'draft';
   if (posting.status === desired) return Promise.resolve(posting);
   return client.from('telegram_postings').update({ status: desired })
     .eq('id', posting.id).select().single()
@@ -1421,9 +1571,10 @@ function renderNeedsReview() {
     if (counts.needs_changes > 0) {
       reasons.push(counts.needs_changes + (counts.needs_changes === 1 ? ' needs-changes vote' : ' needs-changes votes'));
     }
-    var team = teamApprovalFor(item);
+    var team = schedulingApprovalFor(item);
     if (!team.allApproved && /ready|edited/i.test(item.status || '')) {
-      reasons.push('team approval ' + team.approved.length + '/' + team.needed +
+      reasons.push((isTelegramOnly(item) ? 'Telegram approval ' : 'team approval ') +
+        team.approved.length + '/' + team.needed +
         ' — waiting ' + team.waiting.concat(team.changes).join(', '));
     }
     if (reasons.length) {
@@ -1491,13 +1642,22 @@ function submitVote(item, vote, noteInput, buttons) {
       state.votes = result.data.concat(state.votes);
       renderReview();
     }
-    var teamNow = teamApprovalFor(item);
-    showBanner('Vote counted on “' + item.title + '”. Team approval ' +
+    var teamNow = schedulingApprovalFor(item);
+    var tgNow = platformIncludesTelegram(item.platform) ? telegramApprovalFor(item) : null;
+    var bannerText = 'Vote counted on “' + item.title + '”. ' +
+      (isTelegramOnly(item) ? 'Telegram approval ' : 'Team approval ') +
       teamNow.approved.length + '/' + teamNow.needed + (teamNow.allApproved
-        ? ' — all team approved, scheduling unlocked ✓' +
-          (platformIncludesTelegram(item.platform)
-            ? ' Telegram copy is Ready for Kera to auto-post.' : '')
-        : ' — waiting ' + teamNow.waiting.concat(teamNow.changes).join(', ') + '.'), false);
+        ? ' — approved, scheduling unlocked ✓'
+        : ' — waiting ' + teamNow.waiting.concat(teamNow.changes).join(', ') + '.');
+    if (tgNow && !isTelegramOnly(item)) {
+      bannerText += ' Telegram approval ' + tgNow.approved.length + '/' + tgNow.needed +
+        (tgNow.allApproved
+          ? ' — Telegram copy is Ready for Kera to auto-post.'
+          : ' — waiting ' + tgNow.waiting.concat(tgNow.changes).join(', ') + '.');
+    } else if (tgNow && tgNow.allApproved) {
+      bannerText += ' Telegram copy is Ready for Kera to auto-post.';
+    }
+    showBanner(bannerText, false);
     syncTelegramApprovalStatus(item).then(function () { loadAll(); });
   });
 }
@@ -1540,8 +1700,8 @@ function qcCheck(opts) {
   if (opts.hasMedia === false) warns.push('No photo/video attached.');
   if (opts.status && /idea/i.test(opts.status)) warns.push('Status is still Idea — mark ready when final.');
   if (opts.needsChanges > 0) warns.push(opts.needsChanges + ' “needs changes” vote(s) — check comments first.');
-  if (opts.teamNeeded && !opts.teamAllApproved) warns.push('Team approval ' + (opts.teamApproved || 0) + '/' + opts.teamNeeded + ' — scheduling stays locked until Alison, Kera and Phoebe all approve.');
-  else if (!opts.teamNeeded && opts.approves === 0) warns.push('No approvals yet — Alison, Kera and Phoebe must all approve before scheduling/posting.');
+  if (opts.teamNeeded && !opts.teamAllApproved) warns.push((opts.approvalLabel || 'Team approval') + ' ' + (opts.teamApproved || 0) + '/' + opts.teamNeeded + ' — scheduling stays locked until ' + (opts.approvalNames || 'Alison, Kera and Phoebe') + ' approve.');
+  else if (!opts.teamNeeded && opts.approves === 0) warns.push('No approvals yet — approval is needed before scheduling/posting.');
   var tags = (text.match(/#/g) || []).length;
   if (tags > 5) warns.push(tags + ' hashtags — trim to 5 or fewer.');
   if (/[A-Z]{12,}/.test(text.replace(/SPILLT|PULL TO SPILL/g, ''))) warns.push('Long ALL-CAPS run — cheeky not loud.');
@@ -1950,7 +2110,10 @@ function renderReviewItem(item) {
   pills.appendChild(el('span', 'pill status-' + statusClassFor(item.status), finalLabel));
   pills.appendChild(el('span', 'pill target', 'Targets: ' + (item.target_metric || '')));
   card.appendChild(pills);
-  card.appendChild(el('p', 'small', item.date_label || ''));
+  card.appendChild(el('p', 'small', displayDateLabel(item)));
+  if (platformIncludesTelegram(item.platform)) {
+    card.appendChild(el('p', 'small', cardSendLabel(item)));
+  }
 
   var media = mediaList(item);
   if (media.length) {
@@ -1984,26 +2147,35 @@ function renderReviewItem(item) {
   if (item.notes) card.appendChild(el('p', 'small', item.notes));
 
   var counts = voteCountsFor(item);
-  var team = teamApprovalFor(item);
+  var team = schedulingApprovalFor(item);
+  var tgTeam = platformIncludesTelegram(item.platform) ? telegramApprovalFor(item) : null;
   card.appendChild(el('p', 'vote-counts',
     counts.approve + ' approve · ' + counts.needs_changes + ' needs changes'));
   var approvalBox = el('div', 'approval-status' + (team.allApproved ? ' unlocked' : ''));
   approvalBox.appendChild(el('div', null, team.allApproved
-    ? 'All team approved ' + team.approved.length + '/' + team.needed + ' ✓ — scheduling unlocked'
-    : 'Team approval ' + team.approved.length + '/' + team.needed + ' — scheduling locked'));
+    ? 'Approved ' + team.approved.length + '/' + team.needed + ' ✓ — scheduling unlocked'
+    : (isTelegramOnly(item) ? 'Telegram approval ' : 'Team approval ') +
+      team.approved.length + '/' + team.needed + ' — scheduling locked'));
   approvalBox.appendChild(el('div', 'small',
-    (team.approved.length ? 'Approved: ' + team.approved.join(', ') + '. ' : 'No team approvals yet. ') +
+    (team.approved.length ? 'Approved: ' + team.approved.join(', ') + '. ' : 'No approvals yet. ') +
     (team.allApproved ? 'An editor can now set the scheduled posting date.'
       : 'Waiting: ' + team.waiting.concat(team.changes).join(', ') +
         (team.changes.length ? ' (' + team.changes.join(', ') + ' asked for changes)' : '') +
-        '. Everyone registered can tap Approve below.')));
+        '. Everyone registered can tap Approve below.') +
+    (tgTeam && !isTelegramOnly(item)
+      ? ' Telegram needs only Alison and Kera (' + tgTeam.approved.length + '/' + tgTeam.needed +
+        (tgTeam.allApproved ? ', approved ✓' : ', waiting ' +
+          tgTeam.waiting.concat(tgTeam.changes).join(', ')) + ').'
+      : '')));
   card.appendChild(approvalBox);
   if (platformIncludesTelegram(item.platform)) {
     var tgPosting = linkedPostingForItem(item);
     var tgLine = el('p', 'small');
     tgLine.appendChild(document.createTextNode(tgPosting
       ? 'Telegram destination ticked \u2014 this card is in the Telegram tab for Kera (' +
-        tgPosting.status + (team.allApproved ? ', bot can send' : ', bot locked until 3/3 approval') + '). '
+        tgPosting.status + (tgTeam.allApproved
+          ? ', ' + telegramSendLabel(tgPosting).toLowerCase()
+          : ', bot locked until Alison and Kera approve 2/2') + '). '
       : 'Telegram destination ticked \u2014 Telegram-tab copy will appear for Kera when Alison/Kera next opens the page signed in. '));
     if (tgPosting) {
       var tgLink = document.createElement('a');
@@ -2043,6 +2215,8 @@ function renderReviewItem(item) {
       notes: item.notes, hasMedia: !!item.media_url, status: item.status,
       needsChanges: counts.needs_changes, approves: counts.approve,
       teamApproved: team.approved.length, teamNeeded: team.needed, teamAllApproved: team.allApproved,
+      approvalLabel: isTelegramOnly(item) ? 'Telegram approval' : 'Team approval',
+      approvalNames: approvalNamesText(team),
       mediaUrl: media.length ? media[0].url : '', mediaType: media.length ? media[0].type : '', qcKey: 'card:' + item.id }, qcOut, qcBtn);
   });
   actions.appendChild(qcBtn);
@@ -2220,7 +2394,7 @@ function renderItemEditForm(item) {
   platformOther.placeholder = 'Other destination (optional), e.g. Instagram Stories';
   destinationBox.appendChild(platformOther);
   destinationBox.appendChild(el('p', 'small',
-    'Tick Telegram and this card appears in the Telegram tab too, ready for Kera\u2019s bot once Alison, Kera and Phoebe approve it (3/3).'));
+    'Tick Telegram and this card appears in the Telegram tab too, ready for Kera\u2019s bot once Alison and Kera approve it (2/2). Set Telegram send timing on this card below \u2014 the bot reads it from the card.'));
   function chosenPlatform() {
     var picked = [];
     if (destinationChecks.instagram.checked) picked.push('Instagram');
@@ -2239,10 +2413,34 @@ function renderItemEditForm(item) {
   var scheduledDate = document.createElement('input');
   scheduledDate.type = 'date';
   scheduledDate.value = scheduledMatch ? scheduledMatch[1] : '';
-  var teamForSchedule = isNew ? null : teamApprovalFor(item);
+  var teamForSchedule = isNew ? null : schedulingApprovalFor(item);
   var scheduleUnlocked = !!(teamForSchedule && teamForSchedule.allApproved);
   if (!scheduleUnlocked) scheduledDate.disabled = true;
-  var dateLabel = textInput(scheduledMatch ? scheduledMatch[2] : item.date_label, 120);
+  var dateLabel = textInput(displayDateLabel({ date_label:
+    scheduledMatch ? scheduledMatch[2] : item.date_label }), 120);
+  /* Telegram send timing on the card: post straight away vs scheduled.
+     Saved as a [tg-send:] marker in date_label for the bot to read. */
+  var sendInfo0 = cardSendInfo(item);
+  var sendBox = el('div', 'destination-box');
+  var sendRadios = {};
+  [['now', 'Post straight away \u2014 bot sends as soon as Alison and Kera approve (2/2) and Kera taps Auto-post'],
+   ['scheduled', 'Scheduled \u2014 bot must not send before the date/time below']].forEach(function (pair) {
+    var row = el('label', 'check-row');
+    var radio = document.createElement('input');
+    radio.type = 'radio'; radio.name = 'tg-send-' + (item.id || 'new');
+    radio.value = pair[0]; radio.checked = sendInfo0.mode === pair[0];
+    sendRadios[pair[0]] = radio;
+    row.appendChild(radio);
+    row.appendChild(document.createTextNode(' ' + pair[1]));
+    sendBox.appendChild(row);
+  });
+  var sendAt = document.createElement('input');
+  sendAt.type = 'datetime-local';
+  sendAt.value = sendInfo0.mode === 'scheduled'
+    ? sendAtLocalValue({ title: '[send:' + sendInfo0.at.toISOString() + ']' }) : '';
+  sendBox.appendChild(field('Scheduled Telegram date/time (Singapore time)', sendAt));
+  sendBox.appendChild(el('p', 'small',
+    'This choice is saved on the card and shown on it, so Kera and the bot can see scheduled vs post straight away.'));
   var hook = areaInput(item.hook, 500);
   var caption = areaInput(item.caption, 2000);
   var notes = areaInput(item.notes, 2000);
@@ -2274,11 +2472,14 @@ function renderItemEditForm(item) {
   var file = document.createElement('input'); file.type = 'file'; file.multiple = true;
   file.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm';
   var scheduleNote = el('p', 'small', scheduleUnlocked
-    ? 'All team approved (' + teamForSchedule.approved.length + '/' + teamForSchedule.needed + ') — scheduling unlocked ✓'
-    : 'Scheduling locked: team approval ' + (teamForSchedule ? teamForSchedule.approved.length : 0) + '/' +
-      TEAM_APPROVERS.length + ' — Alison, Kera and Phoebe must all approve before a posting date can be set.');
+    ? 'Approved (' + teamForSchedule.approved.length + '/' + teamForSchedule.needed + ') — scheduling unlocked ✓'
+    : 'Scheduling locked: approval ' + (teamForSchedule ? teamForSchedule.approved.length : 0) + '/' +
+      (teamForSchedule ? teamForSchedule.needed : TEAM_APPROVERS.length) + ' — ' +
+      (teamForSchedule ? approvalNamesText(teamForSchedule) : 'Alison, Kera and Phoebe') +
+      ' must approve before a posting date can be set.' +
+      (isTelegramOnly(item) ? ' Telegram needs only Alison and Kera (2/2).' : ''));
   [field('Title', title), field('Section', section), field('Format', format),
-   field('Where should this be posted?', destinationBox), field('Status', status), field('Scheduled posting date', scheduledDate), scheduleNote, field('Date note (optional)', dateLabel),
+   field('Where should this be posted?', destinationBox), field('Telegram send timing (bot reads this from the card)', sendBox), field('Status', status), field('Scheduled posting date', scheduledDate), scheduleNote, field('Date note (optional)', dateLabel),
    field('Hook', hook), field('Caption', caption), field('Notes', notes),
    field('Targets metric', target), field('Sort order', sortOrder),
    field('Photos/reels in this post (sequence order)', mediaManager),
@@ -2330,11 +2531,25 @@ function renderItemEditForm(item) {
     var chosen = chosenFiles[0] || null;
     if (chosenFiles.some(function (f) { return f.size > MAX_FILE_BYTES; })) { showBanner('One file is over 50 MB — please use a smaller one.', true); return; }
     setBusy(form, true);
+    var sendMode = sendRadios.scheduled.checked ? 'scheduled' : 'now';
+    if (sendMode === 'scheduled' && !sendAt.value) {
+      setBusy(form, false);
+      showBanner('Pick the scheduled Telegram date/time, or choose Post straight away.', true);
+      return;
+    }
+    /* Telegram send timing can be recorded on the card before approvals
+       finish; the bot still gates on Alison + Kera (2/2) and the due
+       time. The Scheduled posting date field above stays locked until
+       the scheduling approval gate is met. */
+    var tgSendMarker = sendMode === 'scheduled'
+      ? '[tg-send:' + (sendAt.value.length === 16 ? sendAt.value + ':00' : sendAt.value) + '+08:00]'
+      : '[tg-send:now]';
     var payload = {
       id: item.id || ('item-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
       section: section.value, title: title.value.trim(), format: format.value.trim(),
       platform: chosenPlatform(), status: status.value.trim(),
-      date_label: scheduledDate.value ? scheduledDate.value + (dateLabel.value.trim() ? ' · ' + dateLabel.value.trim() : '') : dateLabel.value.trim(),
+      date_label: (scheduledDate.value ? scheduledDate.value + (dateLabel.value.trim() ? ' · ' + dateLabel.value.trim() : '') : dateLabel.value.trim()) +
+        ' · ' + tgSendMarker,
       hook: hook.value.trim(), caption: caption.value.trim(), notes: notes.value.trim(),
       target_metric: target.value.trim(), sort_order: parseInt(sortOrder.value, 10) || 99,
       media_url: encodeMedia(mediaItems).media_url, media_type: encodeMedia(mediaItems).media_type
@@ -2343,8 +2558,10 @@ function renderItemEditForm(item) {
     var originalScheduled = scheduledMatch ? scheduledMatch[1] : '';
     if (!scheduleUnlocked && scheduledDate.value && scheduledDate.value !== originalScheduled) {
       setBusy(form, false);
-      showBanner('Scheduling is locked until Alison, Kera and Phoebe all approve (' +
-        (teamForSchedule ? teamForSchedule.approved.length : 0) + '/' + TEAM_APPROVERS.length + ').', true);
+      showBanner('Scheduling is locked until ' +
+        (teamForSchedule ? approvalNamesText(teamForSchedule) : 'Alison, Kera and Phoebe') +
+        ' approve (' + (teamForSchedule ? teamForSchedule.approved.length : 0) + '/' +
+        (teamForSchedule ? teamForSchedule.needed : TEAM_APPROVERS.length) + ').', true);
       return;
     }
     var uploadedPath = null;
@@ -2379,9 +2596,9 @@ function renderItemEditForm(item) {
           showBanner('Card saved — everyone sees the update.' +
             (telegramOutcome === 'added'
               ? ' Telegram ticked, so it is in the Telegram tab for Kera too' +
-                (teamApprovalFor(savedItem).allApproved
-                  ? ' (Ready — all team approved).'
-                  : ' (Draft until Alison, Kera and Phoebe approve 3/3).')
+                (telegramApprovalFor(savedItem).allApproved
+                  ? ' (Ready — Alison and Kera approved 2/2).'
+                  : ' (Draft until Alison and Kera approve 2/2).')
               : telegramOutcome === 'removed'
                 ? ' Telegram unticked, so its unsent Telegram copy was removed.'
                 : telegramOutcome === 'failed'
@@ -2422,7 +2639,7 @@ function renderPlan() {
     a.textContent = item.title;
     li.appendChild(a);
     li.appendChild(document.createTextNode(' — ' + (item.status || '') +
-      (item.date_label ? ' · ' + item.date_label : '')));
+      (displayDateLabel(item) ? ' · ' + displayDateLabel(item) : '')));
     list.appendChild(li);
   });
 }
@@ -2730,7 +2947,7 @@ function renderTelegramEditForm(p) {
   var linkedCard = linkedItemForPosting(p);
   if (linkedCard) {
     form.appendChild(el('p', 'small',
-      'Synced from the “' + linkedCard.title + '” card — edit that card to change caption, date or media, or your changes here may be overwritten when the card is saved.'));
+      'Synced from the “' + linkedCard.title + '” card — edit that card to change caption, media or Telegram send timing (scheduled vs post straight away lives on the card for the bot to read), or your changes here may be overwritten when the card is saved.'));
   }
   var title = textInput(displayTelegramTitle(p), 160);
   var text = areaInput(p.announcement_text, 4000);
@@ -2742,7 +2959,27 @@ function renderTelegramEditForm(p) {
   pinnedWrap.appendChild(document.createTextNode(' Pin this posting'));
   var file = document.createElement('input'); file.type = 'file';
   file.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,application/pdf';
-  [field('Title', title), field('Announcement text', text), field('Date', date),
+  var sendInfo0 = effectiveTelegramSendInfo(p, linkedCard);
+  var sendBox = el('div', 'destination-box');
+  var sendRadios = {};
+  [['now', 'Post straight away'], ['scheduled', 'Scheduled — bot must not send before the date/time below']]
+    .forEach(function (pair) {
+      var row = el('label', 'check-row');
+      var radio = document.createElement('input');
+      radio.type = 'radio'; radio.name = 'tg-edit-send-' + p.id;
+      radio.value = pair[0]; radio.checked = sendInfo0.mode === pair[0];
+      sendRadios[pair[0]] = radio;
+      row.appendChild(radio);
+      row.appendChild(document.createTextNode(' ' + pair[1]));
+      sendBox.appendChild(row);
+    });
+  var sendAt = document.createElement('input');
+  sendAt.type = 'datetime-local';
+  sendAt.value = sendInfo0.mode === 'scheduled'
+    ? sendAtLocalValue({ title: '[send:' + sendInfo0.at.toISOString() + ']' }) : '';
+  sendBox.appendChild(field('Scheduled date/time (Singapore time)', sendAt));
+  [field('Title', title), field('Announcement text', text),
+   field('Telegram send timing (bot reads this)', sendBox), field('Date', date),
    field('Status', status), pinnedWrap,
    field('Replace attachment (optional, max 50 MB)', file)
   ].forEach(function (n) { form.appendChild(n); });
@@ -2761,11 +2998,17 @@ function renderTelegramEditForm(p) {
     if (chosen && chosen.size > MAX_FILE_BYTES) {
       showBanner('That file is over 50 MB — please use a smaller one.', true); return;
     }
+    var sendMode = sendRadios.scheduled.checked ? 'scheduled' : 'now';
+    if (sendMode === 'scheduled' && !sendAt.value) {
+      showBanner('Pick the scheduled date/time, or choose Post straight away.', true); return;
+    }
     setBusy(form, true);
     var marker = linkedCardId(p) ? telegramCardMarker(linkedCardId(p)) : '';
-    var changes = { title: title.value.trim().slice(0, 160 - marker.length) + marker,
+    var sendMarker = sendMarkerFor(sendMode, sendAt.value);
+    var changes = { title: title.value.trim().slice(0, 160 - marker.length - sendMarker.length) + sendMarker + marker,
       announcement_text: text.value.trim(),
-      posting_date: date.value || null, status: status.value, pinned: pinned.checked };
+      posting_date: sendMode === 'scheduled' ? sendAt.value.slice(0, 10) : (date.value || null),
+      status: status.value, pinned: pinned.checked };
     var uploadedPath = null;
     var step = chosen ? uploadToBucket(chosen, 'telegram').then(function (up) {
       changes.attachment_path = up.path;
@@ -2813,7 +3056,10 @@ function renderTelegram() {
     var item = el('div', 'item telegram-item');
     item.id = 'telegram-' + p.id;
     var linkedCard = linkedItemForPosting(p);
-    var team = linkedCard ? teamApprovalFor(linkedCard) : null;
+    var team = linkedCard ? telegramApprovalFor(linkedCard) : null;
+    var sendInfo = effectiveTelegramSendInfo(p, linkedCard);
+    var sendLocked = sendInfo.mode === 'scheduled' &&
+      sendInfo.at.getTime() > Date.now() && p.status !== 'posted';
     var approvalLocked = !!(team && !team.allApproved && p.status !== 'posted');
     var head = el('div');
     head.appendChild(el('span', 'title', displayTelegramTitle(p)));
@@ -2821,19 +3067,25 @@ function renderTelegram() {
     head.appendChild(el('span', 'pill status-' + p.status, p.status));
     if (p.pinned) head.appendChild(el('span', 'pill', 'Pinned'));
     if (linkedCard) head.appendChild(el('span', 'pill', 'From card'));
+    head.appendChild(el('span', 'pill',
+      sendInfo.mode === 'scheduled' ? 'Scheduled' : 'Post straight away'));
     item.appendChild(head);
     var meta = p.author_name + ' · added ' + fmtDateTime(p.created_at);
     if (p.posting_date) meta += ' · for ' + fmtDate(p.posting_date);
     item.appendChild(el('div', 'meta', meta));
+    item.appendChild(el('div', 'meta', effectiveTelegramSendLabel(p, linkedCard) +
+      (sendLocked ? ' — bot locked until then.' : '')));
     if (linkedCard) {
       var approvalBox = el('div', 'approval-status' + (team.allApproved ? ' unlocked' : ''));
       approvalBox.appendChild(el('div', null, team.allApproved
-        ? 'All team approved ' + team.approved.length + '/' + team.needed +
-          ' \u2713 — Kera can auto-post this to Telegram'
-        : 'Team approval ' + team.approved.length + '/' + team.needed +
-          ' — bot sending locked until Alison, Kera and Phoebe all approve the card'));
+        ? 'Telegram approved ' + team.approved.length + '/' + team.needed +
+          ' \u2713 — ' + (sendLocked
+            ? 'scheduled, bot sends on/after ' + fmtSendAt(sendInfo.at)
+            : 'Kera can auto-post this to Telegram')
+        : 'Telegram approval ' + team.approved.length + '/' + team.needed +
+          ' — bot sending locked until Alison and Kera approve the card (Phoebe not needed for Telegram)'));
       var approvalDetail = el('div', 'small',
-        (team.approved.length ? 'Approved: ' + team.approved.join(', ') + '. ' : 'No team approvals yet. ') +
+        (team.approved.length ? 'Approved: ' + team.approved.join(', ') + '. ' : 'No Telegram approvals yet. ') +
         (team.allApproved ? '' : 'Waiting: ' + team.waiting.concat(team.changes).join(', ') + '. '));
       var cardLink = document.createElement('a');
       cardLink.href = '#' + linkedCard.id;
@@ -2881,8 +3133,13 @@ function renderTelegram() {
     postBtn.type = 'button';
     postBtn.addEventListener('click', function () {
       if (approvalLocked) {
-        window.alert('Locked: Alison, Kera and Phoebe must all approve the card first (team approval ' +
+        window.alert('Locked: Alison and Kera must approve the card first (Telegram approval ' +
           team.approved.length + '/' + team.needed + ').');
+        return;
+      }
+      if (sendLocked) {
+        window.alert('Scheduled: this Telegram posting must not go out before ' +
+          fmtSendAt(sendInfo.at) + '. Edit the card to Post straight away if it must go now.');
         return;
       }
       if (!qcGateMedia(qcCheck({ title: displayTelegramTitle(p), caption: p.announcement_text, notes: '',
@@ -2898,8 +3155,13 @@ function renderTelegram() {
       autoBtn.type = 'button';
       autoBtn.addEventListener('click', function () {
         if (approvalLocked) {
-          window.alert('Locked: Alison, Kera and Phoebe must all approve the card first (team approval ' +
+          window.alert('Locked: Alison and Kera must approve the card first (Telegram approval ' +
             team.approved.length + '/' + team.needed + ').');
+          return;
+        }
+        if (sendLocked) {
+          window.alert('Scheduled: the bot must not send this before ' +
+            fmtSendAt(sendInfo.at) + '. Tap Auto-post on/after then, or edit the card to Post straight away.');
           return;
         }
         var qc = qcCheck({ title: displayTelegramTitle(p), caption: p.announcement_text, notes: '',
@@ -2907,7 +3169,9 @@ function renderTelegram() {
         if (qc.fails.length) { window.alert('QC — fix before auto-posting:\n\n' + qcSummary(qc)); return; }
         if (!qcGateMedia(qc, 'Auto-post', 'telegram:' + p.id, attachmentUrl(p),
           (p.attachment_type || '').indexOf('video/') === 0)) return;
-        if (!window.confirm('Auto-post “' + displayTelegramTitle(p) + '” to Telegram now?')) return;
+        if (!window.confirm('Auto-post “' + displayTelegramTitle(p) + '” to Telegram now? (' +
+          (sendInfo.mode === 'scheduled' ? 'Scheduled for ' + fmtSendAt(sendInfo.at) + ', due now'
+            : 'Post straight away') + ')')) return;
         autoBtn.disabled = true;
         autoBtn.textContent = 'Posting…';
         client.functions.invoke('post-to-telegram', { body: { posting_id: p.id } })
@@ -2917,7 +3181,9 @@ function renderTelegram() {
             if (result.error || (result.data && result.data.error)) {
               var code = result.data && result.data.error;
               showBanner(code === 'approval_required'
-                ? 'Locked: Alison, Kera and Phoebe must all approve the card before the bot can send it.'
+                ? 'Locked: Alison and Kera must approve the card before the bot can send it (2/2).'
+                : code === 'scheduled_not_due'
+                  ? 'Scheduled: the bot will not send this before its scheduled date/time on the card.'
                 : code === 'already_posted'
                   ? 'Already posted to Telegram.'
                   : 'Auto-post did not go through — use Copy + Open Telegram for now, or tell Alfie. (' +
@@ -2953,8 +3219,12 @@ function renderTelegram() {
       btn.type = 'button';
       btn.addEventListener('click', function () {
         if (approvalLocked && status !== 'draft') {
-          window.alert('Locked: Alison, Kera and Phoebe must all approve the card first (team approval ' +
+          window.alert('Locked: Alison and Kera must approve the card first (Telegram approval ' +
             team.approved.length + '/' + team.needed + ').');
+          return;
+        }
+        if (sendLocked && status === 'posted') {
+          window.alert('Scheduled: this must not be posted before ' + fmtSendAt(sendInfo.at) + '.');
           return;
         }
         updatePosting(p, { status: status }, btn);
@@ -4234,7 +4504,7 @@ function alfieAnswer(raw) {
   if (has('hook')) { alfiePendingGen = 'hook'; return 'Sure \u2014 which flavour or topic? Type it below (e.g. Earl Grey, CNY pop-up, pantry break).'; }
   if (has('caption')) { alfiePendingGen = 'caption'; return 'Sure \u2014 which flavour or topic is the caption for? Type it below.'; }
   if (has('sign in', 'sign-in', 'login', 'log in', 'magic link', 'editor access', 'not an editor', 'phoebe', 'kera')) {
-    return 'Editors sign in under Final posts → Sign-in & edit (or tap the sign-in pill at the top): enter your email, tap \u201cEmail me a sign-in link\u201d, then open the link on this device. Alison\u2019s emails can edit everything; Kera\u2019s email can edit Telegram postings only. Phoebe\u2019s email gets added by Alfie once she supplies it. Everyone registered can comment and tap Approve; sign in so your approval counts under your name. Scheduling unlocks at 3/3 team approvals (Alison, Kera, Phoebe).';
+    return 'Editors sign in under Final posts → Sign-in & edit (or tap the sign-in pill at the top): enter your email, tap \u201cEmail me a sign-in link\u201d, then open the link on this device. Alison\u2019s emails can edit everything; Kera\u2019s email can edit Telegram postings only. Phoebe\u2019s email is a full editor too. Everyone registered can comment and tap Approve; sign in so your approval counts under your name. Instagram/TikTok scheduling unlocks at 3/3 (Alison, Kera, Phoebe); Telegram needs only Alison and Kera (2/2).';
   }
   if (has('delete') && has('card', 'reel', 'post')) {
     return 'Sign in as an editor, open the card, tap \u201cEdit this card\u201d, then \u201cDelete card\u201d at the bottom and confirm. Comments/votes on it stay in the database but stop showing. Editors can also delete individual comments/votes under any card.';
@@ -4246,16 +4516,16 @@ function alfieAnswer(raw) {
     return 'In Create \u2192 \u201cEdit a reel here\u201d: pick a video or load the Baking process reel, set trim start/end, add hook text (top) and caption text (bottom), preview, then Export. Export records in real time as WebM \u2014 keep the tab open. WebM is fine for review/Telegram; Alfie can convert to MP4 for Instagram/TikTok. \u201cDownload cover frame\u201d saves a PNG. Editors can save the edited video straight onto a card.';
   }
   if (has('telegram')) {
-    return 'Telegram section: cards with Telegram ticked under \u201cWhere should this be posted?\u201d appear here automatically for Kera, with the card caption, date and first photo/video. The bot can send them once Alison, Kera and Phoebe have all approved the card (3/3); before that they stay Draft and sending is locked. You can also add a posting manually with title + exact announcement text, date, status and optional photo/video/PDF. Main announcements go to Telegram first, email after.';
+    return 'Telegram section: cards with Telegram ticked under \u201cWhere should this be posted?\u201d appear here automatically for Kera, with the card caption, date and first photo/video. The bot can send them once Alison and Kera have approved the card (2/2, Phoebe not needed for Telegram); before that they stay Draft and sending is locked. Each card shows Telegram send timing \u2014 Post straight away or Scheduled with a date/time \u2014 and the bot reads that from the card and will not send a scheduled posting early. You can also add a posting manually with title + exact announcement text, date, status and optional photo/video/PDF. Main announcements go to Telegram first, email after.';
   }
   if (has('comment', 'vote', 'approve', 'needs changes')) {
-    return 'Put your name on Home, open Final posts, tap Comments on the exact card, then vote Approve or Needs changes and comment right under that card \u2014 it stays attached to that post, even if the card is renamed. Everyone registered can approve; scheduling unlocks only once Alison, Kera and Phoebe have all approved (3/3).';
+    return 'Put your name on Home, open Final posts, tap Comments on the exact card, then vote Approve or Needs changes and comment right under that card \u2014 it stays attached to that post, even if the card is renamed. Everyone registered can approve; Instagram/TikTok scheduling unlocks at 3/3 (Alison, Kera, Phoebe), Telegram at 2/2 (Alison and Kera).';
   }
   if (has('upload', 'media', 'photo', 'replace')) {
     return 'Tap the \uD83D\uDCCE button in this chat to send a photo/video/PDF straight to Alfie \u2014 big videos get compressed here first, then I upload it straight to the Motherboard and send it back so you can save it too. Every card also has its own \uD83D\uDCCE Upload media button that sends files straight to that card. Editors can also upload via a card\u2019s \u201cReplace media\u201d (max 50 MB), Telegram postings, or the video editor. Wrong photo/reel? Tap \u201cUndo upload\u201d straight after \u2014 it puts the previous media back or removes the draft.';
   }
   if (has('who can edit', 'who edits', 'permission', 'admin')) {
-    return 'Alison (signed in with her editor email) can change the whole dashboard. Kera can edit Telegram postings only. Phoebe gets added once she supplies her email. Everyone else with the link can comment, vote, add Telegram postings and upload \u2014 share the link only with the team.';
+    return 'Alison (signed in with her editor email) can change the whole dashboard. Kera can edit Telegram postings only. Phoebe is a full editor too. Everyone else with the link can comment, vote, add Telegram postings and upload \u2014 share the link only with the team.';
   }
   if (has('brand', 'voice', 'spelling', 'flavour', 'flavor')) {
     return 'SpillT spelling is locked. Tea-infused cookies, tea in the dough. Warm not cute, cheeky not loud, crafted not atas, for sharing. Flavours: Earl Grey, Matcha, Peach Oolong, Gingersnap, Dark Choc. Lines: \u201cSpillT lets you in.\u201d \u201cTea\u2019s in the dough. The rest is between us.\u201d Never guess Halal status, allergens, prices, delivery or shelf-life.';
@@ -4542,11 +4812,17 @@ $('telegram-form').addEventListener('submit', function (event) {
       return;
     }
   }
+  var sendModeEl = form.querySelector('input[name="tg-send-mode"]:checked');
+  var sendMode = sendModeEl ? sendModeEl.value : 'now';
+  var sendAtValue = $('tg-send-at').value;
+  if (sendMode === 'scheduled' && !sendAtValue) {
+    showBanner('Pick the scheduled date/time, or choose Post straight away.', true); return;
+  }
   var row = {
     author_name: name,
-    title: $('tg-title').value.trim(),
+    title: ($('tg-title').value.trim() + sendMarkerFor(sendMode, sendAtValue)).slice(0, 160),
     announcement_text: $('tg-text').value.trim(),
-    posting_date: $('tg-date').value || null,
+    posting_date: sendMode === 'scheduled' ? sendAtValue.slice(0, 10) : ($('tg-date').value || null),
     status: $('tg-status').value,
     pinned: $('tg-pinned').checked,
     attachment_path: null,

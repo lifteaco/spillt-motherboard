@@ -13,14 +13,34 @@ const cors = {
 };
 // Alison + Phoebe (full editors) + Kera (Telegram-only editor) may auto-post.
 const TELEGRAM_EDITORS = ["liftea.co@gmail.com", "alisonhengzl@gmail.com", "l.puayboon@gmail.com", "lchiayee8@gmail.com"];
-// Team approval gate (Alison, 23 Dec 2026): a posting synced from a card
-// (title ends with [card:<id>]) may only be sent once Alison, Kera and
-// Phoebe have all approved that card. Latest vote per person wins.
+// Telegram approval gate (Alison, 23 Dec 2026): a posting synced from a
+// card (title ends with [card:<id>]) may only be sent once Alison and
+// Kera have approved that card (2/2). Phoebe is NOT required for
+// Telegram (she is only part of the 3/3 Instagram/TikTok gate on the
+// page). Latest vote per person wins.
 const TEAM_APPROVERS: Record<string, string[]> = {
   Alison: ["alison", "alison heng", "liftea", "liftea co"],
   Kera: ["kera", "chia yi", "cy", "l chiayee", "lchiayee"],
-  Phoebe: ["phoebe", "phoebe loh", "phoebe loh puay boon", "puay boon", "l puayboon"],
 };
+// Send timing lives ON THE CARD (Alison, 23 Dec 2026): the card's
+// date_label ends with [tg-send:now] or [tg-send:<ISO +08:00>]. The bot
+// reads it from the card and must not send a scheduled posting early.
+// Fallbacks for older postings: [send:...] marker in the posting title,
+// then a future posting_date (scheduled 09:00 SGT that day).
+function sendInfoFrom(marker: string | null, postingDate: string | null) {
+  if (marker === "now") return { mode: "now", at: null as Date | null };
+  if (marker) {
+    const at = new Date(marker);
+    if (!isNaN(at.getTime())) return { mode: "scheduled", at };
+  }
+  if (postingDate) {
+    const due = new Date(postingDate + "T09:00:00+08:00");
+    if (!isNaN(due.getTime()) && due.getTime() > Date.now()) {
+      return { mode: "scheduled", at: due };
+    }
+  }
+  return { mode: "now", at: null as Date | null };
+}
 function canonicalApprover(authorName: string): string | null {
   const norm = String(authorName || "").toLowerCase()
     .replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
@@ -63,10 +83,16 @@ Deno.serve(async (req) => {
     if (error || !posting) return json({ error: "posting_not_found" }, 404);
     if (posting.status === "posted") return json({ error: "already_posted" }, 409);
 
-    // Card-synced postings: enforce 3/3 team approval server-side too,
-    // so the bot cannot send before Alison, Kera and Phoebe approve.
+    // Card-synced postings: enforce Alison + Kera approval (2/2) and the
+    // card's scheduled/post-straight-away timing server-side too, so the
+    // bot cannot send early or before both approve.
     const cardMatch = /\[card:([^\]]+)\]\s*$/.exec(String(posting.title || ""));
+    let cardSendMarker: string | null = null;
     if (cardMatch) {
+      const { data: card } = await admin
+        .from("content_items").select("date_label").eq("id", cardMatch[1]).maybeSingle();
+      const m = /\[tg-send:([^\]]+)\]/.exec(String(card?.date_label || ""));
+      cardSendMarker = m ? m[1] : null;
       const { data: votes } = await admin
         .from("approval_votes").select("*")
         .eq("item", cardMatch[1])
@@ -86,9 +112,21 @@ Deno.serve(async (req) => {
         }, 403);
       }
     }
+    const postingSend = /\[send:([^\]]+)\]/.exec(String(posting.title || ""));
+    const sendInfo = sendInfoFrom(
+      cardSendMarker ?? (postingSend ? postingSend[1] : null),
+      posting.posting_date || null,
+    );
+    if (sendInfo.mode === "scheduled" && sendInfo.at &&
+        sendInfo.at.getTime() > Date.now()) {
+      return json({
+        error: "scheduled_not_due",
+        scheduled_for: sendInfo.at.toISOString(),
+      }, 403);
+    }
 
     const text = posting.announcement_text ||
-      String(posting.title || "").replace(/\s*\[card:[^\]]+\]\s*$/, "");
+      String(posting.title || "").replace(/\s*\[(?:card|send):[^\]]+\]\s*/g, " ").trim();
     // telegram_postings stores attachment_path in the public team-uploads
     // bucket (there is no attachment_url column) — build the public URL.
     const url = posting.attachment_url || (posting.attachment_path
