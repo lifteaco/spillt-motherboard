@@ -159,11 +159,16 @@ insert into public.site_content (key, value) values
   ('home', $json${
     "focus": "Post the baking reel, then start the flavour intro series.",
     "weekly_goal": "3 posts",
-    "ig_followers": "114",
-    "ig_following_posts": "40 following · 3 posts",
+    "ig_followers": "115",
+    "ig_following": "41",
+    "ig_following_posts": "41 following · 3 posts",
+    "tiktok_followers": "7",
+    "tiktok_following": "",
+    "telegram_subscribers": "~10",
+    "followers_updated": "23 Dec 2026",
     "ig_plays": "394",
     "ig_likes_comments": "31 · 16",
-    "whats_working": "What's working: Comments are strongest on the logo launch carousel (13 comments, 18 Dec). The five-flavours reel reached 394 plays — about 3.5× our 114 followers.",
+    "whats_working": "What's working: Comments are strongest on the logo launch carousel (13 comments, 18 Dec). The five-flavours reel reached 394 plays — about 3.4× our 115 followers.",
     "tiktok_note": "TikTok @spillt.co — not connected yet. Telegram t.me/spillt_thetea is where main announcements go first."
   }$json$::jsonb),
   ('create', $json${

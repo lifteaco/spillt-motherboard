@@ -114,6 +114,16 @@
   .stat{background:var(--mist);border-radius:16px;padding:14px}
   .stat b{display:block;font-size:24px;line-height:1.1}
   .stat span{font-size:13px;color:var(--ink-soft)}
+  .followers{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0 4px}
+  .follower-card{background:#fffdf7;border:1.5px solid var(--line);border-top:6px solid var(--lavender);border-radius:16px;padding:14px}
+  .follower-card.platform-instagram{border-top-color:#7B2CBF}
+  .follower-card.platform-tiktok{border-top-color:#111}
+  .follower-card.platform-telegram{border-top-color:#229ED9}
+  .follower-card .platform{font-weight:900;font-size:15px}
+  .follower-card .handle{font-size:13px;color:var(--ink-soft);word-break:break-word}
+  .follower-card .count{font-size:30px;font-weight:900;line-height:1.15;margin-top:8px}
+  .follower-card .count-label{font-size:13px;color:var(--ink-soft)}
+  .follower-card .following{margin-top:8px;font-weight:700;font-size:14px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
   .tile{background:#fffdf7;border:1.5px solid var(--line);border-radius:16px;padding:14px}
   .tile h3{margin:0 0 6px}
@@ -265,7 +275,7 @@
       <button id="nav-guide-close" type="button" aria-label="Close navigation guide">×</button>
       <h2 id="nav-guide-title">How to navigate 🧭</h2>
       <p class="guide-sub">Four tabs at the top — that's the whole Motherboard:</p>
-      <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see follower counts, this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Clicked wrongly? Tap <b>Undo my approval</b>. Instagram/TikTok scheduling unlocks when Alison, Kera and Phoebe all approve — 3/3. Ideas not ready yet sit under “Not final yet”.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card.</span></div></div>
       <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
@@ -290,6 +300,9 @@
     <div class="row"><button id="refresh" type="button" class="ghost">Refresh latest</button></div>
     <div class="subtabs" role="tablist" aria-label="home sub-sections"><button type="button" data-subtab-btn="home:focus">Focus</button><button type="button" data-subtab-btn="home:calendar">Calendar</button><button type="button" data-subtab-btn="home:needs">Needs review</button><button type="button" data-subtab-btn="home:updates">Updates</button><button type="button" data-subtab-btn="home:edit" class="editor-only">Edit</button></div>
     <div class="subtab-panel" data-subtab-panel="home:focus">
+    <h3>Followers</h3>
+    <div class="followers" id="home-followers"></div>
+    <p class="small" id="home-followers-updated"></p>
     <h3>This week's focus</h3>
     <p id="home-focus"></p>
 
@@ -794,10 +807,13 @@ function statusClassFor(status) {
 }
 var DEFAULT_SITE = {
   home: { focus: 'Post the baking reel, then start the flavour intro series.', weekly_goal: '3 posts',
-    ig_followers: '114', ig_following_posts: '40 following · 3 posts', ig_plays: '394',
+    ig_followers: '115', ig_following: '41', ig_following_posts: '41 following · 3 posts',
+    tiktok_followers: '7', tiktok_following: '',
+    telegram_subscribers: '~10', followers_updated: '23 Dec 2026',
+    ig_plays: '394',
     ig_likes_comments: '31 · 16',
-    whats_working: "What's working: Comments are strongest on the logo launch carousel (13 comments, 18 Dec). The five-flavours reel reached 394 plays — about 3.5× our 114 followers.",
-    tiktok_note: 'TikTok @spillt.co — not connected yet. Telegram t.me/spillt_thetea is where main announcements go first.' },
+    whats_working: "What's working: Comments are strongest on the logo launch carousel (13 comments, 18 Dec). The five-flavours reel reached 394 plays — about 3.4× our 115 followers.",
+    tiktok_note: 'TikTok @spillt.co — Alfie prepares, Alison taps post. Telegram t.me/spillt_thetea is where main announcements go first.' },
   create: { video_styles: ['Baking Process','Flavour Reveal','Quote Card Motion','Drop Alert','Poll This-or-That'],
     carousel_recipes: ['Flavour Intro','Pop-up Recap','Christmas Gifting','CNY Teaser'],
     checklist: ['Hook lands in the first 3 seconds','Captions / on-screen text on','Cover frame chosen, safe zones clear','Trending audio added (Instagram / TikTok)','Caption + call to action written','Post time picked','Reply to comments after posting'] },
@@ -818,6 +834,17 @@ function siteVal(key) {
   var out = {};
   Object.keys(base).forEach(function (k) { out[k] = base[k]; });
   Object.keys(over).forEach(function (k) { out[k] = over[k]; });
+  /* Follower counts (Alison, 23 Dec 2026): the saved Home row predates
+     the TikTok/Telegram/following fields and still carries the old IG
+     seed (114 / 40 following). Until an editor saves Home with the new
+     fields (followers_updated present), show the refreshed counts from
+     DEFAULT_SITE instead of the stale seed. Other saved Home text
+     (focus, goal, notes) still wins. */
+  if (key === 'home' && !over.followers_updated) {
+    ['ig_followers', 'ig_following', 'ig_following_posts', 'tiktok_followers',
+     'tiktok_following', 'telegram_subscribers', 'followers_updated']
+      .forEach(function (k) { out[k] = base[k]; });
+  }
   return out;
 }
 
@@ -3418,10 +3445,30 @@ function renderSiteContent() {
   var strong = el('strong', null, home.focus || '');
   $('home-focus').appendChild(strong);
   $('home-focus').appendChild(document.createTextNode(' Weekly goal: ' + (home.weekly_goal || '') + '.'));
+  var followersBox = $('home-followers'); clear(followersBox);
+  [
+    { cls: 'platform-instagram', platform: 'Instagram', handle: '@spill.t.co',
+      count: home.ig_followers, label: 'followers',
+      following: home.ig_following ? home.ig_following + ' following' : '' },
+    { cls: 'platform-tiktok', platform: 'TikTok', handle: '@spillt.co',
+      count: home.tiktok_followers, label: 'followers',
+      following: home.tiktok_following ? home.tiktok_following + ' following' : 'Following: to update' },
+    { cls: 'platform-telegram', platform: 'Telegram', handle: 't.me/spillt_thetea',
+      count: home.telegram_subscribers, label: 'subscribers', following: '' }
+  ].forEach(function (f) {
+    var card = el('div', 'follower-card ' + f.cls);
+    card.appendChild(el('div', 'platform', f.platform));
+    card.appendChild(el('div', 'handle', f.handle));
+    card.appendChild(el('div', 'count', f.count || '—'));
+    card.appendChild(el('div', 'count-label', f.label));
+    if (f.following) card.appendChild(el('div', 'following', f.following));
+    followersBox.appendChild(card);
+  });
+  $('home-followers-updated').textContent = home.followers_updated
+    ? 'Counts updated ' + home.followers_updated + '. Editors: Home → Edit to update them.'
+    : 'Editors: Home → Edit to update these counts.';
   var stats = $('home-stats'); clear(stats);
-  [[home.ig_followers, 'IG followers @spill.t.co'],
-   [String(home.ig_following_posts || '').split(' ')[0], home.ig_following_posts],
-   [home.ig_plays, 'plays, five-flavours reel'],
+  [[home.ig_plays, 'plays, five-flavours reel'],
    [home.ig_likes_comments, 'likes · comments (21 Dec)']].forEach(function (pair) {
     var d = el('div', 'stat');
     d.appendChild(el('b', null, pair[0] || ''));
@@ -3528,15 +3575,24 @@ function renderSiteEditors() {
   mount('edit-home', siteEditorForm('home', 'Home', [
     { name: 'focus', label: "This week's focus", value: home.focus, area: true },
     { name: 'weekly_goal', label: 'Weekly goal', value: home.weekly_goal },
-    { name: 'ig_followers', label: 'IG followers', value: home.ig_followers },
-    { name: 'ig_following_posts', label: 'Following · posts', value: home.ig_following_posts },
+    { name: 'ig_followers', label: 'Instagram followers @spill.t.co', value: home.ig_followers },
+    { name: 'ig_following', label: 'Instagram following', value: home.ig_following },
+    { name: 'tiktok_followers', label: 'TikTok followers @spillt.co', value: home.tiktok_followers },
+    { name: 'tiktok_following', label: 'TikTok following (leave blank if unknown)', value: home.tiktok_following },
+    { name: 'telegram_subscribers', label: 'Telegram subscribers t.me/spillt_thetea (use ~ if approx.)', value: home.telegram_subscribers },
+    { name: 'followers_updated', label: 'Follower counts updated (e.g. 23 Dec 2026)', value: home.followers_updated },
+    { name: 'ig_following_posts', label: 'IG following · posts (reference)', value: home.ig_following_posts },
     { name: 'ig_plays', label: 'Reel plays', value: home.ig_plays },
     { name: 'ig_likes_comments', label: 'Likes · comments', value: home.ig_likes_comments },
     { name: 'whats_working', label: "What's working", value: home.whats_working, area: true },
     { name: 'tiktok_note', label: 'TikTok / Telegram note', value: home.tiktok_note, area: true }
   ], function (i) {
     return { focus: i.focus.value.trim(), weekly_goal: i.weekly_goal.value.trim(),
-      ig_followers: i.ig_followers.value.trim(), ig_following_posts: i.ig_following_posts.value.trim(),
+      ig_followers: i.ig_followers.value.trim(), ig_following: i.ig_following.value.trim(),
+      tiktok_followers: i.tiktok_followers.value.trim(), tiktok_following: i.tiktok_following.value.trim(),
+      telegram_subscribers: i.telegram_subscribers.value.trim(),
+      followers_updated: i.followers_updated.value.trim(),
+      ig_following_posts: i.ig_following_posts.value.trim(),
       ig_plays: i.ig_plays.value.trim(), ig_likes_comments: i.ig_likes_comments.value.trim(),
       whats_working: i.whats_working.value.trim(), tiktok_note: i.tiktok_note.value.trim() };
   }));
