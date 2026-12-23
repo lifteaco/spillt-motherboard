@@ -127,8 +127,14 @@
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
   .tile{background:#fffdf7;border:1.5px solid var(--line);border-radius:16px;padding:14px}
   .tile h3{margin:0 0 6px}
-  .review-item{background:#fffdf7;border:1.5px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
-  .review-item h3{margin:0 0 4px;font-size:19px}
+  .review-item{position:relative;background:#fffdf7;border:1.5px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
+  .review-item h3{margin:0 0 4px;font-size:19px;padding-right:172px}
+  .wip-corner{position:absolute;top:12px;right:12px;z-index:2;display:flex;align-items:center;gap:7px;margin:0;padding:7px 11px;border:1.5px dashed var(--lavender);border-radius:999px;background:var(--mist);color:var(--ink-soft);font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+  .wip-corner input{width:17px;height:17px;margin:0;accent-color:var(--persimmon);cursor:pointer}
+  .wip-corner.on{background:var(--persimmon);border:1.5px solid var(--persimmon);color:#fff;box-shadow:0 4px 14px rgba(255,106,61,.35)}
+  .wip-corner input:disabled{cursor:default}
+  .wip-corner.locked{cursor:default}
+  @media (max-width:560px){.review-item h3{padding-right:0;margin-top:34px}.wip-corner{top:10px;right:10px}}
   .review-item .hook{font-size:17px;font-weight:700;margin:10px 0 4px}
   .review-item video,.review-item img.media{width:100%;max-height:560px;object-fit:contain;background:var(--plum);border-radius:14px;display:block;margin:12px 0}
   .vote-counts{font-weight:800;margin:12px 0 6px}
@@ -1316,8 +1322,22 @@ function cardSendLabel(item) {
 }
 function displayDateLabel(item) {
   return String((item && item.date_label) || '')
-    .replace(/\s*\u00b7\s*\[(?:tg-send|post-at|music|music-link):[^\]]+\]\s*/g, '')
-    .replace(/\s*\[(?:tg-send|post-at|music|music-link):[^\]]+\]\s*/g, ' ').trim();
+    .replace(/\s*\u00b7\s*\[(?:tg-send|post-at|music|music-link|wip):[^\]]+\]\s*/g, '')
+    .replace(/\s*\[(?:tg-send|post-at|music|music-link|wip):[^\]]+\]\s*/g, ' ').trim();
+}
+
+/* Working in progress (Alison, 23 Dec 2026): a checkbox in the corner of
+   each card. Saved on the card itself as a [wip:yes] marker in date_label
+   (same pattern as [tg-send:]/[music:]), so it persists in Supabase and
+   everyone sees the same badge. It does not touch status or approvals. */
+function isWorkingInProgress(item) {
+  return /\[wip:yes\]/.test(String((item && item.date_label) || ''));
+}
+function withWipMarker(dateLabel, on) {
+  var base = String(dateLabel || '')
+    .replace(/\s*\u00b7\s*\[wip:[^\]]+\]\s*/g, '')
+    .replace(/\s*\[wip:[^\]]+\]\s*/g, ' ').trim();
+  return on ? (base ? base + ' \u00b7 [wip:yes]' : '[wip:yes]') : base;
 }
 
 /* ---- Instagram/TikTok auto-schedule + music (Alison, 23 Dec 2026) ------
@@ -1452,7 +1472,7 @@ function autoScheduleApprovedCards() {
       if (!hasDate || item.status !== 'Scheduled') {
         var rest = displayDateLabel(item)
           .replace(/^\d{4}-\d{2}-\d{2}(?:\s*\u00b7\s*)?/, '');
-        var markers = ['tg-send', 'post-at', 'music', 'music-link']
+        var markers = ['tg-send', 'post-at', 'music', 'music-link', 'wip']
           .map(function (n) { var v = markerValue(item, n);
             return v ? ' \u00b7 [' + n + ':' + v + ']' : ''; }).join('');
         jobs.push({ item: item, patch: {
@@ -2419,6 +2439,46 @@ function encodeMedia(list) {
 function renderReviewItem(item) {
   var card = el('article', 'review-item');
   card.id = item.id;
+  var wipOn = isWorkingInProgress(item);
+  var wipLabel = el('label', 'wip-corner' + (wipOn ? ' on' : '') +
+    (state.isEditor && state.itemsFromDb ? '' : ' locked'));
+  var wipBox = document.createElement('input');
+  wipBox.type = 'checkbox';
+  wipBox.checked = wipOn;
+  wipBox.disabled = !(state.isEditor && state.itemsFromDb);
+  wipBox.setAttribute('aria-label',
+    'Working in progress \u2014 ' + item.title);
+  wipLabel.title = state.isEditor
+    ? 'Tick while this card is still being worked on \u2014 saved for the whole team'
+    : 'Working in progress \u2014 editors can tick/untick this';
+  wipLabel.appendChild(wipBox);
+  wipLabel.appendChild(document.createTextNode('Working in progress'));
+  wipBox.addEventListener('change', function () {
+    var want = wipBox.checked;
+    if (!requireClient()) { wipBox.checked = !want; return; }
+    wipBox.disabled = true;
+    var newLabel = withWipMarker(item.date_label, want);
+    client.from('content_items').update({ date_label: newLabel })
+      .eq('id', item.id).select().single()
+      .then(function (result) {
+        wipBox.disabled = false;
+        if (result.error) {
+          wipBox.checked = !want;
+          showBanner(editorError(result.error), true);
+          return;
+        }
+        item.date_label = (result.data && result.data.date_label) || newLabel;
+        wipLabel.classList.toggle('on', want);
+        showBanner(want
+          ? '\u201C' + item.title + '\u201D marked Working in progress \u2014 everyone sees it.'
+          : '\u201C' + item.title + '\u201D is no longer Working in progress.', false);
+      }).catch(function (err) {
+        wipBox.disabled = false;
+        wipBox.checked = !want;
+        showBanner(editorError(err), true);
+      });
+  });
+  card.appendChild(wipLabel);
   card.appendChild(el('h3', null, item.title));
 
   var pills = el('div');
@@ -2811,6 +2871,13 @@ function renderItemEditForm(item) {
     statusOptions.unshift([item.status, item.status]);
   }
   var status = selectInput(statusOptions, item.status || 'Not final yet');
+  var wipRow = el('label', 'check-row');
+  var wipCheck = document.createElement('input');
+  wipCheck.type = 'checkbox';
+  wipCheck.checked = isWorkingInProgress(item);
+  wipRow.appendChild(wipCheck);
+  wipRow.appendChild(document.createTextNode(
+    ' Working in progress (checkbox + badge in the card corner)'));
   var scheduledMatch = /^(\d{4}-\d{2}-\d{2})(?:\s*·\s*)?(.*)$/.exec(item.date_label || '');
   /* Planned IG/TikTok posting date/time + music can be set any time;
      at 3/3 approval the card schedules itself for this moment. */
@@ -2891,7 +2958,7 @@ function renderItemEditForm(item) {
       'No date set = next day 10:00 SGT after the final approval.' +
       (isTelegramOnly(item) ? ' Telegram needs only Alison and Kera (2/2).' : ''));
   [field('Title', title), field('Section', section), field('Format', format),
-   field('Where should this be posted?', destinationBox), field('Telegram send timing (bot reads this from the card)', sendBox), field('Status', status), field('Planned Instagram/TikTok posting date/time (Singapore time)', scheduledDate), scheduleNote, field('Music — track + artist (edit in the app straight from the card)', musicName), field('Music link (optional)', musicLinkInput), field('Date note (optional)', dateLabel),
+   field('Where should this be posted?', destinationBox), field('Telegram send timing (bot reads this from the card)', sendBox), field('Status', status), wipRow, field('Planned Instagram/TikTok posting date/time (Singapore time)', scheduledDate), scheduleNote, field('Music — track + artist (edit in the app straight from the card)', musicName), field('Music link (optional)', musicLinkInput), field('Date note (optional)', dateLabel),
    field('Hook', hook), field('Caption', caption), field('Notes', notes),
    field('Targets metric', target), field('Sort order', sortOrder),
    field('Photos/reels in this post (sequence order)', mediaManager),
@@ -2968,7 +3035,8 @@ function renderItemEditForm(item) {
       section: section.value, title: title.value.trim(), format: format.value.trim(),
       platform: chosenPlatform(), status: status.value.trim(),
       date_label: (scheduledDate.value ? scheduledDate.value.slice(0, 10) + (dateLabel.value.trim() ? ' · ' + dateLabel.value.trim() : '') : dateLabel.value.trim()) +
-        postAtMarker + musicMarker + musicLinkMarker + ' · ' + tgSendMarker,
+        postAtMarker + musicMarker + musicLinkMarker + ' · ' + tgSendMarker +
+        (wipCheck.checked ? ' · [wip:yes]' : ''),
       hook: hook.value.trim(), caption: caption.value.trim(), notes: notes.value.trim(),
       target_metric: target.value.trim(), sort_order: parseInt(sortOrder.value, 10) || 99,
       media_url: encodeMedia(mediaItems).media_url, media_type: encodeMedia(mediaItems).media_type
