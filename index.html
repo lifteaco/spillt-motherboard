@@ -265,7 +265,7 @@
 <main>
   <p class="eyebrow">SPILLT MOTHERBOARD</p>
   <h1>Tea's in the dough.<br>The rest is between us.</h1>
-  <p class="lede">Final videos and posts only — check, approve, post. Everyone registered can approve; Instagram/TikTok cards schedule themselves at 3/3 approval (Alison, Kera, Phoebe) — music edited straight in the app from the card; Telegram at 2/2 (Alison and Kera).</p>
+  <p class="lede">Final videos and posts only — check, approve, post. Everyone registered can approve; Instagram cards queue themselves at 3/3 approval (Alison, Kera, Phoebe) and Motherboard publishes them to @spill.t.co at the card time, music attached to the post; Telegram at 2/2 (Alison and Kera).</p>
 
   <nav aria-label="Motherboard sections">
     <a href="#home" data-tab="home">Home</a><a href="#review" data-tab="review">Final posts</a><a href="#telegram" data-tab="telegram">Telegram</a><a href="#more" data-tab="more">More</a>
@@ -280,7 +280,7 @@
       <h2 id="nav-guide-title">How to navigate 🧭</h2>
       <p class="guide-sub">Four tabs at the top — that's the whole Motherboard:</p>
       <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see follower counts, this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
-      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Clicked wrongly? Tap <b>Undo my approval</b>. When Alison, Kera and Phoebe all approve (3/3), the card is scheduled for Instagram/TikTok straight away — then tap Open Instagram / Open TikTok on the card to edit the music in the app. Ideas not ready yet sit under “Not final yet”.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Clicked wrongly? Tap <b>Undo my approval</b>. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Ideas not ready yet sit under “Not final yet”.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card.</span></div></div>
       <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🔑</div><div><b>Sign in to edit</b><span>Tap the sign-in pill at the top. Alison and Phoebe edit everything; Kera edits Telegram. Everyone registered can approve and comment.</span></div></div>
@@ -710,7 +710,7 @@ var TEAM_APPROVERS = [
     aliases: ['phoebe', 'phoebe loh', 'phoebe loh puay boon', 'puay boon', 'l puayboon'] }
 ];
 var TELEGRAM_APPROVER_NAMES = ['Alison', 'Kera'];
-var state = { comments: [], votes: [], postings: [], telegramFilter: 'all',
+var state = { comments: [], votes: [], postings: [], igQueue: [], telegramFilter: 'all',
   items: null, itemsFromDb: false, siteContent: {}, user: null, isEditor: false, canEditTelegram: false,
   editingItemId: null, editingSection: null, editingTelegramId: null };
 
@@ -1330,11 +1330,13 @@ function displayDateLabel(item) {
    cannot write cards); when an editor next opens the page the date +
    "Scheduled" status are also saved onto the card for the calendar.
    Music lives on the card too ([music:] / [music-link:] markers).
-   Honest limit: Motherboard cannot put a draft into the Instagram or
-   TikTok app or pick music inside those apps — no app/API route allows
-   that, and TikTok is not connected. The card therefore gives one-tap
-   Open Instagram / Open TikTok buttons plus a music search link, so the
-   music is edited straight in the app before posting. */
+   Direct IG auto-publish (Alison, 23 Dec 2026): the backend
+   (publish-to-instagram Edge Function + instagram_publish_queue,
+   reconciled every minute by pg_cron) queues 3/3 Instagram cards and
+   publishes at the card time via Meta's Instagram API, attaching named
+   music through the Instagram Audio API. Queue status is read from
+   instagram_publish_queue and shown on the card. TikTok is unchanged
+   (not connected; Open TikTok button only). */
 function isIgTikTok(item) {
   var dest = platformDestinations(item && item.platform);
   return !!(dest.instagram || dest.tiktok);
@@ -1387,6 +1389,46 @@ function musicInfo(item) {
   var url = '';
   try { url = link ? decodeURIComponent(link) : ''; } catch (e) { url = link || ''; }
   return { name: name, link: url };
+}
+function igQueueFor(item) {
+  var found = null;
+  (state.igQueue || []).forEach(function (q) {
+    if (!found && q.card_id === item.id) found = q;
+  });
+  return found;
+}
+function igQueueLabel(item) {
+  var q = igQueueFor(item);
+  if (!q) return '';
+  var at = q.publish_at ? fmtSendAt(new Date(q.publish_at)) : '';
+  if (q.status === 'queued') {
+    return '\uD83D\uDCF8 Instagram auto-publish queued — Motherboard ' +
+      'publishes to @spill.t.co ' + at +
+      (q.music ? ' with music attached: ' + q.music : '') + '.';
+  }
+  if (q.status === 'blocked_not_connected') {
+    return '\uD83D\uDCF8 Instagram auto-publish queued for ' + at +
+      ' — waiting for the one-time Meta connection before it can publish.';
+  }
+  if (q.status === 'blocked_duplicate') {
+    return '\u26A0\uFE0F Instagram auto-publish held — a copy is already ' +
+      'scheduled inside Instagram, so Motherboard will not duplicate it. ' +
+      (q.last_error || '');
+  }
+  if (q.status === 'processing') {
+    return '\uD83D\uDCF8 Instagram auto-publish in progress…';
+  }
+  if (q.status === 'published') {
+    return '\u2705 Published to Instagram @spill.t.co by Motherboard.';
+  }
+  if (q.status === 'cancelled') {
+    return 'Instagram auto-publish cancelled (approval/media changed).';
+  }
+  if (q.status === 'failed' || q.status === 'unknown_do_not_retry') {
+    return '\u26A0\uFE0F Instagram auto-publish needs attention: ' +
+      (q.last_error || q.status);
+  }
+  return '';
 }
 function sgtDatePart(at) {
   return at.toLocaleDateString('en-CA', { timeZone: 'Asia/Singapore' });
@@ -2479,7 +2521,7 @@ function renderReviewItem(item) {
         ? 'https://www.instagram.com/explore/search/keyword/?q=' +
           encodeURIComponent(music.name)
         : 'https://www.instagram.com/';
-      igBtn.textContent = 'Open Instagram — edit music';
+      igBtn.textContent = 'Open Instagram';
       appRow.appendChild(igBtn);
     }
     if (dest2.tiktok) {
@@ -2489,7 +2531,7 @@ function renderReviewItem(item) {
       ttBtn.href = music.name
         ? 'https://www.tiktok.com/search?q=' + encodeURIComponent(music.name)
         : 'https://www.tiktok.com/upload';
-      ttBtn.textContent = 'Open TikTok — edit music';
+      ttBtn.textContent = 'Open TikTok';
       appRow.appendChild(ttBtn);
     }
     var copyBtn = el('button', 'ghost', 'Copy caption');
@@ -2505,10 +2547,13 @@ function renderReviewItem(item) {
     });
     appRow.appendChild(copyBtn);
     schedBox.appendChild(appRow);
-    schedBox.appendChild(el('div', 'small',
-      'Motherboard schedules the card and keeps the music choice here; ' +
-      'the music itself is added/edited in the Instagram/TikTok app ' +
-      '(the apps do not let Motherboard put drafts or music in for you).'));
+    var igLabel = dest2.instagram ? igQueueLabel(item) : '';
+    schedBox.appendChild(el('div', 'small', igLabel ||
+      (dest2.instagram
+        ? 'At 3/3 approval Motherboard queues this and publishes it to ' +
+          'Instagram @spill.t.co at the card time, music attached to ' +
+          'the post. TikTok stays manual for now.'
+        : 'TikTok stays manual for now — open TikTok to post.')));
     card.appendChild(schedBox);
   }
   if (platformIncludesTelegram(item.platform)) {
@@ -5132,8 +5177,11 @@ function loadAll() {
   var itemsReq = client.from('content_items')
     .select('*').order('section', { ascending: true }).order('sort_order', { ascending: true });
   var siteReq = client.from('site_content').select('*');
+  var igQueueReq = client.from('instagram_publish_queue')
+    .select('card_id,status,publish_at,music,ig_media_id,last_error')
+    .limit(100);
 
-  return Promise.allSettled([commentsReq, votesReq, postingsReq, itemsReq, siteReq]).then(function (results) {
+  return Promise.allSettled([commentsReq, votesReq, postingsReq, itemsReq, siteReq, igQueueReq]).then(function (results) {
     var anyError = false;
     if (results[0].status === 'fulfilled' && !results[0].value.error) {
       state.comments = results[0].value.data || [];
@@ -5161,6 +5209,10 @@ function loadAll() {
     if (results[4].status === 'fulfilled' && !results[4].value.error && results[4].value.data) {
       state.siteContent = {};
       results[4].value.data.forEach(function (row) { state.siteContent[row.key] = row.value || {}; });
+    }
+    if (results[5] && results[5].status === 'fulfilled' &&
+        !results[5].value.error) {
+      state.igQueue = results[5].value.data || [];
     }
     renderReview();
     renderGeneral();
