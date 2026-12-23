@@ -234,27 +234,6 @@
   .alfie-msg .alfie-dest-cancel{display:block;width:100%;margin:6px 0 1px;padding:8px 12px;font-size:13px;background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender)}
   .card-upload{display:inline-flex;align-items:center;gap:5px;margin:0;padding:7px 13px;border:1.5px solid var(--plum);border-radius:999px;background:transparent;color:var(--plum);font-size:13px;font-weight:700;cursor:pointer}
   .card-upload:hover{background:var(--mist)}
-  button.card-upload{margin-top:0;font:inherit}
-  /* Mandatory Final posts pre-upload check (colour contrast / text size /
-     video captions) — upload stays locked until all 3 boxes are ticked. */
-  .qc-gate-box{background:#fff3df;border:2px solid var(--persimmon);border-radius:16px;padding:14px;margin:14px 0}
-  .qc-gate-box h4{margin:0 0 4px;font-size:16px}
-  .qc-gate-check{display:flex;gap:10px;align-items:flex-start;background:#fffdf7;border:1.5px solid var(--line);border-radius:14px;padding:11px 12px;margin:9px 0;font-weight:400;cursor:pointer}
-  .qc-gate-check input{width:24px;height:24px;flex:0 0 24px;margin-top:1px;accent-color:#2e7d4f}
-  .qc-gate-check b{display:block;font-size:15px;color:var(--plum)}
-  .qc-gate-check span{display:block;font-size:13.5px;color:var(--ink-soft);margin-top:2px;line-height:1.45}
-  .qc-gate-warning{font-weight:800;color:#7a2d0e;margin:10px 0 0}
-  .qc-gate-warning.ok{color:#2e7d4f}
-  .qc-gate-box input[type="file"]:disabled{opacity:.45}
-  #qc-gate-backdrop{position:fixed;inset:0;z-index:80;background:rgba(30,22,49,.72);display:flex;align-items:center;justify-content:center;padding:16px}
-  #qc-gate-backdrop[hidden]{display:none}
-  #qc-gate{background:var(--butter);color:var(--plum);border-radius:22px;max-width:560px;width:100%;max-height:min(90dvh,760px);overflow-y:auto;padding:22px 20px 18px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
-  #qc-gate h2{margin:0 0 4px;font-size:23px;line-height:1.15}
-  #qc-gate .guide-sub{margin:0 0 6px;color:var(--ink-soft);font-size:14px;line-height:1.45}
-  .qc-gate-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
-  .qc-gate-actions button{margin-top:0}
-  #qc-gate-continue{display:inline-flex;align-items:center;gap:6px;margin:0;padding:12px 18px;border-radius:999px;background:#2e7d4f;color:#fff;font-size:15px;font-weight:800;cursor:pointer}
-  #qc-gate-continue.is-locked{background:#8d8578;opacity:.55;pointer-events:none;cursor:not-allowed}
   .alfie-msg .alfie-care-yes,.alfie-msg .alfie-care-fine{display:block;width:100%;margin:8px 0 1px;padding:9px 12px;font-size:13.5px}
   .alfie-msg .alfie-care-yes{background:var(--persimmon);color:#fff}
   .alfie-msg .alfie-care-fine{background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender)}
@@ -301,27 +280,13 @@
       <h2 id="nav-guide-title">How to navigate 🧭</h2>
       <p class="guide-sub">Four tabs at the top — that's the whole Motherboard:</p>
       <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see follower counts, this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
-      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Clicked wrongly? Tap <b>Undo my approval</b>. When Alison, Kera and Phoebe all approve (3/3), the card is scheduled for Instagram/TikTok straight away — then tap Open Instagram / Open TikTok on the card to edit the music in the app. Ideas not ready yet sit under “Not final yet”. Uploading media to a card first needs the mandatory check ticked: colour contrast, text size, and video captions.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Clicked wrongly? Tap <b>Undo my approval</b>. When Alison, Kera and Phoebe all approve (3/3), the card is scheduled for Instagram/TikTok straight away — then tap Open Instagram / Open TikTok on the card to edit the music in the app. Ideas not ready yet sit under “Not final yet”.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card.</span></div></div>
       <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🔑</div><div><b>Sign in to edit</b><span>Tap the sign-in pill at the top. Alison and Phoebe edit everything; Kera edits Telegram. Everyone registered can approve and comment.</span></div></div>
       <div class="guide-step"><div class="guide-ico">💬</div><div><b>Ask Alfie</b><span>The orange button at the bottom-right — ask questions, upload media, or get help finding anything on this page. If you can’t figure something out, reach out to Alison — Alfie will inform Alison too when help is needed in the chat box.</span></div></div>
       <label class="guide-dont" for="nav-guide-dont"><input id="nav-guide-dont" type="checkbox"> Do not show this again</label>
       <button id="nav-guide-ok" type="button">Got it — let's go</button>
-    </div>
-  </div>
-  <div id="qc-gate-backdrop" hidden>
-    <div id="qc-gate" role="dialog" aria-modal="true" aria-labelledby="qc-gate-title">
-      <h2 id="qc-gate-title">Before you upload — mandatory check ✅</h2>
-      <p class="guide-sub" id="qc-gate-context">Final posts only. Look at your photo/reel at phone size first (no zooming in), then tick all 3 boxes. Upload stays locked until every box is ticked.</p>
-      <label class="qc-gate-check" for="qc-gate-contrast"><input id="qc-gate-contrast" type="checkbox"><span><b>1. Colour contrast checked</b><span>Text stands out clearly from the background — at least <b>4.5:1</b> contrast (large/bold text at least <b>3:1</b>). No thin fonts. No text over a busy photo without an outline or background behind it. In Canva: File &gt; Settings &gt; Accessibility &gt; Check design accessibility — or use a contrast checker.</span></span></label>
-      <label class="qc-gate-check" for="qc-gate-text-size"><input id="qc-gate-text-size" type="checkbox"><span><b>2. Text size checked — no tiny text</b><span>On a 1080px-wide design: header about <b>150px</b>, subheader <b>120px</b>, largest body text <b>80px</b>, smallest body text <b>minimum 32px</b> (60px preferred where possible), non-essential text <b>minimum 24px</b>. Big enough to read at phone size without zooming, not cramped, inside the safe zones (keep clear of the top and bottom edges).</span></span></label>
-      <label class="qc-gate-check" for="qc-gate-captions"><input id="qc-gate-captions" type="checkbox"><span><b>3. Video only: captions added / not a video</b><span>Videos must have captions/subtitles added, so people can follow with the sound off. Uploading photos only? Tick this box too — it means “not a video”.</span></span></label>
-      <p class="qc-gate-warning" id="qc-gate-warning" aria-live="polite">🔒 Tick all 3 boxes to unlock upload.</p>
-      <div class="qc-gate-actions">
-        <label id="qc-gate-continue" class="is-locked" aria-disabled="true" tabindex="-1">🔒 Tick all 3 to unlock upload</label>
-        <button id="qc-gate-cancel" type="button" class="ghost">Cancel</button>
-      </div>
     </div>
   </div>
   <div id="banner" class="banner" role="status"></div>
@@ -381,7 +346,7 @@
 
   <section class="card" id="review" aria-labelledby="review-heading">
     <h2 id="review-heading">Final posts</h2>
-    <p class="small">Only final videos/posts ready for posting live here. QC it, approve it, post it. Ideas that are not final yet sit under “Not final yet”. <b>Before uploading media to a card here, the mandatory check must be ticked: colour contrast (4.5:1, large/bold 3:1), text size (no tiny text), and captions on videos. Upload stays locked until all 3 are ticked.</b></p>
+    <p class="small">Only final videos/posts ready for posting live here. QC it, approve it, post it. Ideas that are not final yet sit under “Not final yet”.</p>
     <div class="subtabs" role="tablist" aria-label="review sub-sections"><button type="button" data-subtab-btn="review:cards">Ready to post</button><button type="button" data-subtab-btn="review:notfinal">Not final yet</button><button type="button" data-subtab-btn="review:signin">Sign-in &amp; edit</button></div>
     <div class="subtab-panel" data-subtab-panel="review:signin" hidden>
     <div class="editor-box" id="editor-box">
@@ -915,154 +880,6 @@ function showBanner(message, isError) {
   banner.className = 'banner show' + (isError ? ' error' : '');
 }
 function hideBanner() { $('banner').className = 'banner'; $('banner').textContent = ''; }
-
-/* ---- Mandatory Final posts pre-upload check ------------------------------
-   Alison, 23 Dec 2026: before media can be uploaded into a Final posts
-   card, the uploader must tick colour contrast, text size and (for
-   videos) captions. Hard gate: the file picker / upload does not proceed
-   until all 3 boxes are ticked, and the boxes reset after every upload
-   so the next upload needs the check again. Standards from the reference
-   Alison sent (@design.rehab.services accessible carousel): contrast
-   4.5:1 (large/bold 3:1); on 1080px-wide designs header ~150px,
-   subheader 120px, largest body 80px, smallest body min 32px (60px
-   preferred), non-essential min 24px; captions on videos. Human
-   confirmation is the gate — no automated analysis that could block
-   good media with false positives. */
-var qcGateResolve = null;
-function qcGateModalBoxes() {
-  return [$('qc-gate-contrast'), $('qc-gate-text-size'), $('qc-gate-captions')]
-    .filter(function (b) { return !!b; });
-}
-function qcGateAllTicked(boxes) {
-  return boxes.length === 3 && boxes.every(function (b) { return b.checked; });
-}
-function qcGateRefresh() {
-  var boxes = qcGateModalBoxes();
-  var done = boxes.filter(function (b) { return b.checked; }).length;
-  var ok = qcGateAllTicked(boxes);
-  var cont = $('qc-gate-continue');
-  var warn = $('qc-gate-warning');
-  if (cont) {
-    cont.className = ok ? '' : 'is-locked';
-    cont.setAttribute('aria-disabled', ok ? 'false' : 'true');
-    cont.tabIndex = ok ? 0 : -1;
-    cont.textContent = ok
-      ? (cont.getAttribute('data-ready-label') || '📎 Choose photos/reels')
-      : '🔒 Tick all 3 to unlock upload (' + done + '/3)';
-  }
-  if (warn) {
-    warn.className = 'qc-gate-warning' + (ok ? ' ok' : '');
-    warn.textContent = ok
-      ? '✓ All 3 checked — upload unlocked.'
-      : '🔒 Tick all 3 boxes to unlock upload (' + done + '/3 ticked).';
-  }
-  return ok;
-}
-function qcGateReset() {
-  qcGateModalBoxes().forEach(function (b) { b.checked = false; });
-  qcGateRefresh();
-}
-function closeQcGate(result) {
-  var backdrop = $('qc-gate-backdrop');
-  if (backdrop) backdrop.hidden = true;
-  var cont = $('qc-gate-continue');
-  if (cont) cont.removeAttribute('for');
-  qcGateReset();
-  if (qcGateResolve) {
-    var resolve = qcGateResolve;
-    qcGateResolve = null;
-    resolve(!!result);
-  }
-}
-/* options: {fileInputId, context, readyLabel}. With fileInputId, the
-   Continue control is a native <label for> that file input, so tapping
-   it opens the picker directly (reliable on Android, where .click() on
-   a hidden input often does not). Without it, returns a Promise<boolean>
-   for uploads where the file is already chosen. */
-function openQcGate(options) {
-  options = options || {};
-  if (qcGateResolve) closeQcGate(false);
-  var backdrop = $('qc-gate-backdrop');
-  var cont = $('qc-gate-continue');
-  if (!backdrop || !cont) return Promise.resolve(false);
-  if (options.context) $('qc-gate-context').textContent = options.context;
-  cont.setAttribute('data-ready-label', options.readyLabel || '📎 Choose photos/reels');
-  if (options.fileInputId) cont.setAttribute('for', options.fileInputId);
-  else cont.removeAttribute('for');
-  backdrop.hidden = false;
-  qcGateReset();
-  var first = qcGateModalBoxes()[0];
-  if (first) first.focus();
-  return new Promise(function (resolve) { qcGateResolve = resolve; });
-}
-(function initQcGate() {
-  var backdrop = $('qc-gate-backdrop');
-  if (!backdrop) return;
-  qcGateModalBoxes().forEach(function (b) {
-    b.addEventListener('change', qcGateRefresh);
-  });
-  $('qc-gate-cancel').addEventListener('click', function () { closeQcGate(false); });
-  backdrop.addEventListener('click', function (event) {
-    if (event.target === backdrop) closeQcGate(false);
-  });
-  document.addEventListener('keydown', function (event) {
-    if (!backdrop.hidden && event.key === 'Escape') closeQcGate(false);
-  });
-  var cont = $('qc-gate-continue');
-  cont.addEventListener('click', function (event) {
-    if (!qcGateAllTicked(qcGateModalBoxes())) { event.preventDefault(); return; }
-    if (cont.getAttribute('for')) {
-      /* Native label activation opens the file picker from this tap;
-         close/reset just after so it cannot cancel the picker. */
-      window.setTimeout(function () { closeQcGate(true); }, 350);
-    } else {
-      closeQcGate(true);
-    }
-  });
-  cont.addEventListener('keydown', function (event) {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    if (!qcGateAllTicked(qcGateModalBoxes())) return;
-    var fileId = cont.getAttribute('for');
-    if (fileId && $(fileId)) {
-      $(fileId).click();
-      window.setTimeout(function () { closeQcGate(true); }, 350);
-    } else {
-      closeQcGate(true);
-    }
-  });
-  qcGateRefresh();
-})();
-/* Inline copy of the same 3 checks for the Add/Edit final post form,
-   cloned from the modal so the wording can never drift apart. */
-function buildQcGateBox() {
-  var box = el('div', 'qc-gate-box');
-  box.appendChild(el('h4', null, 'Before you upload — mandatory check ✅'));
-  box.appendChild(el('p', 'small',
-    'Look at your photo/reel at phone size first (no zooming in), then tick all 3 boxes. ' +
-    'The file picker below stays locked until every box is ticked.'));
-  var boxes = [];
-  var modal = $('qc-gate');
-  if (modal) {
-    Array.prototype.forEach.call(modal.querySelectorAll('.qc-gate-check'), function (label) {
-      var clone = label.cloneNode(true);
-      clone.removeAttribute('for');
-      var input = clone.querySelector('input');
-      if (input) { input.id = ''; input.checked = false; boxes.push(input); }
-      box.appendChild(clone);
-    });
-  }
-  var warning = el('p', 'qc-gate-warning', '🔒 Tick all 3 boxes to unlock upload.');
-  warning.setAttribute('aria-live', 'polite');
-  box.appendChild(warning);
-  return {
-    box: box,
-    boxes: boxes,
-    warning: warning,
-    allTicked: function () { return qcGateAllTicked(boxes); },
-    reset: function () { boxes.forEach(function (b) { b.checked = false; }); }
-  };
-}
 /* ---- Undo for photo/reel uploads --------------------------------------- */
 /* After an upload, an Undo button puts the previous media back (or removes
    the new card / Telegram draft / uploaded file). The latest undo is kept
@@ -2758,22 +2575,9 @@ function renderReviewItem(item) {
   });
   actions.appendChild(qcBtn);
   var cardFileId = 'card-file-' + String(item.id).replace(/[^A-Za-z0-9_-]/g, '-');
-  var isFinalCard = !item.section || item.section === 'review';
-  var cardUpload = el(isFinalCard ? 'button' : 'label', 'card-upload', '\uD83D\uDCCE Add photos/reels');
-  if (isFinalCard) {
-    cardUpload.type = 'button';
-    cardUpload.title = 'Mandatory colour contrast, text size and captions check first, then upload to this card';
-    cardUpload.addEventListener('click', function () {
-      openQcGate({
-        fileInputId: cardFileId,
-        readyLabel: '\uD83D\uDCCE Choose photos/reels',
-        context: 'Adding media to \u201C' + item.title + '\u201D. Look at your photo/reel at phone size first (no zooming in), then tick all 3 boxes. Upload stays locked until every box is ticked.'
-      });
-    });
-  } else {
-    cardUpload.setAttribute('for', cardFileId);
-    cardUpload.title = 'Upload photo/video straight to this card';
-  }
+  var cardUpload = el('label', 'card-upload', '\uD83D\uDCCE Add photos/reels');
+  cardUpload.setAttribute('for', cardFileId);
+  cardUpload.title = 'Upload photo/video straight to this card';
   cardUpload.setAttribute('aria-label', 'Upload media to ' + item.title);
   var cardFile = document.createElement('input');
   cardFile.id = cardFileId;
@@ -3033,30 +2837,6 @@ function renderItemEditForm(item) {
   renderMediaManager();
   var file = document.createElement('input'); file.type = 'file'; file.multiple = true;
   file.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm';
-  /* Mandatory pre-upload check for Final posts cards: the file picker is
-     disabled until colour contrast, text size and captions are ticked.
-     Template (Create) cards are not Final posts, so they are not gated. */
-  var qcGateInline = buildQcGateBox();
-  function refreshQcGateInline() {
-    var gated = section.value === 'review';
-    qcGateInline.box.hidden = !gated;
-    var done = qcGateInline.boxes.filter(function (b) { return b.checked; }).length;
-    var ok = qcGateInline.allTicked();
-    file.disabled = gated && !ok;
-    qcGateInline.warning.className = 'qc-gate-warning' + (ok ? ' ok' : '');
-    qcGateInline.warning.textContent = ok
-      ? '✓ All 3 checked — upload unlocked. Pick your photos/reels below.'
-      : '🔒 Tick all 3 boxes to unlock upload (' + done + '/3 ticked).';
-  }
-  qcGateInline.boxes.forEach(function (b) {
-    b.addEventListener('change', refreshQcGateInline);
-  });
-  section.addEventListener('change', function () {
-    qcGateInline.reset();
-    file.value = '';
-    refreshQcGateInline();
-  });
-  refreshQcGateInline();
   var scheduleNote = el('p', 'small', scheduleUnlocked
     ? 'Approved (' + teamForSchedule.approved.length + '/' + teamForSchedule.needed + ') — scheduled for posting ✓ Change the date/time or music here any time.'
     : 'Set the planned Instagram/TikTok date/time and music now — the card schedules itself the moment ' +
@@ -3070,7 +2850,6 @@ function renderItemEditForm(item) {
    field('Hook', hook), field('Caption', caption), field('Notes', notes),
    field('Targets metric', target), field('Sort order', sortOrder),
    field('Photos/reels in this post (sequence order)', mediaManager),
-   qcGateInline.box,
    field('Add more photos/reels (unlimited, max 50 MB each)', file)
   ].forEach(function (n) { form.appendChild(n); });
   var actions = el('div', 'actions');
@@ -3118,11 +2897,6 @@ function renderItemEditForm(item) {
     var chosenFiles = file.files ? Array.prototype.slice.call(file.files) : [];
     var chosen = chosenFiles[0] || null;
     if (chosenFiles.some(function (f) { return f.size > MAX_FILE_BYTES; })) { showBanner('One file is over 50 MB — please use a smaller one.', true); return; }
-    if (section.value === 'review' && chosenFiles.length && !qcGateInline.allTicked()) {
-      showBanner('Mandatory check first: tick colour contrast, text size and captions (3/3) before uploading to a Final posts card.', true);
-      qcGateInline.box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
-    }
     setBusy(form, true);
     var sendMode = sendRadios.scheduled.checked ? 'scheduled' : 'now';
     if (sendMode === 'scheduled' && !sendAt.value) {
@@ -3195,7 +2969,6 @@ function renderItemEditForm(item) {
                 : telegramOutcome === 'failed'
                   ? ' Telegram copy could not sync just now — reopen the page signed in and it will retry.'
                   : ''), telegramOutcome === 'failed');
-          if (chosen) { qcGateInline.reset(); file.value = ''; refreshQcGateInline(); }
           if (chosen) saveUploadUndo({ kind: 'card-media', cardId: payload.id,
             prevUrl: item.media_url || '', prevType: item.media_type || '',
             newUrl: payload.media_url, path: uploadedPath,
@@ -4306,9 +4079,8 @@ function saveEditedVe(toCard) {
   }
   var file = new File([ve.blob], 'spillt-reel-' + Date.now() + '.webm', { type: 'video/webm' });
   if (file.size > MAX_FILE_BYTES) { veStatus('Exported file is over 50 MB — trim it shorter, or download and send it to Alfie.'); return; }
-  var prevCard = toCard ? itemById(cardId) : null;
-  function startVeUpload() {
   $('ve-save-card').disabled = true; $('ve-upload-only').disabled = true;
+  var prevCard = toCard ? itemById(cardId) : null;
   uploadToBucket(file, 'edited').then(function (up) {
     if (!toCard) {
       veStatus('Uploaded edited video: ' + up.url);
@@ -4333,18 +4105,6 @@ function saveEditedVe(toCard) {
   }).then(function () {
     $('ve-save-card').disabled = false; $('ve-upload-only').disabled = false;
   });
-  }
-  if (toCard && (!prevCard || !prevCard.section || prevCard.section === 'review')) {
-    openQcGate({
-      readyLabel: '✓ Checked — save to card',
-      context: 'Saving this edited video to \u201C' + titleForRef(cardId) + '\u201D. Look at it at phone size first (no zooming in), then tick all 3 boxes. Upload stays locked until every box is ticked.'
-    }).then(function (ok) {
-      if (ok) startVeUpload();
-      else veStatus('Cancelled \u2014 mandatory colour contrast, text size and captions check not ticked, so nothing was uploaded to the card.');
-    });
-  } else {
-    startVeUpload();
-  }
 }
 function initVideoEditor() {
   var video = veVideo();
@@ -5321,20 +5081,7 @@ function initAskAlfie() {
         alfieMsg('Cancelled \u2014 nothing was uploaded.', false);
         return;
       }
-      var destItem = dest.type === 'card' ? itemById(dest.id) : null;
-      var needsQcGate = dest.type === 'new' ||
-        (dest.type === 'card' && (!destItem || !destItem.section || destItem.section === 'review'));
-      if (!needsQcGate) { alfieSendFiles(files, note, dest); return; }
-      openQcGate({
-        readyLabel: '✓ Checked — upload now',
-        context: (dest.type === 'new'
-          ? 'This will become a new Final posts card. '
-          : 'Adding media to \u201C' + dest.title + '\u201D. ') +
-          'Look at your photo/reel at phone size first (no zooming in), then tick all 3 boxes. Upload stays locked until every box is ticked.'
-      }).then(function (ok) {
-        if (ok) alfieSendFiles(files, note, dest);
-        else alfieMsg('Cancelled \u2014 mandatory colour contrast, text size and captions check not ticked, so nothing was uploaded.', false);
-      });
+      alfieSendFiles(files, note, dest);
     });
   });
   $('alfie-chat-form').addEventListener('submit', function (event) {
