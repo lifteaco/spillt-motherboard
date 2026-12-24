@@ -99,6 +99,9 @@ Deno.serve(async (req) => {
     }
     if (held) return json({ error: "held_do_not_send" }, 409);
     if (posting.status === "posted") return json({ error: "already_posted" }, 409);
+    // Draft copies never send (25 Dec 2026 duplicate silent copy sat
+    // beside the ready/pinned loop, both claiming the 09:00 schedule).
+    if (posting.status !== "ready") return json({ error: "draft_not_ready" }, 409);
 
     // Card-synced postings: enforce Alison + Kera approval (2/2) and the
     // card's scheduled/post-straight-away timing server-side too, so the

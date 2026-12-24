@@ -5190,6 +5190,15 @@ function renderTelegram() {
     var sendLocked = sendInfo.mode === 'scheduled' &&
       sendInfo.at.getTime() > Date.now() && p.status !== 'posted';
     var approvalLocked = !!(team && !team.allApproved && p.status !== 'posted');
+    /* A draft copy must never look sendable (25 Dec 2026: the old silent
+       Merry Christmas copy sat next to the ready/pinned 1-minute loop,
+       both claiming "Scheduled — bot sends 09:00", and Auto-post did not
+       check status — Kera could have sent the silent 5s version). */
+    var isDraft = p.status === 'draft';
+    var duplicateDraft = isDraft && linkedCard && state.postings.some(function (other) {
+      return other.id !== p.id && linkedCardId(other) === linkedCard.id &&
+        other.status !== 'draft';
+    });
     var head = el('div');
     head.appendChild(el('span', 'title', displayTelegramTitle(p)));
     head.appendChild(document.createTextNode(' '));
@@ -5198,16 +5207,25 @@ function renderTelegram() {
     if (p.pinned) head.appendChild(el('span', 'pill', 'Pinned'));
     if (linkedCard) head.appendChild(el('span', 'pill', 'From card'));
     head.appendChild(el('span', 'pill', telegramHeld(p) ? 'Held — will not send' :
-      (sendInfo.mode === 'scheduled' ? 'Scheduled' : 'Post straight away')));
+      (isDraft ? 'Draft — will not send' :
+        (sendInfo.mode === 'scheduled' ? 'Scheduled' : 'Post straight away'))));
     item.appendChild(head);
     var meta = p.author_name + ' · added ' + fmtDateTime(p.created_at);
     if (p.posting_date) meta += ' · for ' + fmtDate(p.posting_date);
     item.appendChild(el('div', 'meta', meta));
-    item.appendChild(el('div', 'meta', effectiveTelegramSendLabel(p, linkedCard) +
-      (sendLocked ? ' — bot locked until then.' : '')));
+    item.appendChild(el('div', 'meta', isDraft
+      ? (duplicateDraft
+        ? 'Draft duplicate — the bot will NOT send this copy. Use the ready/pinned copy of this card instead.'
+        : 'Draft — the bot will not send this until it is marked ready.')
+      : effectiveTelegramSendLabel(p, linkedCard) +
+        (sendLocked ? ' — bot locked until then.' : '')));
     if (linkedCard) {
       var approvalBox = el('div', 'approval-status' + (team.allApproved ? ' unlocked' : ''));
-      approvalBox.appendChild(el('div', null, team.allApproved
+      approvalBox.appendChild(el('div', null, isDraft
+        ? 'Draft copy — will not send, even though Telegram approvals are ' +
+          team.approved.length + '/' + team.needed + '.' +
+          (duplicateDraft ? ' Use the ready/pinned copy of this card.' : ' Mark it ready when it should go out.')
+        : team.allApproved
         ? (telegramHeld(p) ? 'Held — will not send. Approvals kept ' + team.approved.length + '/' + team.needed + '. Tap Resume sending to allow the bot again.' : (team.override.active && !team.votesAllApproved ? '⚡ Telegram approved by Alison override ✓ — votes ' + team.approved.length + '/' + team.needed + ' kept' : 'Telegram approved ' + team.approved.length + '/' + team.needed) +
           ' \u2713 — ' + (sendLocked
             ? 'scheduled, bot sends on/after ' + fmtSendAt(sendInfo.at)
@@ -5266,6 +5284,9 @@ function renderTelegram() {
     var postBtn = el('button', 'primary', 'Copy + Open Telegram');
     postBtn.type = 'button';
     postBtn.addEventListener('click', function () {
+      if (isDraft) { window.alert(duplicateDraft
+        ? 'Draft duplicate: this copy will not send. Use the ready/pinned copy of this card instead.'
+        : 'Draft: mark this ready first if it should go out.'); return; }
       if (telegramHeld(p)) { window.alert('Held: this Telegram posting will not send. Tap Resume sending first if you want it to go out.'); return; }
       if (approvalLocked) {
         window.alert('Locked: Alison and Kera must approve the card first (Telegram approval ' +
@@ -5286,9 +5307,11 @@ function renderTelegram() {
     });
     actions.appendChild(postBtn);
     if (state.canEditTelegram) {
-      var autoBtn = el('button', 'ghost', 'Auto-post to Telegram');
+      var autoBtn = el('button', 'ghost', isDraft ? 'Auto-post (draft — will not send)' : 'Auto-post to Telegram');
       autoBtn.type = 'button';
+      autoBtn.disabled = isDraft;
       autoBtn.addEventListener('click', function () {
+        if (isDraft) { window.alert('Draft: this copy will not send. Use the ready copy, or mark this ready first.'); return; }
         if (telegramHeld(p)) { window.alert('Held: this Telegram posting will not send. Tap Resume sending first.'); return; }
         if (approvalLocked) {
           window.alert('Locked: Alison and Kera must approve the card first (Telegram approval ' +
@@ -5354,6 +5377,10 @@ function renderTelegram() {
       var btn = el('button', 'ghost', 'Mark ' + status);
       btn.type = 'button';
       btn.addEventListener('click', function () {
+        if (duplicateDraft && status !== 'draft') {
+          window.alert('Draft duplicate: a ready copy of this card already exists, so this copy stays draft and will not send. Delete this duplicate instead.');
+          return;
+        }
         if ((approvalLocked || telegramHeld(p)) && status !== 'draft') {
           window.alert('Locked: Alison and Kera must approve the card first (Telegram approval ' +
             team.approved.length + '/' + team.needed + ').');
