@@ -287,7 +287,7 @@
       <p class="guide-sub">Four tabs at the top — that's the whole Motherboard:</p>
       <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see follower counts, this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Clicked wrongly? Tap <b>Undo my approval</b>. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Ideas not ready yet sit under “Not final yet”.</span></div></div>
-      <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card. Changed your mind before it sends? Tap <b>Undo — don't send</b> on the Telegram card; approvals stay, bot is blocked until you tap Resume sending.</span></div></div>
       <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🔑</div><div><b>Sign in to edit</b><span>Tap the sign-in pill at the top. Alison and Phoebe edit everything; Kera edits Telegram. Everyone registered can approve and comment.</span></div></div>
       <div class="guide-step"><div class="guide-ico">💬</div><div><b>Ask Alfie</b><span>The orange button at the bottom-right — ask questions, upload media, or get help finding anything on this page. If you can’t figure something out, reach out to Alison — Alfie will inform Alison too when help is needed in the chat box.</span></div></div>
@@ -1231,7 +1231,7 @@ function linkedCardId(posting) {
 }
 function displayTelegramTitle(posting) {
   return String((posting && posting.title) || '')
-    .replace(/\s*\[(?:card|send):[^\]]+\]\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    .replace(/\s*\[(?:card|send|tg-hold|tg-msg):[^\]]*\]\s*/g, ' ').replace(/\s+/g, ' ').trim();
 }
 /* Telegram send timing (Alison, 23 Dec 2026): every Telegram posting is
    either "post straight away" or "scheduled" for a date/time, and the bot
@@ -1244,6 +1244,8 @@ function telegramSendMarker(posting) {
   var m = /\[send:([^\]]+)\]/.exec(String((posting && posting.title) || ''));
   return m ? m[1] : null;
 }
+function telegramHeld(posting) { return /\[tg-hold\]/.test(String((posting && posting.title) || '')); }
+function telegramMessageId(posting) { var m = /\[tg-msg:(\d+)\]/.exec(String((posting && posting.title) || '')); return m ? m[1] : null; }
 function telegramSendInfo(posting) {
   var marker = telegramSendMarker(posting);
   if (marker === 'now') return { mode: 'now', at: null };
@@ -1545,8 +1547,10 @@ function telegramRowForCard(item, existing) {
   var sendMarker = fromCard ? ' [send:' + fromCard + ']'
     : existingSend ? ' [send:' + existingSend + ']'
     : cardDate ? ' [send:' + cardDate[1] + 'T09:00:00+08:00]' : ' [send:now]';
+  var holdMarker = existing && telegramHeld(existing) ? ' [tg-hold]' : '';
+  var msgMarker = existing && telegramMessageId(existing) ? ' [tg-msg:' + telegramMessageId(existing) + ']' : '';
   var title = String(item.title || 'Untitled')
-    .slice(0, 160 - marker.length - sendMarker.length) + sendMarker + marker;
+    .slice(0, 160 - marker.length - sendMarker.length - holdMarker.length - msgMarker.length) + sendMarker + holdMarker + msgMarker + marker;
   var text = String(item.caption || item.hook || item.title || '').trim();
   var media = mediaList(item);
   var first = media.length ? media[0] : null;
@@ -1565,7 +1569,7 @@ function telegramRowForCard(item, existing) {
         ? sendAtLocalValue({ title: '[send:' + cardSendInfo(item).at.toISOString() + ']' }).slice(0, 10) || null
         : null),
     status: existing && existing.status === 'posted' ? 'posted'
-      : (team.allApproved ? 'ready' : 'draft'),
+      : (existing && telegramHeld(existing) ? 'draft' : (team.allApproved ? 'ready' : 'draft')),
     pinned: existing ? !!existing.pinned : false,
     attachment_path: path,
     attachment_name: path ? path.split('/').pop().slice(0, 255) : null,
@@ -1643,7 +1647,7 @@ function syncTelegramApprovalStatus(item) {
     return Promise.resolve(null);
   }
   var posting = linkedPostingForItem(item);
-  if (!posting || posting.status === 'posted') return Promise.resolve(posting);
+  if (!posting || posting.status === 'posted' || telegramHeld(posting)) return Promise.resolve(posting);
   var desired = telegramApprovalFor(item).allApproved ? 'ready' : 'draft';
   if (posting.status === desired) return Promise.resolve(posting);
   return client.from('telegram_postings').update({ status: desired })
@@ -3554,8 +3558,8 @@ function renderTelegram() {
     head.appendChild(el('span', 'pill status-' + p.status, p.status));
     if (p.pinned) head.appendChild(el('span', 'pill', 'Pinned'));
     if (linkedCard) head.appendChild(el('span', 'pill', 'From card'));
-    head.appendChild(el('span', 'pill',
-      sendInfo.mode === 'scheduled' ? 'Scheduled' : 'Post straight away'));
+    head.appendChild(el('span', 'pill', telegramHeld(p) ? 'Held — will not send' :
+      (sendInfo.mode === 'scheduled' ? 'Scheduled' : 'Post straight away')));
     item.appendChild(head);
     var meta = p.author_name + ' · added ' + fmtDateTime(p.created_at);
     if (p.posting_date) meta += ' · for ' + fmtDate(p.posting_date);
@@ -3565,10 +3569,10 @@ function renderTelegram() {
     if (linkedCard) {
       var approvalBox = el('div', 'approval-status' + (team.allApproved ? ' unlocked' : ''));
       approvalBox.appendChild(el('div', null, team.allApproved
-        ? 'Telegram approved ' + team.approved.length + '/' + team.needed +
+        ? (telegramHeld(p) ? 'Held — will not send. Approvals kept ' + team.approved.length + '/' + team.needed + '. Tap Resume sending to allow the bot again.' : 'Telegram approved ' + team.approved.length + '/' + team.needed +
           ' \u2713 — ' + (sendLocked
             ? 'scheduled, bot sends on/after ' + fmtSendAt(sendInfo.at)
-            : 'Kera can auto-post this to Telegram')
+            : 'Kera can auto-post this to Telegram'))
         : 'Telegram approval ' + team.approved.length + '/' + team.needed +
           ' — bot sending locked until Alison and Kera approve the card (Phoebe not needed for Telegram)'));
       var approvalDetail = el('div', 'small',
@@ -3619,6 +3623,7 @@ function renderTelegram() {
     var postBtn = el('button', 'primary', 'Copy + Open Telegram');
     postBtn.type = 'button';
     postBtn.addEventListener('click', function () {
+      if (telegramHeld(p)) { window.alert('Held: this Telegram posting will not send. Tap Resume sending first if you want it to go out.'); return; }
       if (approvalLocked) {
         window.alert('Locked: Alison and Kera must approve the card first (Telegram approval ' +
           team.approved.length + '/' + team.needed + ').');
@@ -3641,6 +3646,7 @@ function renderTelegram() {
       var autoBtn = el('button', 'ghost', 'Auto-post to Telegram');
       autoBtn.type = 'button';
       autoBtn.addEventListener('click', function () {
+        if (telegramHeld(p)) { window.alert('Held: this Telegram posting will not send. Tap Resume sending first.'); return; }
         if (approvalLocked) {
           window.alert('Locked: Alison and Kera must approve the card first (Telegram approval ' +
             team.approved.length + '/' + team.needed + ').');
@@ -3705,7 +3711,7 @@ function renderTelegram() {
       var btn = el('button', 'ghost', 'Mark ' + status);
       btn.type = 'button';
       btn.addEventListener('click', function () {
-        if (approvalLocked && status !== 'draft') {
+        if ((approvalLocked || telegramHeld(p)) && status !== 'draft') {
           window.alert('Locked: Alison and Kera must approve the card first (Telegram approval ' +
             team.approved.length + '/' + team.needed + ').');
           return;
@@ -3718,6 +3724,38 @@ function renderTelegram() {
       });
       actions.appendChild(btn);
     });
+    if (state.canEditTelegram && p.status !== 'posted') {
+      var holdBtn = el('button', telegramHeld(p) ? 'primary' : 'danger',
+        telegramHeld(p) ? 'Resume sending' : "Undo \u2014 don't send");
+      holdBtn.type = 'button';
+      holdBtn.addEventListener('click', function () {
+        var held = telegramHeld(p);
+        if (!held && !window.confirm('Undo sending \u201c' + displayTelegramTitle(p) + '\u201d? It goes back to draft, the bot is blocked, approvals and media/music stay.')) return;
+        var newTitle = held ? String(p.title).replace(/\s*\[tg-hold\]/g, '')
+          : String(p.title).replace(/\s*\[tg-hold\]/g, '') + ' [tg-hold]';
+        updatePosting(p, { title: (newTitle.length > 160 ? newTitle.slice(0, 160 - 10) + ' [tg-hold]' : newTitle), status: held ? (team && team.allApproved ? 'ready' : 'draft') : 'draft' }, holdBtn);
+        showBanner(held ? 'Resumed \u2014 bot can send again when approved/due.' : 'Held \u2014 this will not send to Telegram.', false);
+      });
+      actions.appendChild(holdBtn);
+    }
+    if (state.canEditTelegram && p.status === 'posted') {
+      var delSentBtn = el('button', 'danger', telegramMessageId(p) ? 'Undo sent \u2014 delete from Telegram' : 'Undo sent (no message id saved)');
+      delSentBtn.type = 'button';
+      delSentBtn.addEventListener('click', function () {
+        if (!telegramMessageId(p)) { window.alert('This was sent before Motherboard saved the Telegram message id, so the bot cannot delete it from here. Delete it manually in Telegram (long-press the message). New sends save the id, so Undo sent will work for them.'); return; }
+        if (!window.confirm('Delete \u201c' + displayTelegramTitle(p) + '\u201d from Telegram and return it to held draft?')) return;
+        delSentBtn.disabled = true; delSentBtn.textContent = 'Deleting\u2026';
+        client.functions.invoke('post-to-telegram', { body: { posting_id: p.id, action: 'delete' } })
+          .then(function (result) {
+            delSentBtn.disabled = false;
+            if (result.error || (result.data && result.data.error)) {
+              showBanner('Delete from Telegram did not go through: ' + ((result.data && result.data.error) || (result.error && result.error.message) || 'unknown'), true); return;
+            }
+            showBanner('Deleted from Telegram \u2014 back to held draft, approvals kept.', false); loadAll();
+          });
+      });
+      actions.appendChild(delSentBtn);
+    }
     var pinBtn = el('button', 'ghost', p.pinned ? 'Unpin' : 'Pin');
     pinBtn.type = 'button';
     pinBtn.addEventListener('click', function () { updatePosting(p, { pinned: !p.pinned }, pinBtn); });

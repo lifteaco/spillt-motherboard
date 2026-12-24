@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
     const email = (userData?.user?.email || "").toLowerCase();
     if (!TELEGRAM_EDITORS.includes(email)) return json({ error: "editors_only" }, 403);
 
-    const { posting_id } = await req.json();
+    const { posting_id, action } = await req.json();
     if (!posting_id) return json({ error: "posting_id_required" }, 400);
 
     const admin = createClient(
@@ -81,6 +81,23 @@ Deno.serve(async (req) => {
     const { data: posting, error } = await admin
       .from("telegram_postings").select("*").eq("id", posting_id).single();
     if (error || !posting) return json({ error: "posting_not_found" }, 404);
+    const held = /\[tg-hold\]/.test(String(posting.title || ""));
+    if (action === "delete") {
+      const m = /\[tg-msg:(\d+)\]/.exec(String(posting.title || ""));
+      if (!m) return json({ error: "no_message_id_saved" }, 409);
+      const del = await fetch(`https://api.telegram.org/bot${token}/deleteMessage`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: chatId, message_id: Number(m[1]) }),
+      });
+      const delBody = await del.json();
+      if (!delBody.ok) return json({ error: "telegram_delete_failed", detail: delBody.description }, 502);
+      const newTitle = String(posting.title || "").replace(/\s*\[tg-msg:\d+\]/g, "")
+        .replace(/\s*\[tg-hold\]/g, "") + " [tg-hold]";
+      await admin.from("telegram_postings")
+        .update({ status: "draft", title: (newTitle.length > 160 ? newTitle.slice(0, 150) + " [tg-hold]" : newTitle) }).eq("id", posting_id);
+      return json({ ok: true, deleted: true });
+    }
+    if (held) return json({ error: "held_do_not_send" }, 409);
     if (posting.status === "posted") return json({ error: "already_posted" }, 409);
 
     // Card-synced postings: enforce Alison + Kera approval (2/2) and the
@@ -153,8 +170,12 @@ Deno.serve(async (req) => {
     const tgBody = await tg.json();
     if (!tgBody.ok) return json({ error: "telegram_failed", detail: tgBody.description }, 502);
 
+    const msgId = tgBody.result?.message_id;
+    const newTitle = msgId
+      ? String(posting.title || "").replace(/\s*\[tg-msg:\d+\]/g, "") + ` [tg-msg:${msgId}]`
+      : posting.title;
     await admin.from("telegram_postings")
-      .update({ status: "posted" }).eq("id", posting_id);
+      .update({ status: "posted", title: (String(newTitle).length > 160 ? String(newTitle).slice(0, 160 - (` [tg-msg:${msgId}]`).length) + ` [tg-msg:${msgId}]` : String(newTitle)) }).eq("id", posting_id);
     return json({ ok: true, message_id: tgBody.result?.message_id });
   } catch (e) {
     return json({ error: String(e) }, 500);
