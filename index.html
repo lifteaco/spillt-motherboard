@@ -156,6 +156,31 @@
   .festive-fathers{--festive:#1D4ED8;--festive2:#BFDBFE;--festive-bg:#E3ECFD;--festive-on:#fff}
   .festive-birthday{--festive:#7C3AED;--festive2:#DDD6FE;--festive-bg:#EFE9FD;--festive-on:#fff}
   .festive-regular{--festive:#1E1631;--festive2:#C9B6F5;--festive-bg:#F6F3FC;--festive-on:#FAF1DD}
+  .festive-childrens{--festive:#0369A1;--festive2:#F59E0B;--festive-bg:#E0F2FE;--festive-on:#fff}
+  .festive-youth{--festive:#0F766E;--festive2:#5EEAD4;--festive-bg:#CCFBF1;--festive-on:#fff}
+  .festive-teachers{--festive:#4338CA;--festive2:#EF4444;--festive-bg:#E0E7FF;--festive-on:#fff}
+  .festive-racial-harmony{--festive:#A21CAF;--festive2:#FACC15;--festive-bg:#FAE8FF;--festive-on:#fff}
+  .festive-total-defence{--festive:#334155;--festive2:#F97316;--festive-bg:#E2E8F0;--festive-on:#fff}
+  .festive-labour{--festive:#7F1D1D;--festive2:#FACC15;--festive-bg:#FEE2E2;--festive-on:#fff}
+  .festive-mid-autumn{--festive:#9A3412;--festive2:#FDE68A;--festive-bg:#FEF3C7;--festive-on:#fff}
+  .festive-dragon-boat{--festive:#166534;--festive2:#FACC15;--festive-bg:#DCFCE7;--festive-on:#fff}
+  .festive-qingming{--festive:#4D7C0F;--festive2:#D9F99D;--festive-bg:#ECFCCB;--festive-on:#fff}
+  .festive-hungry-ghost{--festive:#27272A;--festive2:#EF4444;--festive-bg:#F4F4F5;--festive-on:#fff}
+  .festive-halloween{--festive:#431407;--festive2:#F97316;--festive-bg:#FFEDD5;--festive-on:#fff}
+  .festive-earth{--festive:#15803D;--festive2:#38BDF8;--festive-bg:#DCFCE7;--festive-on:#fff}
+  .festive-womens{--festive:#86198F;--festive2:#F0ABFC;--festive-bg:#FAE8FF;--festive-on:#fff}
+  .festive-april-fools{--festive:#0891B2;--festive2:#F472B6;--festive-bg:#CFFAFE;--festive-on:#fff}
+  .festive-sales{--festive:#BE123C;--festive2:#FDE047;--festive-bg:#FFF1F2;--festive-on:#fff}
+  .festive-school-holidays{--festive:#0E7490;--festive2:#FDE68A;--festive-bg:#ECFEFF;--festive-on:#fff}
+  .festive-exams{--festive:#3F3F46;--festive2:#EAB308;--festive-bg:#FEF9C3;--festive-on:#fff}
+  .festive-thaipusam{--festive:#155E75;--festive2:#F59E0B;--festive-bg:#E0F2FE;--festive-on:#fff}
+  .festive-pongal{--festive:#65A30D;--festive2:#FDE047;--festive-bg:#F7FEE7;--festive-on:#fff}
+  .festive-dongzhi{--festive:#1E40AF;--festive2:#BAE6FD;--festive-bg:#DBEAFE;--festive-on:#fff}
+  .festive-search{width:100%;max-width:340px;margin-top:8px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;font-size:14px;background:#fff}
+  .festive-group{margin-top:10px}
+  .festive-group h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#6b6478)}
+  .festive-group .festive-legend{margin-top:0}
+  .festive-noresults{display:none;margin-top:8px;font-size:13px;font-weight:700}
   .festive-bar{margin:12px 0;padding:12px;border:1.5px solid var(--line);border-radius:16px;background:#fffdf7}
   .festive-bar label{margin:0 0 6px}
   .festive-bar select{max-width:340px}
@@ -164,7 +189,7 @@
   .festive-legend button.active{background:var(--festive);color:var(--festive-on)}
   .festive-dot{width:12px;height:12px;border-radius:4px;background:var(--festive);box-shadow:inset 0 0 0 2px var(--festive2);display:inline-block;flex:0 0 auto}
   .cal-chip{border-bottom:4px solid var(--festive,transparent)}
-  @media (max-width:560px){.festive-card{border-left-width:8px!important}.festive-bar select{max-width:none}}
+  @media (max-width:560px){.festive-card{border-left-width:8px!important}.festive-bar select,.festive-search{max-width:none}.festive-legend button{padding:6px 10px}}
   /* Reference video/link at the TOP of a card (Alison, 24 Dec 2026):
      references must never be buried in collapsed comments. */
   .reference-box{margin:10px 0 4px;padding:12px 14px;border:2px solid var(--persimmon);border-radius:14px;background:#fff3ec;color:var(--plum)}
@@ -337,7 +362,7 @@
       <h2 id="nav-guide-title">How to navigate 🧭</h2>
       <p class="guide-sub">Four tabs at the top — that's the whole Motherboard:</p>
       <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see follower counts, this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
-      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Comments show under every card — tick <b>Seen</b>, <b>Working on it</b> or <b>Done</b> on each comment, and use <b>Open only</b> to see what still needs doing. Clicked wrongly? Tap <b>Undo my approval</b>. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Ideas not ready yet sit under “Not final yet”. Cards are colour-coded by festive on the Singapore calendar (Christmas red/green, CNY red/gold, Hari Raya emerald, Deepavali orange/purple…) — tap a colour in the legend to filter; editors can change a card’s festive in Edit.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Comments show under every card — tick <b>Seen</b>, <b>Working on it</b> or <b>Done</b> on each comment, and use <b>Open only</b> to see what still needs doing. Clicked wrongly? Tap <b>Undo my approval</b>. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Ideas not ready yet sit under “Not final yet”. Cards are colour-coded by festive on the Singapore calendar — public holidays, festivals, school days (Children’s Day, Teachers’ Day, PSLE…), Sales and more. Search the legend or tap a colour to filter; editors can change a card’s festive in Edit.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card. Changed your mind before it sends? Tap <b>Undo — don't send</b> on the Telegram card; approvals stay, bot is blocked until you tap Resume sending.</span></div></div>
       <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🔑</div><div><b>Sign in to edit</b><span>Tap the sign-in pill at the top. Alison and Phoebe edit everything; Kera edits Telegram. Everyone registered can approve and comment.</span></div></div>
@@ -1590,23 +1615,58 @@ function withWipMarker(dateLabel, on) {
    data change. Colour only — approvals, media, WIP and Telegram
    undo/hold are untouched. */
 var FESTIVES = [
-  { key: 'newyear', label: 'New Year', emoji: '\uD83C\uDF86' },
-  { key: 'cny', label: 'Chinese New Year (CNY)', emoji: '\uD83E\uDDE7' },
-  { key: 'valentine', label: "Valentine's Day", emoji: '\uD83D\uDC98' },
-  { key: 'hari-puasa', label: 'Hari Raya Puasa', emoji: '\uD83C\uDF19' },
-  { key: 'good-friday', label: 'Good Friday / Easter', emoji: '\u271D\uFE0F' },
-  { key: 'vesak', label: 'Vesak Day', emoji: '\uD83E\uDEB7' },
-  { key: 'hari-haji', label: 'Hari Raya Haji', emoji: '\uD83D\uDD4C' },
-  { key: 'national', label: 'National Day', emoji: '\uD83C\uDDF8\uD83C\uDDEC' },
-  { key: 'deepavali', label: 'Deepavali', emoji: '\uD83E\uDE94' },
-  { key: 'christmas', label: 'Christmas', emoji: '\uD83C\uDF84' },
-  { key: 'mothers', label: "Mother's Day", emoji: '\uD83D\uDC90' },
-  { key: 'fathers', label: "Father's Day", emoji: '\uD83D\uDC54' },
-  { key: 'birthday', label: 'Birthday', emoji: '\uD83C\uDF82' },
-  { key: 'regular', label: 'Regular', emoji: '\u2022' }
+  { key: 'newyear', label: 'New Year', emoji: '\uD83C\uDF86', group: 'Public holidays' },
+  { key: 'cny', label: 'Chinese New Year (CNY)', emoji: '\uD83E\uDDE7', group: 'Public holidays' },
+  { key: 'hari-puasa', label: 'Hari Raya Puasa', emoji: '\uD83C\uDF19', group: 'Public holidays' },
+  { key: 'good-friday', label: 'Good Friday / Easter', emoji: '\u271D\uFE0F', group: 'Public holidays' },
+  { key: 'labour', label: 'Labour Day', emoji: '\uD83D\uDEE0\uFE0F', group: 'Public holidays' },
+  { key: 'vesak', label: 'Vesak Day', emoji: '\uD83E\uDEB7', group: 'Public holidays' },
+  { key: 'hari-haji', label: 'Hari Raya Haji', emoji: '\uD83D\uDD4C', group: 'Public holidays' },
+  { key: 'national', label: 'National Day', emoji: '\uD83C\uDDF8\uD83C\uDDEC', group: 'Public holidays' },
+  { key: 'deepavali', label: 'Deepavali', emoji: '\uD83E\uDE94', group: 'Public holidays' },
+  { key: 'christmas', label: 'Christmas', emoji: '\uD83C\uDF84', group: 'Public holidays' },
+  { key: 'pongal', label: 'Pongal', emoji: '\uD83C\uDF3E', group: 'Festivals & culture' },
+  { key: 'thaipusam', label: 'Thaipusam', emoji: '\uD83E\uDE94', group: 'Festivals & culture' },
+  { key: 'qingming', label: 'Qingming', emoji: '\uD83C\uDF3F', group: 'Festivals & culture' },
+  { key: 'dragon-boat', label: 'Dragon Boat Festival', emoji: '\uD83D\uDEA3', group: 'Festivals & culture' },
+  { key: 'hungry-ghost', label: 'Hungry Ghost Festival', emoji: '\uD83D\uDC7B', group: 'Festivals & culture' },
+  { key: 'mid-autumn', label: 'Mid-Autumn Festival', emoji: '\uD83E\uDD6E', group: 'Festivals & culture' },
+  { key: 'dongzhi', label: 'Dongzhi (Winter Solstice)', emoji: '\u2744\uFE0F', group: 'Festivals & culture' },
+  { key: 'halloween', label: 'Halloween', emoji: '\uD83C\uDF83', group: 'Festivals & culture' },
+  { key: 'total-defence', label: 'Total Defence Day', emoji: '\uD83D\uDEE1\uFE0F', group: 'School & family' },
+  { key: 'racial-harmony', label: 'Racial Harmony Day', emoji: '\uD83E\uDD1D', group: 'School & family' },
+  { key: 'youth', label: 'Youth Day', emoji: '\uD83C\uDFC3', group: 'School & family' },
+  { key: 'teachers', label: "Teachers' Day", emoji: '\uD83C\uDF4E', group: 'School & family' },
+  { key: 'childrens', label: "Children's Day", emoji: '\uD83E\uDDF8', group: 'School & family' },
+  { key: 'school-holidays', label: 'School Holidays', emoji: '\uD83C\uDFD6\uFE0F', group: 'School & family' },
+  { key: 'exams', label: 'PSLE / Exam Season', emoji: '\u270F\uFE0F', group: 'School & family' },
+  { key: 'valentine', label: "Valentine's Day", emoji: '\uD83D\uDC98', group: 'Family & fun' },
+  { key: 'mothers', label: "Mother's Day", emoji: '\uD83D\uDC90', group: 'Family & fun' },
+  { key: 'fathers', label: "Father's Day", emoji: '\uD83D\uDC54', group: 'Family & fun' },
+  { key: 'birthday', label: 'Birthday', emoji: '\uD83C\uDF82', group: 'Family & fun' },
+  { key: 'april-fools', label: "April Fools' Day", emoji: '\uD83E\uDD21', group: 'Awareness & fun' },
+  { key: 'womens', label: "International Women's Day", emoji: '\uD83D\uDC9C', group: 'Awareness & fun' },
+  { key: 'earth', label: 'Earth Day', emoji: '\uD83C\uDF0F', group: 'Awareness & fun' },
+  { key: 'sales', label: 'Sales (11.11 / 12.12 etc)', emoji: '\uD83C\uDFF7\uFE0F', group: 'Sales' },
+  { key: 'regular', label: 'Regular', emoji: '\u2022', group: 'Regular' }
 ];
 var FESTIVE_DETECT = [
+  ['sales', /\b11\.11\b|\b12\.12\b|\b9\.9\b|\b10\.10\b|\b8\.8\b|\b7\.7\b|\b6\.6\b|\b5\.5\b|\b4\.4\b|\b3\.3\b|\b2\.2\b|\b1\.1\b|black friday|cyber monday|singles'? day|\bsale\b|flash deal|mega sale|payday sale|clearance/i],
+  ['exams', /\bpsle\b|\bo levels?\b|\ba levels?\b|\bn levels?\b|exam season|\bexams?\b|revision week|study break/i],
+  ['childrens', /children'?s day|childrens day|\bkids'? day\b/i],
+  ['teachers', /teachers'? day|teacher'?s day/i],
+  ['youth', /youth day/i],
+  ['racial-harmony', /racial harmony/i],
+  ['total-defence', /total defence|total defense/i],
+  ['school-holidays', /school holidays?|term break|march holidays?|june holidays?|september holidays?|december holidays?|school break/i],
   ['cny', /chinese new year|lunar new year|\bcny\b|hongbao|ang ?bao|pineapple tarts?|reunion dinner|\bhuat\b/i],
+  ['mid-autumn', /mid[- ]autumn|mooncakes?|lantern festival/i],
+  ['dragon-boat', /dragon boat|duanwu|bak chang|rice dumplings?/i],
+  ['qingming', /qingming|ching ming|tomb[- ]sweeping/i],
+  ['hungry-ghost', /hungry ghost|seventh month|7th month|\bgetai\b/i],
+  ['dongzhi', /dongzhi|winter solstice|tang ?yuan/i],
+  ['thaipusam', /thaipusam/i],
+  ['pongal', /pongal/i],
   ['hari-haji', /hari raya haji|eid al-?adha|aidiladha|\bkorban\b/i],
   ['hari-puasa', /hari raya puasa|eid al-?fitr|aidilfitri|ramad[ha]n|\bpuasa\b|hari raya/i],
   ['christmas', /christmas|\bxmas\b|\bsanta\b|jingle/i],
@@ -1614,6 +1674,11 @@ var FESTIVE_DETECT = [
   ['deepavali', /deepavali|diwali|festival of lights/i],
   ['vesak', /vesak/i],
   ['good-friday', /good friday|easter/i],
+  ['labour', /labour day|labor day|may day|1 may|may 1/i],
+  ['halloween', /halloween|trick or treat/i],
+  ['earth', /earth day|earth hour/i],
+  ['womens', /international women'?s day|women'?s day|\biwd\b/i],
+  ['april-fools', /april fools?/i],
   ['valentine', /valentine/i],
   ['mothers', /mother'?s day|mothers day|mum'?s day|mom'?s day/i],
   ['fathers', /father'?s day|fathers day|dad'?s day/i],
@@ -1663,6 +1728,10 @@ function festiveBadge(key) {
   return badge;
 }
 function renderFestiveBars() {
+  var groups = [];
+  FESTIVES.forEach(function (f) {
+    if (groups.indexOf(f.group) === -1) groups.push(f.group);
+  });
   document.querySelectorAll('[data-festive-bar]').forEach(function (bar) {
     clear(bar);
     var label = el('label', null, 'Festive colours (Singapore calendar) — filter');
@@ -1671,10 +1740,16 @@ function renderFestiveBars() {
     var all = document.createElement('option');
     all.value = 'all'; all.textContent = 'All festive';
     select.appendChild(all);
-    FESTIVES.forEach(function (f) {
-      var opt = document.createElement('option');
-      opt.value = f.key; opt.textContent = f.emoji + ' ' + f.label;
-      select.appendChild(opt);
+    groups.forEach(function (g) {
+      var og = document.createElement('optgroup');
+      og.label = g;
+      FESTIVES.filter(function (f) { return f.group === g; })
+        .forEach(function (f) {
+          var opt = document.createElement('option');
+          opt.value = f.key; opt.textContent = f.emoji + ' ' + f.label;
+          og.appendChild(opt);
+        });
+      select.appendChild(og);
     });
     select.value = state.festiveFilter;
     select.addEventListener('change', function () {
@@ -1682,23 +1757,60 @@ function renderFestiveBars() {
     });
     label.appendChild(select);
     bar.appendChild(label);
-    var legend = el('div', 'festive-legend');
-    legend.setAttribute('aria-label', 'Festive colour legend');
-    FESTIVES.forEach(function (f) {
-      var chip = el('button', 'festive-' + f.key +
-        (state.festiveFilter === f.key ? ' active' : ''));
-      chip.type = 'button';
-      chip.appendChild(el('i', 'festive-dot'));
-      chip.appendChild(document.createTextNode(f.label));
-      chip.title = 'Show only ' + f.label + ' cards';
-      chip.addEventListener('click', function () {
-        setFestiveFilter(state.festiveFilter === f.key ? 'all' : f.key);
-      });
-      legend.appendChild(chip);
+    var search = document.createElement('input');
+    search.type = 'search';
+    search.className = 'festive-search';
+    search.placeholder = 'Search festive… e.g. Children, sale, PSLE';
+    search.setAttribute('aria-label', 'Search festive colours');
+    bar.appendChild(search);
+    var legendWrap = el('div');
+    legendWrap.setAttribute('aria-label', 'Festive colour legend');
+    groups.forEach(function (g) {
+      var section = el('div', 'festive-group');
+      section.setAttribute('data-festive-group', g.toLowerCase());
+      section.appendChild(el('h4', null, g));
+      var legend = el('div', 'festive-legend');
+      FESTIVES.filter(function (f) { return f.group === g; })
+        .forEach(function (f) {
+          var chip = el('button', 'festive-' + f.key +
+            (state.festiveFilter === f.key ? ' active' : ''));
+          chip.type = 'button';
+          chip.setAttribute('data-festive-search',
+            (f.label + ' ' + f.group + ' ' + f.key).toLowerCase());
+          chip.appendChild(el('i', 'festive-dot'));
+          chip.appendChild(document.createTextNode(f.emoji + ' ' + f.label));
+          chip.title = 'Show only ' + f.label + ' cards';
+          chip.addEventListener('click', function () {
+            setFestiveFilter(state.festiveFilter === f.key ? 'all' : f.key);
+          });
+          legend.appendChild(chip);
+        });
+      section.appendChild(legend);
+      legendWrap.appendChild(section);
     });
-    bar.appendChild(legend);
+    var noResults = el('p', 'festive-noresults',
+      'No festive matches that search.');
+    legendWrap.appendChild(noResults);
+    bar.appendChild(legendWrap);
+    search.addEventListener('input', function () {
+      var q = search.value.trim().toLowerCase();
+      var any = false;
+      legendWrap.querySelectorAll('.festive-group').forEach(function (section) {
+        var shown = 0;
+        section.querySelectorAll('[data-festive-search]').forEach(function (chip) {
+          var hit = !q ||
+            chip.getAttribute('data-festive-search').indexOf(q) !== -1;
+          chip.style.display = hit ? '' : 'none';
+          if (hit) shown++;
+        });
+        section.style.display = shown ? '' : 'none';
+        if (shown) any = true;
+      });
+      noResults.style.display = any ? 'none' : 'block';
+    });
   });
 }
+
 function setFestiveFilter(key) {
   state.festiveFilter = key;
   renderFestiveBars();
@@ -3261,7 +3373,7 @@ function renderItemEditForm(item) {
     [['', 'Auto — detect from title/caption (' +
       festiveMeta(festiveKeyForItem(item)).label + ')']].concat(
       FESTIVES.map(function (f) {
-        return [f.key, f.emoji + ' ' + f.label];
+        return [f.key, f.group + ' — ' + f.emoji + ' ' + f.label];
       })),
     (function () {
       var m = /\[festive:([a-z-]+)\]/.exec(item.date_label || '');
