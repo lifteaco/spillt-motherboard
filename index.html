@@ -247,14 +247,35 @@
   .pin-btn.on{background:var(--plum);color:var(--butter);border:1.5px solid var(--plum)}
   /* Minimised cards (Alison, 24 Dec 2026): heading row only, tap to open. */
   .card-head{cursor:pointer;padding-right:8px}
-  .card-head h3{margin-bottom:2px}
+  .card-head h3{margin-bottom:2px;padding-right:0}
   .card-summary{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0 2px;font-size:13px;font-weight:700;color:var(--ink-soft)}
   .card-summary .pill{margin:0}
-  .card-toggle{margin:0 0 0 auto;padding:8px 13px;font-size:13px;background:var(--plum);color:var(--butter);flex:0 0 auto}
+  .card-toggle{margin:0 0 0 auto;padding:12px 16px;min-height:48px;font-size:14px;background:var(--plum);color:var(--butter);flex:0 0 auto}
   .card-collapsed .card-body{display:none}
   .card-collapsed{padding-bottom:12px}
   .telegram-item .card-head .title{font-size:17px}
-  @media (max-width:560px){.card-toggle{margin-left:0}}
+  /* Simple cards (Alison, 24 Dec 2026): heading = title/date/platform/
+     approvals + one big Ready to post checkbox. Tap heading for the
+     rest: Media / Caption / Approvals / Comments, everything else
+     behind More options. Nothing is deleted, just tucked away. */
+  .ready-check{display:flex;align-items:center;gap:12px;flex:1 1 100%;margin:8px 0 2px;padding:12px 14px;min-height:56px;border:2px dashed var(--lavender);border-radius:14px;background:#fff;color:var(--plum);font-size:16px;font-weight:900;cursor:pointer}
+  .ready-check input{width:28px;height:28px;margin:0;accent-color:#2e7d4f;flex:0 0 auto;cursor:pointer}
+  .ready-check .ready-sub{display:block;font-size:12.5px;font-weight:700;color:var(--ink-soft)}
+  .ready-check.on{border:2px solid #2e7d4f;background:#dff0e4}
+  .ready-check.locked{opacity:.75;cursor:default}
+  .ready-check.locked input{cursor:default}
+  .card-section{margin-top:16px}
+  .card-section>h4{margin:0 0 4px;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft)}
+  .card-section .actions button,.card-section .actions .card-upload{min-height:48px}
+  .more-options{margin-top:18px;border-top:1.5px solid var(--line);padding-top:6px}
+  .more-options>summary{cursor:pointer;padding:14px 6px;min-height:48px;font-weight:900;font-size:15px;color:var(--plum);list-style:none}
+  .more-options>summary::-webkit-details-marker{display:none}
+  .more-options>summary::after{content:' \25BC';font-size:12px}
+  .more-options[open]>summary::after{content:' \25B2'}
+  .more-options .wip-corner,.more-options .pin-btn{position:static}
+  .more-options .more-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .more-options .more-row button{margin-top:0;min-height:48px}
+  @media (max-width:560px){.card-toggle{margin-left:0}.review-item h3{margin-top:0}}
   @media (max-width:560px){.find-bar{top:48px;padding:10px}.find-grid{grid-template-columns:1fr 1fr}.find-search-row button{padding:10px}.pin-btn{top:50px;right:10px}}
   @keyframes jump-flash{0%{box-shadow:0 0 0 4px var(--persimmon)}100%{box-shadow:0 0 0 0 rgba(255,106,61,0)}}
   .jump-highlight{animation:jump-flash 2.2s ease-out;border-color:var(--persimmon)!important}
@@ -403,7 +424,7 @@
       <h2 id="nav-guide-title">How to navigate 🧭</h2>
       <p class="guide-sub">Five tabs at the top — that's the whole Motherboard:</p>
       <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see follower counts, this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
-      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Comments show under every card — tick <b>Seen</b>, <b>Working on it</b> or <b>Done</b> on each comment, and use <b>Open only</b> to see what still needs doing. Clicked wrongly? Tap <b>Undo my approval</b>. Alison (signed in as editor) can also tap <b>⚡ Override approval</b> on a card to unlock Instagram/TikTok and Telegram without changing anyone’s vote — it shows who/when on the card, she can undo it, and a later Needs changes or Undo vote clears it. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Only final / scheduled / ready cards live here — drafts, Working-in-progress and not-final cards sit in the <b>Drafts</b> tab beside Final posts. Editors can move a card between Drafts and Final posts on the card; approvals and comments stay attached. Cards are colour-coded by festive on the Singapore calendar — public holidays, festivals, school days (Children’s Day, Teachers’ Day, PSLE…), Sales and more. Hard to find a card? Use <b>🔎 Find a card</b> at the top of Home, Final posts, Drafts or Telegram — search title/caption/festive, filter by status, platform, date, approvals or Working in progress, sort by scheduled soonest, and tap a result to jump straight to it. Tap <b>📌 Pin</b> on a card to keep it at the top on this device. Search the festive legend or tap a colour to filter; editors can change a card’s festive in Edit.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Comments show under every card — tick <b>Seen</b>, <b>Working on it</b> or <b>Done</b> on each comment, and use <b>Open only</b> to see what still needs doing. Clicked wrongly? Tap <b>Undo my approval</b>. Alison (signed in as editor) can also tap <b>⚡ Override approval</b> under <b>More options</b> on a card to unlock Instagram/TikTok and Telegram without changing anyone’s vote — it shows who/when on the card, she can undo it, and a later Needs changes or Undo vote clears it. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Only final / scheduled / ready cards live here — drafts, Working-in-progress and not-final cards sit in the <b>Drafts</b> tab beside Final posts. Tick <b>Ready to post</b> right on the card heading to move it between Drafts and Final posts — no need to open or edit; approvals and comments stay attached. Inside a card: Media, Caption, Approvals, Comments, and everything else under More options. Cards are colour-coded by festive on the Singapore calendar — public holidays, festivals, school days (Children’s Day, Teachers’ Day, PSLE…), Sales and more. Hard to find a card? Use <b>🔎 Find a card</b> at the top of Home, Final posts, Drafts or Telegram — search title/caption/festive, filter by status, platform, date, approvals or Working in progress, sort by scheduled soonest, and tap a result to jump straight to it. Tap <b>📌 Pin</b> under More options to keep a card at the top on this device. Search the festive legend or tap a colour to filter; editors can change a card’s festive in Edit.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card. Changed your mind before it sends? Tap <b>Undo — don't send</b> on the Telegram card; approvals stay, bot is blocked until you tap Resume sending.</span></div></div>
       <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🔑</div><div><b>Sign in to edit</b><span>Tap the sign-in pill at the top. Alison and Phoebe edit everything; Kera edits Telegram. Everyone registered can approve and comment.</span></div></div>
@@ -497,7 +518,7 @@
 
   <section class="card" id="review" aria-labelledby="review-heading">
     <h2 id="review-heading">Final posts</h2>
-    <p class="small">Only final, scheduled and ready-to-post cards live here. QC it, approve it, post it. Drafts, Working-in-progress and not-final cards are in the <b>Drafts</b> tab beside Final posts. Cards are colour-coded by festive (Singapore calendar) — tap a colour below to filter.</p>
+    <p class="small">Cards show just title, date, platform and approvals — tap a card to open it. Tick <b>Ready to post</b> on a card to put it here; untick to send it back to <b>Drafts</b>. Cards are colour-coded by festive (Singapore calendar) — tap a colour below to filter.</p>
     <div class="find-bar" data-find-bar="review">
       <h3>🔎 Find a card</h3>
       <div class="find-search-row">
@@ -565,7 +586,7 @@
 
   <section class="card" id="drafts" aria-labelledby="drafts-heading" hidden>
     <h2 id="drafts-heading">Drafts</h2>
-    <p class="small">Draft, Working-in-progress and not-final cards live here — nothing here is final yet. Upload the final video/photo on the card, then editors tap <b>Move to Final posts</b> on the card when it is ready. Approvals and comments stay attached when a card moves. A Working-in-progress card that is already scheduled stays in Final posts so it is not missed.</p>
+    <p class="small">Nothing here is final yet. When a card is done, just tick <b>Ready to post</b> on it — it moves to Final posts, approvals and comments stay attached. Tap a card to open Media / Caption / Approvals / Comments; edit, music and festive are under <b>More options</b>.</p>
     <div class="find-bar" data-find-bar="drafts">
       <h3>🔎 Find a card</h3>
       <div class="find-search-row">
@@ -2178,9 +2199,50 @@ function makeCollapsible(card, id, summaryNodes) {
   }
   head.addEventListener('click', flip);
   head.addEventListener('keydown', function (event) {
+    if (event.target.closest &&
+        event.target.closest('a, button, input, select, textarea, label')) return;
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); flip(event); }
   });
   return card;
+}
+function cardSection(title) {
+  var sec = el('section', 'card-section');
+  sec.appendChild(el('h4', null, title));
+  return sec;
+}
+/* Ready to post checkbox (Alison, 24 Dec 2026): tick it right on the
+   collapsed heading — no opening the card, no Edit. Tick = Final posts
+   (scheduled if already approved), untick = back to Drafts. Approvals
+   and comments are never touched. Editors only. */
+function readyCheckbox(item) {
+  if (!item || item.section !== 'review') return null;
+  var posted = /posted/i.test(item.status || '');
+  var on = posted || isFinalTabItem(item);
+  var canTick = !!(state.isEditor && state.itemsFromDb && !posted);
+  var label = el('label', 'ready-check' + (on ? ' on' : '') +
+    (canTick ? '' : ' locked'));
+  var box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = on;
+  box.disabled = !canTick;
+  box.setAttribute('aria-label', 'Ready to post \u2014 ' + item.title);
+  var text = el('span', null, posted ? 'Posted \u2713' : 'Ready to post');
+  text.appendChild(el('span', 'ready-sub', posted
+    ? 'Already posted'
+    : on ? (scheduledPostInfo(item)
+        ? 'In Final posts \u00B7 scheduled \u2014 untick to move to Drafts'
+        : 'In Final posts \u2014 untick to move to Drafts')
+    : canTick ? 'Tick to move to Final posts'
+    : 'In Drafts \u2014 an editor ticks this when final'));
+  label.appendChild(box);
+  label.appendChild(text);
+  label.title = canTick
+    ? 'Tick = Ready to post in Final posts. Untick = back to Drafts. Approvals stay.'
+    : 'Ready to post \u2014 editors tick this';
+  box.addEventListener('change', function () {
+    moveCardTab(item, !box.checked, box);
+  });
+  return label;
 }
 function findNorm(text) {
   return String(text || '').toLowerCase().normalize('NFD')
@@ -3692,11 +3754,15 @@ function renderReviewItem(item) {
         showBanner(editorError(err), true);
       });
   });
-  card.appendChild(wipLabel);
-  card.appendChild(pinButton(item.id, item.title));
   card.appendChild(el('h3', null, item.title));
+  var secMedia = cardSection('Media');
+  var secCaption = cardSection('Caption');
+  var secApprovals = cardSection('Approvals');
+  card.appendChild(secMedia);
+  card.appendChild(secCaption);
+  card.appendChild(secApprovals);
   var referenceBox = renderReferenceBox(item);
-  if (referenceBox) card.appendChild(referenceBox);
+  if (referenceBox) secMedia.appendChild(referenceBox);
 
   var pills = el('div');
   pills.appendChild(festiveBadge(festiveKey));
@@ -3706,10 +3772,11 @@ function renderReviewItem(item) {
     : (item.media_url && !/idea/i.test(item.status || '')) ? 'Ready to post' : 'Not final yet';
   pills.appendChild(el('span', 'pill status-' + statusClassFor(item.status), finalLabel));
   pills.appendChild(el('span', 'pill target', 'Targets: ' + (item.target_metric || '')));
-  card.appendChild(pills);
-  card.appendChild(el('p', 'small', displayDateLabel(item)));
+  var moreInfo = el('div');
+  moreInfo.appendChild(pills);
+  moreInfo.appendChild(el('p', 'small', displayDateLabel(item)));
   if (platformIncludesTelegram(item.platform)) {
-    card.appendChild(el('p', 'small', cardSendLabel(item)));
+    moreInfo.appendChild(el('p', 'small', cardSendLabel(item)));
   }
 
   var media = mediaList(item);
@@ -3736,17 +3803,20 @@ function renderReviewItem(item) {
       carousel.appendChild(el('div', 'carousel-dots', media.map(function () { return '\u2022'; }).join('')));
       carousel.appendChild(el('p', 'small', media.length + ' photos/reels in this post — swipe sideways like Instagram. Numbers show the posting sequence.'));
     }
-    card.appendChild(carousel);
+    secMedia.appendChild(carousel);
+  } else if (!referenceBox) {
+    secMedia.appendChild(el('p', 'empty', 'No media yet.'));
   }
 
-  card.appendChild(el('p', 'hook', 'Hook: “' + item.hook + '”'));
-  if (item.caption) card.appendChild(el('p', null, 'Caption: ' + item.caption));
-  if (item.notes) card.appendChild(el('p', 'small', item.notes));
+  if (item.hook) secCaption.appendChild(el('p', 'hook', 'Hook: \u201C' + item.hook + '\u201D'));
+  if (item.caption) secCaption.appendChild(el('p', null, item.caption));
+  if (!item.hook && !item.caption) secCaption.appendChild(el('p', 'empty', 'No caption yet.'));
+  if (item.notes) secCaption.appendChild(el('p', 'small', item.notes));
 
   var counts = voteCountsFor(item);
   var team = schedulingApprovalFor(item);
   var tgTeam = platformIncludesTelegram(item.platform) ? telegramApprovalFor(item) : null;
-  card.appendChild(el('p', 'vote-counts',
+  secApprovals.appendChild(el('p', 'vote-counts',
     counts.approve + ' approve · ' + counts.needs_changes + ' needs changes'));
   var approvalBox = el('div', 'approval-status' + (team.allApproved ? ' unlocked' : ''));
   approvalBox.appendChild(el('div', null, team.override.active && !team.votesAllApproved
@@ -3775,7 +3845,7 @@ function renderReviewItem(item) {
     approvalBox.appendChild(el('div', 'small approval-override',
       overrideText(team.override)));
   }
-  card.appendChild(approvalBox);
+  secApprovals.appendChild(approvalBox);
   if (isIgTikTok(item)) {
     var dest2 = platformDestinations(item.platform);
     var sched = scheduledPostInfo(item);
@@ -3841,7 +3911,7 @@ function renderReviewItem(item) {
           'Instagram @spill.t.co at the card time, music attached to ' +
           'the post. TikTok stays manual for now.'
         : 'TikTok stays manual for now — open TikTok to post.')));
-    card.appendChild(schedBox);
+    secApprovals.appendChild(schedBox);
   }
   if (platformIncludesTelegram(item.platform)) {
     var tgPosting = linkedPostingForItem(item);
@@ -3861,7 +3931,7 @@ function renderReviewItem(item) {
       linkToTarget(tgLink, 'telegram-' + tgPosting.id);
       tgLine.appendChild(tgLink);
     }
-    card.appendChild(tgLine);
+    secApprovals.appendChild(tgLine);
   }
 
   var noteInput = document.createElement('input');
@@ -3870,6 +3940,8 @@ function renderReviewItem(item) {
   noteInput.placeholder = 'Vote note (optional) — what would make “' + item.title + '” better?';
   noteInput.setAttribute('data-draft-key', item.id + '|note');
 
+  var moreRow = el('div', 'more-row');
+  secApprovals.appendChild(noteInput);
   var actions = el('div', 'actions');
   var approveBtn = el('button', 'approve-btn', 'Approve');
   approveBtn.type = 'button';
@@ -3906,7 +3978,7 @@ function renderReviewItem(item) {
     overrideBtn.addEventListener('click', function () {
       setApprovalOverride(item, !team.override.active, overrideBtn);
     });
-    actions.appendChild(overrideBtn);
+    moreRow.appendChild(overrideBtn);
   }
   var qcBtn = el('button', 'ghost', 'QC check');
   qcBtn.type = 'button';
@@ -3921,7 +3993,7 @@ function renderReviewItem(item) {
       approvalNames: approvalNamesText(team),
       mediaUrl: media.length ? media[0].url : '', mediaType: media.length ? media[0].type : '', qcKey: 'card:' + item.id }, qcOut, qcBtn);
   });
-  actions.appendChild(qcBtn);
+  moreRow.appendChild(qcBtn);
   var cardFileId = 'card-file-' + String(item.id).replace(/[^A-Za-z0-9_-]/g, '-');
   var cardUpload = el('label', 'card-upload', '\uD83D\uDCCE Add photos/reels');
   cardUpload.setAttribute('for', cardFileId);
@@ -3948,31 +4020,23 @@ function renderReviewItem(item) {
       '\nUnlimited photos/reels per card, like Instagram. Wrong one? Tap Undo upload straight after.', false);
     alfieSendFiles(files, '', { type: 'card', id: item.id, title: item.title });
   });
-  actions.appendChild(cardUpload);
-  actions.appendChild(cardFile);
+  var mediaActions = el('div', 'actions');
+  mediaActions.appendChild(cardUpload);
+  mediaActions.appendChild(cardFile);
+  secMedia.appendChild(mediaActions);
   var itemCommentsAll = visibleComments(commentsFor(item));
   var openCount = itemCommentsAll.filter(function (c) {
     return commentStatusFor(c).status !== 'done';
   }).length;
-  var commentToggle = el('button', 'ghost',
-    '\uD83D\uDCAC Comments (' + itemCommentsAll.length +
-    (openCount ? ' \u00B7 ' + openCount + ' open' : '') + ')');
-  commentToggle.type = 'button';
-  commentToggle.addEventListener('click', function () {
-    var target = document.getElementById('comments-' + item.id);
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-  actions.appendChild(commentToggle);
-  card.appendChild(actions);
-  card.appendChild(qcOut);
+  secApprovals.appendChild(actions);
 
   /* Comments always show under the card (Alison, 24 Dec 2026) — never
      hidden behind a toggle. Tick Seen / Working on it / Done on each. */
   var box = el('div', 'comments-under');
   box.id = 'comments-' + item.id;
   box.appendChild(el('h4', null,
-    '\uD83D\uDCAC Comments on \u201C' + item.title + '\u201D (' +
-    itemCommentsAll.length + (openCount ? ' \u00B7 ' + openCount + ' open' : '') + ')'));
+    'Comments (' + itemCommentsAll.length +
+    (openCount ? ' \u00B7 ' + openCount + ' open' : '') + ')'));
   box.appendChild(renderCommentFilter());
   var itemComments = itemCommentsAll.filter(commentMatchesFilter);
   var itemVotes = state.votes.filter(function (v) { return matchesItem(v.item, item) && v.note; });
@@ -4016,6 +4080,20 @@ function renderReviewItem(item) {
   });
   box.appendChild(commentBtn);
   card.appendChild(box);
+  var more = document.createElement('details');
+  more.className = 'more-options';
+  if (state.editingItemId === item.id) more.open = true;
+  var moreSummary = document.createElement('summary');
+  moreSummary.textContent = 'More options';
+  more.appendChild(moreSummary);
+  more.appendChild(moreInfo);
+  var moreTop = el('div', 'more-row');
+  moreTop.appendChild(wipLabel);
+  moreTop.appendChild(pinButton(item.id, item.title));
+  more.appendChild(moreTop);
+  more.appendChild(moreRow);
+  more.appendChild(qcOut);
+  card.appendChild(more);
   if (state.isEditor) {
     var editActions = el('div', 'actions');
     var editBtn = el('button', 'ghost', state.editingItemId === item.id ? 'Close editor' : 'Edit on this page');
@@ -4036,8 +4114,8 @@ function renderReviewItem(item) {
       });
       editActions.appendChild(moveBtn);
     }
-    card.appendChild(editActions);
-    if (state.editingItemId === item.id) card.appendChild(renderItemEditForm(item));
+    more.appendChild(editActions);
+    if (state.editingItemId === item.id) more.appendChild(renderItemEditForm(item));
   }
   var openComments = visibleComments(commentsFor(item)).filter(function (c) {
     return commentStatusFor(c).status !== 'done';
@@ -4045,14 +4123,13 @@ function renderReviewItem(item) {
   var summaryTeam = schedulingApprovalFor(item);
   var summaryAt = itemDateAt(item);
   return makeCollapsible(card, item.id, [
-    festiveBadge(festiveKeyForItem(item)),
-    el('span', 'pill', item.platform || ''),
     el('span', 'pill', summaryAt ? fmtSendAt(summaryAt) : (displayDateLabel(item) || 'No date')),
+    el('span', 'pill', item.platform || ''),
     el('span', 'pill', 'Approvals ' + summaryTeam.approved.length + '/' + summaryTeam.needed +
       (summaryTeam.allApproved ? ' \u2713' : '')),
-    isWorkingInProgress(item) ? el('span', 'pill', 'Working in progress') : null,
-    isDraftCard(item) ? el('span', 'pill', 'Draft') : null,
-    el('span', 'pill', openComments + (openComments === 1 ? ' open comment' : ' open comments'))
+    openComments ? el('span', 'pill', openComments +
+      (openComments === 1 ? ' open comment' : ' open comments')) : null,
+    readyCheckbox(item)
   ]);
 }
 
@@ -4159,7 +4236,7 @@ function renderItemEditForm(item) {
   wipCheck.checked = isWorkingInProgress(item);
   wipRow.appendChild(wipCheck);
   wipRow.appendChild(document.createTextNode(
-    ' Working in progress (checkbox + badge in the card corner)'));
+    ' Working in progress (shows under More options on the card)'));
   var draftRow = el('label', 'check-row');
   var draftCheck = document.createElement('input');
   draftCheck.type = 'checkbox';
@@ -4444,27 +4521,38 @@ function isFinalTabItem(item) {
   return true;
 }
 function moveCardTab(item, toDrafts, button) {
-  if (!requireClient()) return;
+  var isBox = button && button.type === 'checkbox';
+  function revert() { if (isBox) button.checked = toDrafts; }
+  if (!requireClient()) { revert(); return; }
   if (!toDrafts && !item.media_url) {
-    showBanner('Upload the final video/photo on this card first, then move it to Final posts.', true);
+    revert();
+    showBanner('Upload the final video/photo on this card first, then tick Ready to post.', true);
     return;
   }
-  button.disabled = true;
+  if (button) button.disabled = true;
+  /* Ticking Ready to post also clears Working in progress, so the card
+     really lands in Final posts; if it is already fully approved it
+     goes straight to Scheduled. Unticking parks it in Drafts (drafts
+     never auto-schedule). Votes/comments are never touched. */
   var patch = toDrafts
     ? { status: 'Not final yet', date_label: withDraftMarker(item.date_label, true) }
-    : { status: 'Ready to post', date_label: withDraftMarker(item.date_label, false) };
+    : { status: (isIgTikTok(item) && teamApprovalFor(item).allApproved)
+          ? 'Scheduled' : 'Ready to post',
+        date_label: withWipMarker(withDraftMarker(item.date_label, false), false) };
   client.from('content_items').update(patch).eq('id', item.id).select().single()
     .then(function (result) {
-      button.disabled = false;
-      if (result.error) { showBanner(editorError(result.error), true); return; }
+      if (button) button.disabled = false;
+      if (result.error) { revert(); showBanner(editorError(result.error), true); return; }
       Object.assign(item, result.data || patch);
       showBanner(toDrafts
-        ? '\u201C' + item.title + '\u201D moved to Drafts \u2014 approvals and comments kept.'
-        : '\u201C' + item.title + '\u201D moved to Final posts \u2014 approvals and comments kept.', false);
+        ? '\u201C' + item.title + '\u201D moved back to Drafts \u2014 approvals and comments kept.'
+        : '\u201C' + item.title + '\u201D is Ready to post in Final posts \u2014 approvals and comments kept.', false);
       renderReview(); renderTelegram(); renderUpdates();
+      autoScheduleApprovedCards();
       jumpToId(item.id);
     }).catch(function (err) {
-      button.disabled = false;
+      if (button) button.disabled = false;
+      revert();
       showBanner(editorError(err), true);
     });
 }
@@ -5164,15 +5252,11 @@ function renderTelegram() {
     var tgSummaryAt = sendInfo.mode === 'scheduled' ? sendInfo.at
       : p.posting_date ? new Date(p.posting_date + 'T09:00:00+08:00') : null;
     makeCollapsible(item, 'telegram-' + p.id, [
-      festiveBadge(tgFestiveKey),
-      el('span', 'pill', 'Telegram'),
       el('span', 'pill', tgSummaryAt ? fmtSendAt(tgSummaryAt) : 'Post straight away'),
-      el('span', 'pill', p.status),
+      el('span', 'pill', 'Telegram'),
       team ? el('span', 'pill', 'Approvals ' + team.approved.length + '/' + team.needed +
         (team.allApproved ? ' \u2713' : '')) : null,
-      linkedCard && isWorkingInProgress(linkedCard)
-        ? el('span', 'pill', 'Working in progress') : null,
-      telegramHeld(p) ? el('span', 'pill', 'Held — will not send') : null
+      telegramHeld(p) ? el('span', 'pill', 'Held \u2014 will not send') : null
     ]);
     list.appendChild(item);
   });
