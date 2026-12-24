@@ -144,12 +144,15 @@ Deno.serve(async (req) => {
     const graphVersion = Deno.env.get("META_GRAPH_VERSION") || "v26.0";
     const graph = `https://graph.facebook.com/${graphVersion}`;
 
-    const [{ data: items }, { data: votes }, { data: queue }] =
+    const [{ data: items }, { data: votes }, { data: queue },
+      { data: comments }] =
       await Promise.all([
         admin.from("content_items").select("*").eq("section", "review"),
         admin.from("approval_votes").select("*")
           .order("created_at", { ascending: false }).limit(500),
         admin.from("instagram_publish_queue").select("*"),
+        admin.from("team_comments").select("*")
+          .order("created_at", { ascending: false }).limit(500),
       ]);
     const queueByCard = new Map((queue || []).map((q: any) => [q.card_id, q]));
 
@@ -171,8 +174,31 @@ Deno.serve(async (req) => {
       }
       const approved = Object.keys(TEAM_APPROVERS)
         .filter((n) => latest[n] === "approve");
+      // Alison admin override (24 Dec 2026): latest [approval-override:on]
+      // marker by Alison unlocks the 3/3 gate; a later needs-changes/undo
+      // vote clears it. Votes themselves are untouched.
+      let overrideActive = false;
+      for (const c of comments || []) {
+        if (c.topic !== item.id && c.topic !== item.title) continue;
+        const m = /^\[approval-override:(on|off)\]/.exec(String(c.body || "").trim());
+        if (!m) continue;
+        if (canonicalApprover(c.author_name) !== "Alison") continue;
+        if (m[1] === "on") {
+          const at = new Date(c.created_at).getTime();
+          overrideActive = !(votes || []).some((v: any) =>
+            (v.item === item.id || v.item === item.title) &&
+            v.vote === "needs_changes" &&
+            new Date(v.created_at).getTime() > at);
+          if (overrideActive) {
+            const t = new Date(c.created_at);
+            if (!isNaN(t.getTime()) &&
+                (!finalApprovalAt || t > finalApprovalAt)) finalApprovalAt = t;
+          }
+        }
+        break;
+      }
       return {
-        allApproved: approved.length === 3,
+        allApproved: approved.length === 3 || overrideActive,
         approved,
         finalApprovalAt,
       };

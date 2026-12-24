@@ -121,7 +121,32 @@ Deno.serve(async (req) => {
       }
       const approved = Object.keys(TEAM_APPROVERS)
         .filter((name) => latest[name] === "approve");
+      // Alison admin override (24 Dec 2026): latest [approval-override:on]
+      // marker by Alison in team_comments unlocks the 2/2 gate; a later
+      // needs-changes/undo vote clears it. Votes themselves are untouched.
+      let overrideActive = false;
       if (approved.length < Object.keys(TEAM_APPROVERS).length) {
+        const { data: markers } = await admin
+          .from("team_comments").select("*")
+          .eq("topic", cardMatch[1])
+          .order("created_at", { ascending: false }).limit(50);
+        for (const c of markers || []) {
+          const m = /^\[approval-override:(on|off)\]/.exec(String(c.body || "").trim());
+          if (!m) continue;
+          const norm = String(c.author_name || "").toLowerCase()
+            .replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
+          if (!["alison", "alison heng", "liftea", "liftea co"].includes(norm)) continue;
+          if (m[1] === "on") {
+            const at = new Date(c.created_at).getTime();
+            overrideActive = !(votes || []).some((v: any) =>
+              v.vote === "needs_changes" &&
+              new Date(v.created_at).getTime() > at);
+          }
+          break;
+        }
+      }
+      if (!overrideActive &&
+          approved.length < Object.keys(TEAM_APPROVERS).length) {
         return json({
           error: "approval_required",
           approved,

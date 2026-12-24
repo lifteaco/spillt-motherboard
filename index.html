@@ -102,6 +102,9 @@
   button.secondary{background:var(--lavender);color:var(--plum)}
   button.ghost{background:transparent;color:var(--plum);border:1.5px solid var(--plum);padding:7px 13px;margin-top:0;font-size:13px}
   button.approve-btn{background:#2e7d4f;color:#fff;margin-top:0}
+  button.override-btn{background:var(--persimmon);color:#fff;margin-top:0;font-weight:800}
+  button.undo-override-btn{background:#fff;color:var(--plum);border:2px solid var(--persimmon);margin-top:0;font-weight:800}
+  .approval-override{margin-top:6px;font-weight:800}
   button.changes-btn{background:#f6d9c8;color:var(--plum);margin-top:0}
   button.undo-vote-btn{background:transparent;color:var(--plum);border:1.5px dashed var(--plum);margin-top:0;font-size:13px;padding:9px 14px}
   .pill{display:inline-block;background:var(--lavender);color:var(--plum);border-radius:999px;padding:5px 12px;margin:4px 4px 0 0;font-weight:600;font-size:13px}
@@ -362,7 +365,7 @@
       <h2 id="nav-guide-title">How to navigate 🧭</h2>
       <p class="guide-sub">Four tabs at the top — that's the whole Motherboard:</p>
       <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see follower counts, this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
-      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Comments show under every card — tick <b>Seen</b>, <b>Working on it</b> or <b>Done</b> on each comment, and use <b>Open only</b> to see what still needs doing. Clicked wrongly? Tap <b>Undo my approval</b>. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Ideas not ready yet sit under “Not final yet”. Cards are colour-coded by festive on the Singapore calendar — public holidays, festivals, school days (Children’s Day, Teachers’ Day, PSLE…), Sales and more. Search the legend or tap a colour to filter; editors can change a card’s festive in Edit.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Comments show under every card — tick <b>Seen</b>, <b>Working on it</b> or <b>Done</b> on each comment, and use <b>Open only</b> to see what still needs doing. Clicked wrongly? Tap <b>Undo my approval</b>. Alison (signed in as editor) can also tap <b>⚡ Override approval</b> on a card to unlock Instagram/TikTok and Telegram without changing anyone’s vote — it shows who/when on the card, she can undo it, and a later Needs changes or Undo vote clears it. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Ideas not ready yet sit under “Not final yet”. Cards are colour-coded by festive on the Singapore calendar — public holidays, festivals, school days (Children’s Day, Teachers’ Day, PSLE…), Sales and more. Search the legend or tap a colour to filter; editors can change a card’s festive in Edit.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card. Changed your mind before it sends? Tap <b>Undo — don't send</b> on the Telegram card; approvals stay, bot is blocked until you tap Resume sending.</span></div></div>
       <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🔑</div><div><b>Sign in to edit</b><span>Tap the sign-in pill at the top. Alison and Phoebe edit everything; Kera edits Telegram. Everyone registered can approve and comment.</span></div></div>
@@ -1192,7 +1195,8 @@ function commentStatusMarker(c) {
 }
 function isCommentStatusMarker(c) { return !!commentStatusMarker(c); }
 function visibleComments(list) {
-  return (list || []).filter(function (c) { return !isCommentStatusMarker(c); });
+  return (list || []).filter(function (c) { return !isCommentStatusMarker(c) &&
+    !/^\[approval-override:(on|off)\]/.test(String((c && c.body) || '').trim()); });
 }
 function commentStatusFor(comment) {
   /* state.comments is newest-first, so the first matching marker wins. */
@@ -1413,6 +1417,99 @@ function voteCountsFor(item) {
   });
   return counts;
 }
+
+/* Alison admin override (Alison, 24 Dec 2026): Alison — and only Alison,
+   signed in as editor — can override the approval gate on a card. The
+   override is a marker row in team_comments ([approval-override:on] plus
+   an optional reason), the same pattern as [wip:yes] / comment status,
+   so it persists for the whole team with who/when and no schema change.
+   Votes are never touched: the real count stays visible next to the
+   override. A later Needs changes or Undo vote (anyone) clears the
+   override, and Alison can undo it herself ([approval-override:off]).
+   While active it unlocks Instagram/TikTok (3/3) and Telegram (2/2),
+   including auto-schedule and the Telegram ready state. */
+var ALISON_EDITOR_EMAILS = ['liftea.co@gmail.com', 'alisonhengzl@gmail.com'];
+function isAlisonEditor() {
+  var email = state.user && state.user.email
+    ? state.user.email.toLowerCase() : '';
+  return !!state.isEditor && ALISON_EDITOR_EMAILS.indexOf(email) !== -1;
+}
+function approvalOverrideFor(item) {
+  var marker = null;
+  for (var i = 0; i < state.comments.length; i++) {
+    var c = state.comments[i];
+    if (!matchesItem(c.topic, item)) continue;
+    var m = /^\[approval-override:(on|off)\]\s*([\s\S]*)$/
+      .exec(String(c.body || '').trim());
+    if (!m) continue;
+    if (canonicalApprover(c.author_name) !== 'Alison') continue;
+    marker = { on: m[1] === 'on', reason: (m[2] || '').trim(),
+      by: c.author_name, when: c.created_at };
+    break; /* state.comments is newest-first: latest marker wins */
+  }
+  if (!marker || !marker.on) return { active: false };
+  var at = new Date(marker.when).getTime();
+  var clearedBy = '';
+  state.votes.forEach(function (v) {
+    if (clearedBy || !matchesItem(v.item, item)) return;
+    if (v.vote !== 'needs_changes') return; /* needs-changes + undo rows */
+    var t = new Date(v.created_at).getTime();
+    if (!isNaN(t) && !isNaN(at) && t > at) {
+      clearedBy = canonicalApprover(v.author_name) || v.author_name;
+    }
+  });
+  if (clearedBy) return { active: false, clearedBy: clearedBy,
+    by: marker.by, when: marker.when, reason: marker.reason };
+  return { active: true, by: marker.by, when: marker.when,
+    reason: marker.reason };
+}
+function overrideText(override) {
+  if (!override || !override.active) return '';
+  return '⚡ Alison override by ' + override.by + ' · ' +
+    fmtDateTime(override.when) +
+    (override.reason ? ' — “' + override.reason + '”' : '') +
+    '. Votes above are kept as they are.';
+}
+function setApprovalOverride(item, on, button) {
+  if (!isAlisonEditor()) {
+    showBanner('Only Alison, signed in as editor, can override approval.', true);
+    return;
+  }
+  if (!requireClient()) return;
+  var reason = '';
+  if (on) {
+    if (!window.confirm('Override approval on “' + item.title + '”?\n\n' +
+      'This unlocks Instagram/TikTok (3/3) and Telegram (2/2) straight ' +
+      'away, including auto-schedule. Everyone’s votes stay exactly as ' +
+      'they are and the override shows on the card with your name and ' +
+      'the time. A later Needs changes or Undo vote clears it, and you ' +
+      'can undo the override yourself.')) return;
+    reason = window.prompt(
+      'Reason for the override (optional — shown on the card):', '') || '';
+  } else if (!window.confirm('Undo the approval override on “' +
+      item.title + '”? The card goes back to the normal vote count and ' +
+      'unschedules unless everyone has approved.')) return;
+  button.disabled = true;
+  client.from('team_comments').insert({
+    author_name: 'Alison', topic: item.id,
+    body: '[approval-override:' + (on ? 'on' : 'off') + ']' +
+      (reason.trim() ? ' ' + reason.trim().slice(0, 500) : '')
+  }).select().then(function (result) {
+    button.disabled = false;
+    if (result.error) { showBanner(friendlyError(result.error), true); return; }
+    if (result.data && result.data.length) {
+      state.comments = result.data.concat(state.comments);
+    }
+    renderReview();
+    showBanner(on
+      ? '⚡ Override on — “' + item.title + '” is approved for ' +
+        'Instagram/TikTok and Telegram. Votes kept.'
+      : 'Override undone on “' + item.title +
+        '” — back to the normal vote count.', false);
+    autoScheduleApprovedCards();
+    syncTelegramApprovalStatus(item).then(function () { loadAll(); });
+  });
+}
 function teamApprovalFor(item, approverNames) {
   /* Default gate is the full team (Alison, Kera, Phoebe = 3/3) for
      Instagram/TikTok. Pass TELEGRAM_APPROVER_NAMES for the Telegram
@@ -1431,10 +1528,13 @@ function teamApprovalFor(item, approverNames) {
     else if (latestByTeam[member.name] === 'needs_changes') changes.push(member.name);
     else waiting.push(member.name);
   });
+  var override = approvalOverrideFor(item);
+  var votesAllApproved = approved.length === members.length;
   return { approved: approved, waiting: waiting, changes: changes,
     names: members.map(function (m) { return m.name; }),
-    needed: members.length,
-    allApproved: approved.length === members.length };
+    needed: members.length, override: override,
+    votesAllApproved: votesAllApproved,
+    allApproved: votesAllApproved || override.active };
 }
 function telegramApprovalFor(item) {
   return teamApprovalFor(item, TELEGRAM_APPROVER_NAMES);
@@ -1860,6 +1960,11 @@ function plannedPostAt(item) {
 }
 function finalApprovalAt(item) {
   var latest = null;
+  var override = approvalOverrideFor(item);
+  if (override.active) {
+    var ot = new Date(override.when);
+    if (!isNaN(ot.getTime())) latest = ot;
+  }
   latestVotesFor(item).forEach(function (v) {
     if (!canonicalApprover(v.author_name) || v.vote !== 'approve' || isUndoVote(v)) return;
     var t = new Date(v.created_at);
@@ -2455,6 +2560,7 @@ function undoMyVote(item, buttons) {
     buttons.forEach(function (b) { b.disabled = false; });
     renderReview();
     showBanner(message, false);
+    autoScheduleApprovedCards();
     syncTelegramApprovalStatus(item).then(function () { loadAll(); });
   }
   function recordUndoMarker() {
@@ -3025,7 +3131,10 @@ function renderReviewItem(item) {
   card.appendChild(el('p', 'vote-counts',
     counts.approve + ' approve · ' + counts.needs_changes + ' needs changes'));
   var approvalBox = el('div', 'approval-status' + (team.allApproved ? ' unlocked' : ''));
-  approvalBox.appendChild(el('div', null, team.allApproved
+  approvalBox.appendChild(el('div', null, team.override.active && !team.votesAllApproved
+    ? '⚡ Approved by Alison override ✓ — votes ' + team.approved.length +
+      '/' + team.needed + ' kept, scheduled for posting'
+    : team.allApproved
     ? 'Approved ' + team.approved.length + '/' + team.needed + ' ✓ — scheduled for posting'
     : (isTelegramOnly(item) ? 'Telegram approval ' : 'Team approval ') +
       team.approved.length + '/' + team.needed + ' — schedules itself at full approval'));
@@ -3039,9 +3148,15 @@ function renderReviewItem(item) {
         '. Everyone registered can tap Approve below.') +
     (tgTeam && !isTelegramOnly(item)
       ? ' Telegram needs only Alison and Kera (' + tgTeam.approved.length + '/' + tgTeam.needed +
-        (tgTeam.allApproved ? ', approved ✓' : ', waiting ' +
+        (tgTeam.override.active && !tgTeam.votesAllApproved
+          ? ', Alison override ✓'
+          : tgTeam.allApproved ? ', approved ✓' : ', waiting ' +
           tgTeam.waiting.concat(tgTeam.changes).join(', ')) + ').'
       : '')));
+  if (team.override.active) {
+    approvalBox.appendChild(el('div', 'small approval-override',
+      overrideText(team.override)));
+  }
   card.appendChild(approvalBox);
   if (isIgTikTok(item)) {
     var dest2 = platformDestinations(item.platform);
@@ -3116,7 +3231,9 @@ function renderReviewItem(item) {
     tgLine.appendChild(document.createTextNode(tgPosting
       ? 'Telegram destination ticked \u2014 this card is in the Telegram tab for Kera (' +
         tgPosting.status + (tgTeam.allApproved
-          ? ', ' + telegramSendLabel(tgPosting).toLowerCase()
+          ? ', ' + telegramSendLabel(tgPosting).toLowerCase() +
+            (tgTeam.override.active && !tgTeam.votesAllApproved
+              ? ' (Alison override)' : '')
           : ', bot locked until Alison and Kera approve 2/2') + '). '
       : 'Telegram destination ticked \u2014 Telegram-tab copy will appear for Kera when Alison/Kera next opens the page signed in. '));
     if (tgPosting) {
@@ -3158,6 +3275,20 @@ function renderReviewItem(item) {
       undoMyVote(item, [approveBtn, changesBtn, undoBtn]);
     });
     actions.appendChild(undoBtn);
+  }
+  if (isAlisonEditor()) {
+    var overrideBtn = el('button',
+      team.override.active ? 'undo-override-btn' : 'override-btn',
+      team.override.active ? '↩ Undo override' : '⚡ Override approval');
+    overrideBtn.type = 'button';
+    overrideBtn.title = team.override.active
+      ? 'Remove your approval override — back to the normal vote count'
+      : 'Alison only: unlock Instagram/TikTok 3/3 and Telegram 2/2 ' +
+        'without changing anyone’s vote';
+    overrideBtn.addEventListener('click', function () {
+      setApprovalOverride(item, !team.override.active, overrideBtn);
+    });
+    actions.appendChild(overrideBtn);
   }
   var qcBtn = el('button', 'ghost', 'QC check');
   qcBtn.type = 'button';
@@ -4095,7 +4226,7 @@ function renderTelegram() {
     if (linkedCard) {
       var approvalBox = el('div', 'approval-status' + (team.allApproved ? ' unlocked' : ''));
       approvalBox.appendChild(el('div', null, team.allApproved
-        ? (telegramHeld(p) ? 'Held — will not send. Approvals kept ' + team.approved.length + '/' + team.needed + '. Tap Resume sending to allow the bot again.' : 'Telegram approved ' + team.approved.length + '/' + team.needed +
+        ? (telegramHeld(p) ? 'Held — will not send. Approvals kept ' + team.approved.length + '/' + team.needed + '. Tap Resume sending to allow the bot again.' : (team.override.active && !team.votesAllApproved ? '⚡ Telegram approved by Alison override ✓ — votes ' + team.approved.length + '/' + team.needed + ' kept' : 'Telegram approved ' + team.approved.length + '/' + team.needed) +
           ' \u2713 — ' + (sendLocked
             ? 'scheduled, bot sends on/after ' + fmtSendAt(sendInfo.at)
             : 'Kera can auto-post this to Telegram'))
@@ -4111,7 +4242,11 @@ function renderTelegram() {
       approvalDetail.appendChild(cardLink);
       var cardMedia = mediaList(linkedCard);
       if (cardMedia.length > 1) {
+        if (team.override && team.override.active) {
         approvalDetail.appendChild(document.createTextNode(
+          overrideText(team.override) + ' '));
+      }
+      approvalDetail.appendChild(document.createTextNode(
           ' Card has ' + cardMedia.length + ' photos/reels — the bot sends the first one; open the card for the rest.'));
       }
       approvalBox.appendChild(approvalDetail);
