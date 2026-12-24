@@ -202,8 +202,21 @@
   .needs-review-row .nr-main{flex:1;min-width:0}
   .needs-review-row .nr-title{font-weight:800;display:block}
   .needs-review-row .nr-reason{font-size:13px;color:var(--ink-soft);display:block;margin-top:1px}
-  .comments-under{margin-top:12px;background:var(--mist);border-radius:14px;padding:6px 14px}
-  .comments-under h4{margin:10px 0 2px;font-size:14px}
+  .comments-under{margin-top:12px;background:var(--mist);border:1.5px solid var(--lavender);border-radius:14px;padding:6px 14px 14px}
+  .comments-under h4{margin:10px 0 2px;font-size:15px}
+  .comments-under .comment-filter{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+  .comments-under .comment-filter button{margin:0;padding:7px 12px;font-size:13px;background:#e8e2d4;color:var(--plum)}
+  .comments-under .comment-filter button.active{background:var(--plum);color:var(--butter)}
+  .comment-row{background:#fffdf7;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+  .comment-row.is-done{opacity:.72}
+  .comment-row .body a{word-break:break-all;font-weight:700}
+  .comment-status-line{margin-top:8px;font-size:13px;font-weight:800;color:var(--plum)}
+  .comment-status-checks{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .comment-status-checks label{display:inline-flex;align-items:center;gap:7px;margin:0;padding:9px 12px;min-height:44px;border:1.5px solid var(--lavender);border-radius:999px;background:#fff;font-size:13.5px;font-weight:800;color:var(--plum);cursor:pointer}
+  .comment-status-checks label.checked{background:var(--plum);color:var(--butter);border-color:var(--plum)}
+  .comment-status-checks input{width:19px;height:19px;margin:0;accent-color:var(--persimmon);flex:0 0 auto}
+  .comment-status-checks label:has(input:disabled){opacity:.55;cursor:wait}
+  @media (max-width:560px){.comment-status-checks label{flex:1 1 30%;justify-content:center;padding:9px 6px}}
   .banner{position:fixed;left:16px;right:16px;bottom:16px;z-index:30;max-width:788px;margin:0 auto;border-radius:16px;padding:14px 16px;background:var(--mist);color:var(--plum);display:none;box-shadow:0 10px 30px rgba(0,0,0,.35);font-weight:600}
   .banner.show{display:block}
   .banner.error{background:#fbe9dd}
@@ -324,7 +337,7 @@
       <h2 id="nav-guide-title">How to navigate 🧭</h2>
       <p class="guide-sub">Four tabs at the top — that's the whole Motherboard:</p>
       <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see follower counts, this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
-      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Clicked wrongly? Tap <b>Undo my approval</b>. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Ideas not ready yet sit under “Not final yet”. Cards are colour-coded by festive on the Singapore calendar (Christmas red/green, CNY red/gold, Hari Raya emerald, Deepavali orange/purple…) — tap a colour in the legend to filter; editors can change a card’s festive in Edit.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Comments show under every card — tick <b>Seen</b>, <b>Working on it</b> or <b>Done</b> on each comment, and use <b>Open only</b> to see what still needs doing. Clicked wrongly? Tap <b>Undo my approval</b>. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Ideas not ready yet sit under “Not final yet”. Cards are colour-coded by festive on the Singapore calendar (Christmas red/green, CNY red/gold, Hari Raya emerald, Deepavali orange/purple…) — tap a colour in the legend to filter; editors can change a card’s festive in Edit.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card. Changed your mind before it sends? Tap <b>Undo — don't send</b> on the Telegram card; approvals stay, bot is blocked until you tap Resume sending.</span></div></div>
       <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🔑</div><div><b>Sign in to edit</b><span>Tap the sign-in pill at the top. Alison and Phoebe edit everything; Kera edits Telegram. Everyone registered can approve and comment.</span></div></div>
@@ -757,7 +770,7 @@ var TEAM_APPROVERS = [
     aliases: ['phoebe', 'phoebe loh', 'phoebe loh puay boon', 'puay boon', 'l puayboon'] }
 ];
 var TELEGRAM_APPROVER_NAMES = ['Alison', 'Kera'];
-var state = { comments: [], votes: [], postings: [], igQueue: [], telegramFilter: 'all', festiveFilter: 'all',
+var state = { comments: [], votes: [], postings: [], igQueue: [], telegramFilter: 'all', festiveFilter: 'all', commentFilter: 'all',
   items: null, itemsFromDb: false, siteContent: {}, user: null, isEditor: false, canEditTelegram: false,
   editingItemId: null, editingSection: null, editingTelegramId: null };
 
@@ -1136,6 +1149,134 @@ function matchesItem(ref, item) { return ref === item.id || ref === item.title; 
 function commentsFor(item) {
   return state.comments.filter(function (c) { return matchesItem(c.topic, item); });
 }
+/* Comment status (Alison, 24 Dec 2026): every comment shows under its
+   card with Seen / Working on it / Done checkboxes. Status is saved as a
+   marker row in team_comments ([comment-status:<id>:<status>]) — the same
+   pattern as [wip:yes] — so it persists in the backend for the whole team
+   with who/when, no schema change needed. Latest marker wins; markers
+   themselves never show as comments. Open = not Done. */
+var COMMENT_STATUSES = [
+  { key: 'seen', label: 'Seen', icon: '\uD83D\uDC40' },
+  { key: 'working', label: 'Working on it', icon: '\uD83D\uDEE0\uFE0F' },
+  { key: 'done', label: 'Done', icon: '\u2705' }
+];
+function commentStatusMarker(c) {
+  var m = /^\[comment-status:([0-9a-fA-F-]{36}):(seen|working|done|open)\]$/
+    .exec(String((c && c.body) || '').trim());
+  return m ? { commentId: m[1].toLowerCase(), status: m[2] } : null;
+}
+function isCommentStatusMarker(c) { return !!commentStatusMarker(c); }
+function visibleComments(list) {
+  return (list || []).filter(function (c) { return !isCommentStatusMarker(c); });
+}
+function commentStatusFor(comment) {
+  /* state.comments is newest-first, so the first matching marker wins. */
+  for (var i = 0; i < state.comments.length; i++) {
+    var m = commentStatusMarker(state.comments[i]);
+    if (m && comment && m.commentId === String(comment.id || '').toLowerCase()) {
+      return { status: m.status, by: state.comments[i].author_name,
+        when: state.comments[i].created_at };
+    }
+  }
+  return { status: 'open', by: '', when: '' };
+}
+function commentStatusLabel(status) {
+  for (var i = 0; i < COMMENT_STATUSES.length; i++) {
+    if (COMMENT_STATUSES[i].key === status) return COMMENT_STATUSES[i].label;
+  }
+  return 'New';
+}
+function commentMatchesFilter(comment) {
+  if (state.commentFilter === 'open') return commentStatusFor(comment).status !== 'done';
+  if (state.commentFilter === 'done') return commentStatusFor(comment).status === 'done';
+  return true;
+}
+function setCommentFilter(key) {
+  state.commentFilter = key;
+  renderReview();
+  renderGeneral();
+}
+function renderCommentFilter() {
+  var wrap = el('div', 'comment-filter');
+  wrap.setAttribute('aria-label', 'Filter comments');
+  [['all', 'All comments'], ['open', 'Open only'], ['done', 'Done']].forEach(function (pair) {
+    var btn = el('button', state.commentFilter === pair[0] ? 'active' : null, pair[1]);
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', state.commentFilter === pair[0] ? 'true' : 'false');
+    btn.addEventListener('click', function () { setCommentFilter(pair[0]); });
+    wrap.appendChild(btn);
+  });
+  return wrap;
+}
+function linkifyBody(text) {
+  var node = el('div', 'body');
+  var parts = String(text || '').split(/(https?:\/\/[^\s<>"']+)/g);
+  parts.forEach(function (part) {
+    if (/^https?:\/\//i.test(part)) {
+      var a = document.createElement('a');
+      a.href = part.replace(/[),.;]+$/, '');
+      a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = part;
+      node.appendChild(a);
+    } else if (part) {
+      node.appendChild(document.createTextNode(part));
+    }
+  });
+  return node;
+}
+function setCommentStatus(comment, status, topic, controls) {
+  var name = requireName();
+  if (!name || !requireClient()) return;
+  (controls || []).forEach(function (c) { c.disabled = true; });
+  client.from('team_comments').insert({
+    author_name: name, topic: topic,
+    body: '[comment-status:' + comment.id + ':' + status + ']'
+  }).then(function (result) {
+    if (result.error) {
+      (controls || []).forEach(function (c) { c.disabled = false; });
+      showBanner(friendlyError(result.error), true);
+      return;
+    }
+    showBanner(status === 'open'
+      ? 'Comment reopened.'
+      : 'Comment marked ' + commentStatusLabel(status) + ' by ' + name + '.', false);
+    loadAll();
+  });
+}
+function renderCommentRow(c, topic) {
+  var st = commentStatusFor(c);
+  var row = el('div', 'item comment-row' + (st.status === 'done' ? ' is-done' : ''));
+  row.appendChild(el('div', 'meta', c.author_name + ' \u00B7 ' + fmtDateTime(c.created_at)));
+  row.appendChild(linkifyBody(c.body));
+  row.appendChild(el('div', 'comment-status-line',
+    st.status === 'open'
+      ? '\uD83D\uDCAC New \u2014 not seen yet'
+      : commentStatusLabel(st.status) + ' by ' + st.by + ' \u00B7 ' + fmtDateTime(st.when)));
+  var checks = el('div', 'comment-status-checks');
+  var boxes = [];
+  COMMENT_STATUSES.forEach(function (opt) {
+    var label = el('label', st.status === opt.key ? 'checked' : null);
+    var box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = st.status === opt.key;
+    box.setAttribute('aria-label', 'Mark comment ' + opt.label);
+    boxes.push(box);
+    box.addEventListener('change', function () {
+      /* Ticking sets that status; unticking reopens the comment. */
+      setCommentStatus(c, box.checked ? opt.key : 'open', topic, boxes);
+    });
+    label.appendChild(box);
+    label.appendChild(document.createTextNode(opt.icon + ' ' + opt.label));
+    checks.appendChild(label);
+  });
+  row.appendChild(checks);
+  if (state.isEditor) {
+    var delC = el('button', 'danger', 'Delete comment'); delC.type = 'button';
+    delC.addEventListener('click', function () { deleteModeration('team_comments', c.id, 'comment', delC); });
+    row.appendChild(delC);
+  }
+  return row;
+}
 /* Reference links belong at the top of the card, never buried in the
    collapsed comments (Alison could not find the CNY reference there,
    24 Dec 2026). Seeded references show immediately; any reference
@@ -1163,7 +1304,7 @@ function referenceLinksFor(item) {
       add(r.url, r.label, r.note);
     });
   }
-  commentsFor(item).forEach(function (c) {
+  visibleComments(commentsFor(item)).forEach(function (c) {
     var body = String(c.body || '');
     if (!/reference|inspo|inspiration|example/i.test(body) &&
         !/(instagram\.com\/(reel|p)\/|tiktok\.com\/|youtube\.com\/(shorts|watch)|youtu\.be\/)/i.test(body)) return;
@@ -2948,50 +3089,40 @@ function renderReviewItem(item) {
   });
   actions.appendChild(cardUpload);
   actions.appendChild(cardFile);
-  var commentToggle = el('button', 'ghost', 'Comments');
+  var itemCommentsAll = visibleComments(commentsFor(item));
+  var openCount = itemCommentsAll.filter(function (c) {
+    return commentStatusFor(c).status !== 'done';
+  }).length;
+  var commentToggle = el('button', 'ghost',
+    '\uD83D\uDCAC Comments (' + itemCommentsAll.length +
+    (openCount ? ' \u00B7 ' + openCount + ' open' : '') + ')');
   commentToggle.type = 'button';
+  commentToggle.addEventListener('click', function () {
+    var target = document.getElementById('comments-' + item.id);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   actions.appendChild(commentToggle);
   card.appendChild(actions);
   card.appendChild(qcOut);
-  var commentPanel = el('div');
-  commentPanel.hidden = true;
-  commentToggle.addEventListener('click', function () {
-    commentPanel.hidden = !commentPanel.hidden;
-    commentToggle.textContent = commentPanel.hidden ? 'Comments' : 'Hide comments';
-  });
-  commentPanel.appendChild(noteInput);
-  var commentLabel = el('label', null, 'Comment on this exact post');
-  var commentInput = document.createElement('textarea');
-  commentInput.className = 'small-box';
-  commentInput.maxLength = 2000;
-  commentInput.placeholder = 'Your comment on “' + item.title + '”…';
-  commentInput.setAttribute('data-draft-key', item.id + '|comment');
-  commentPanel.appendChild(commentLabel);
-  commentPanel.appendChild(commentInput);
-  var commentBtn = el('button', 'secondary', 'Post comment on this');
-  commentBtn.type = 'button';
-  commentBtn.addEventListener('click', function () {
-    submitComment(item, commentInput, commentBtn);
-  });
-  commentPanel.appendChild(commentBtn);
 
+  /* Comments always show under the card (Alison, 24 Dec 2026) — never
+     hidden behind a toggle. Tick Seen / Working on it / Done on each. */
   var box = el('div', 'comments-under');
-  box.appendChild(el('h4', null, 'Comments on “' + item.title + '”'));
-  var itemComments = commentsFor(item);
+  box.id = 'comments-' + item.id;
+  box.appendChild(el('h4', null,
+    '\uD83D\uDCAC Comments on \u201C' + item.title + '\u201D (' +
+    itemCommentsAll.length + (openCount ? ' \u00B7 ' + openCount + ' open' : '') + ')'));
+  box.appendChild(renderCommentFilter());
+  var itemComments = itemCommentsAll.filter(commentMatchesFilter);
   var itemVotes = state.votes.filter(function (v) { return matchesItem(v.item, item) && v.note; });
   if (!itemComments.length && !itemVotes.length) {
-    box.appendChild(el('p', 'empty', 'No comments yet — first spill wins.'));
+    box.appendChild(el('p', 'empty', itemCommentsAll.length
+      ? 'No ' + (state.commentFilter === 'done' ? 'done' : 'open') +
+        ' comments here \u2014 tap All comments to see everything.'
+      : 'No comments yet \u2014 first spill wins.'));
   }
   itemComments.forEach(function (c) {
-    var row = el('div', 'item');
-    row.appendChild(el('div', 'meta', c.author_name + ' · ' + fmtDateTime(c.created_at)));
-    row.appendChild(el('div', 'body', c.body));
-    if (state.isEditor) {
-      var delC = el('button', 'danger', 'Delete comment'); delC.type = 'button';
-      delC.addEventListener('click', function () { deleteModeration('team_comments', c.id, 'comment', delC); });
-      row.appendChild(delC);
-    }
-    box.appendChild(row);
+    box.appendChild(renderCommentRow(c, item.id));
   });
   itemVotes.forEach(function (v) {
     var row = el('div', 'item');
@@ -3008,8 +3139,22 @@ function renderReviewItem(item) {
     }
     box.appendChild(row);
   });
-  commentPanel.appendChild(box);
-  card.appendChild(commentPanel);
+  box.appendChild(noteInput);
+  var commentLabel = el('label', null, 'Comment on this exact post');
+  var commentInput = document.createElement('textarea');
+  commentInput.className = 'small-box';
+  commentInput.maxLength = 2000;
+  commentInput.placeholder = 'Your comment on \u201C' + item.title + '\u201D\u2026';
+  commentInput.setAttribute('data-draft-key', item.id + '|comment');
+  box.appendChild(commentLabel);
+  box.appendChild(commentInput);
+  var commentBtn = el('button', 'secondary', 'Post comment on this');
+  commentBtn.type = 'button';
+  commentBtn.addEventListener('click', function () {
+    submitComment(item, commentInput, commentBtn);
+  });
+  box.appendChild(commentBtn);
+  card.appendChild(box);
   if (state.isEditor) {
     var editActions = el('div', 'actions');
     var editBtn = el('button', 'ghost', state.editingItemId === item.id ? 'Close editor' : 'Edit on this page');
@@ -3423,21 +3568,18 @@ function renderGeneral() {
   clear(list);
   var known = {};
   allItems().forEach(function (item) { known[item.title] = true; known[item.id] = true; });
-  var general = state.comments.filter(function (c) { return !known[c.topic]; });
+  var generalAll = visibleComments(state.comments.filter(function (c) { return !known[c.topic]; }));
+  list.appendChild(renderCommentFilter());
+  var general = generalAll.filter(commentMatchesFilter);
   if (!general.length) {
-    list.appendChild(el('p', 'empty', 'No general comments yet.'));
+    list.appendChild(el('p', 'empty', generalAll.length
+      ? 'No comments match this filter.'
+      : 'No general comments yet.'));
     return;
   }
   general.slice(0, 20).forEach(function (c) {
-    var row = el('div', 'item');
-    row.appendChild(el('div', 'title', titleForRef(c.topic)));
-    row.appendChild(el('div', 'meta', c.author_name + ' · ' + fmtDateTime(c.created_at)));
-    row.appendChild(el('div', 'body', c.body));
-    if (state.isEditor) {
-      var delG = el('button', 'danger', 'Delete comment'); delG.type = 'button';
-      delG.addEventListener('click', function () { deleteModeration('team_comments', c.id, 'comment', delG); });
-      row.appendChild(delG);
-    }
+    var row = renderCommentRow(c, c.topic);
+    row.insertBefore(el('div', 'title', titleForRef(c.topic)), row.firstChild);
     list.appendChild(row);
   });
 }
@@ -3451,7 +3593,7 @@ function setLastSeen(iso) {
 }
 function buildUpdates() {
   var updates = [];
-  state.comments.forEach(function (c) {
+  visibleComments(state.comments).forEach(function (c) {
     updates.push({ when: c.created_at, kind: 'Comment', target: targetIdForRef(c.topic),
       text: c.author_name + ' on “' + titleForRef(c.topic) + '”: ' + c.body });
   });
@@ -5547,7 +5689,7 @@ function loadAll() {
     return Promise.resolve();
   }
   var commentsReq = client.from('team_comments')
-    .select('*').order('created_at', { ascending: false }).limit(200);
+    .select('*').order('created_at', { ascending: false }).limit(500);
   var votesReq = client.from('approval_votes')
     .select('*').order('created_at', { ascending: false }).limit(300);
   var postingsReq = client.from('telegram_postings')
