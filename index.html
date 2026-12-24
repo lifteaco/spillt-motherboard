@@ -2933,12 +2933,19 @@ function effectiveTelegramSendLabel(posting, linkedCard) {
     ? 'Scheduled \u2014 bot sends on/after ' + fmtSendAt(info.at)
     : 'Post straight away \u2014 bot sends as soon as Kera taps Auto-post';
 }
+function telegramCustomAttachment(posting) {
+  return !!(posting && /^telegram\//.test(String(posting.attachment_path || '')));
+}
+function preferredTelegramPosting(rows) {
+  var list = (rows || []).filter(Boolean);
+  return list.filter(telegramCustomAttachment)[0]
+    || list.filter(function (p) { return p.status === 'ready'; })[0]
+    || list[0] || null;
+}
 function linkedPostingForItem(item) {
-  var found = null;
-  state.postings.forEach(function (posting) {
-    if (!found && linkedCardId(posting) === item.id) found = posting;
-  });
-  return found;
+  return preferredTelegramPosting(state.postings.filter(function (posting) {
+    return linkedCardId(posting) === item.id;
+  }));
 }
 function linkedItemForPosting(posting) {
   var id = linkedCardId(posting);
@@ -2973,9 +2980,23 @@ function telegramRowForCard(item, existing) {
   var text = String(item.caption || item.hook || item.title || '').trim();
   var media = mediaList(item);
   var first = media.length ? media[0] : null;
-  var path = first ? storagePathFromUrl(first.url) : null;
-  if (first && !path && text.indexOf(first.url) === -1) {
+  /* A Telegram-tab attachment uploaded under telegram/ is the baked-music
+     / looped version for Telegram. Card edits must never overwrite it
+     with the card's silent Instagram media (Merry Christmas, 24 Dec). */
+  var keepTelegramMedia = telegramCustomAttachment(existing);
+  var path = keepTelegramMedia ? existing.attachment_path
+    : (first ? storagePathFromUrl(first.url) : null);
+  if (!keepTelegramMedia && first && !path && text.indexOf(first.url) === -1) {
     text = (text ? text + '\n\n' : '') + 'Media: ' + first.url;
+  }
+  if (keepTelegramMedia) {
+    var credit = '';
+    var creditMatch = /\n\n(Music:[\s\S]*)$/.exec(String((existing && existing.announcement_text) || ''));
+    if (creditMatch) credit = creditMatch[1].trim();
+    if (!credit && /merry-christmas-telegram-loop-1min\.mp4$/.test(path)) {
+      credit = 'Music: "Jingle Bells" Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 https://creativecommons.org/licenses/by/4.0/';
+    }
+    if (credit && text.indexOf(credit) === -1) text = (text ? text + '\n\n' : '') + credit;
   }
   var dateMatch = /^(\d{4}-\d{2}-\d{2})/.exec(item.date_label || '');
   var team = telegramApprovalFor(item);
@@ -2991,8 +3012,10 @@ function telegramRowForCard(item, existing) {
       : (existing && telegramHeld(existing) ? 'draft' : (team.allApproved ? 'ready' : 'draft')),
     pinned: existing ? !!existing.pinned : false,
     attachment_path: path,
-    attachment_name: path ? path.split('/').pop().slice(0, 255) : null,
-    attachment_type: path ? telegramMimeFor(first) : null
+    attachment_name: keepTelegramMedia ? (existing.attachment_name || path.split('/').pop().slice(0, 255))
+      : (path ? path.split('/').pop().slice(0, 255) : null),
+    attachment_type: keepTelegramMedia ? (existing.attachment_type || 'video/mp4')
+      : (path ? telegramMimeFor(first) : null)
   };
 }
 function upsertPostingInState(posting) {
@@ -3016,7 +3039,7 @@ function syncTelegramForCard(item) {
     .then(function (result) {
       if (result.error) throw result.error;
       var rows = result.data || [];
-      var existing = rows.length ? rows[0] : null;
+      var existing = preferredTelegramPosting(rows);
       var row = telegramRowForCard(item, existing);
       var write = existing
         ? client.from('telegram_postings').update(row).eq('id', existing.id).select().single()
@@ -3025,7 +3048,7 @@ function syncTelegramForCard(item) {
         if (writeResult.error) throw writeResult.error;
         upsertPostingInState(writeResult.data);
         /* Clean up any duplicate linked copies, keeping posted history. */
-        var extras = rows.slice(1).filter(function (p) { return p.status !== 'posted'; });
+        var extras = rows.filter(function (p) { return p.id !== existing.id && p.status !== 'posted'; });
         if (!extras.length || !state.canEditTelegram) return writeResult.data;
         return Promise.all(extras.map(function (p) {
           return client.from('telegram_postings').delete().eq('id', p.id);
