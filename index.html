@@ -165,6 +165,14 @@
   .festive-dot{width:12px;height:12px;border-radius:4px;background:var(--festive);box-shadow:inset 0 0 0 2px var(--festive2);display:inline-block;flex:0 0 auto}
   .cal-chip{border-bottom:4px solid var(--festive,transparent)}
   @media (max-width:560px){.festive-card{border-left-width:8px!important}.festive-bar select{max-width:none}}
+  /* Reference video/link at the TOP of a card (Alison, 24 Dec 2026):
+     references must never be buried in collapsed comments. */
+  .reference-box{margin:10px 0 4px;padding:12px 14px;border:2px solid var(--persimmon);border-radius:14px;background:#fff3ec;color:var(--plum)}
+  .reference-box h4{margin:0 0 6px;font-size:15px}
+  .reference-box a.reference-link{display:block;padding:11px 13px;border-radius:11px;background:var(--plum);color:#fff!important;font-weight:800;text-decoration:none;word-break:break-word}
+  .reference-box a.reference-link:focus-visible{outline:3px solid var(--persimmon);outline-offset:2px}
+  .reference-box .reference-url{display:block;margin-top:7px;font-size:12.5px;font-weight:600;word-break:break-all}
+  .reference-box .reference-note{margin:8px 0 0;font-size:13.5px;font-weight:600}
   .review-item .hook{font-size:17px;font-weight:700;margin:10px 0 4px}
   .review-item video,.review-item img.media{width:100%;max-height:560px;object-fit:contain;background:var(--plum);border-radius:14px;display:block;margin:12px 0}
   .vote-counts{font-weight:800;margin:12px 0 6px}
@@ -1127,6 +1135,64 @@ function setBusy(form, busy) {
 function matchesItem(ref, item) { return ref === item.id || ref === item.title; }
 function commentsFor(item) {
   return state.comments.filter(function (c) { return matchesItem(c.topic, item); });
+}
+/* Reference links belong at the top of the card, never buried in the
+   collapsed comments (Alison could not find the CNY reference there,
+   24 Dec 2026). Seeded references show immediately; any reference
+   link later added in a card comment is lifted to the top too. */
+var CARD_REFERENCES = {
+  'review-9': [{
+    url: 'https://www.instagram.com/reel/DhMoHrbPNDa/',
+    label: 'Watch reference \u2014 @benson_purebens \u2197',
+    note: '\u201CCREATIVITY COMES IN A BOX\u201D \u2014 BTS red backdrop, hands stacking cookies, polished payoff, tea pour + box. Ideas: box took [real count] tries \u00B7 messy table \u2192 final shot \u00B7 shoot-day diary.'
+  }]
+};
+function referenceLinksFor(item) {
+  var refs = [], seen = {};
+  function add(url, label, note) {
+    var clean = String(url || '').replace(/[),.;]+$/, '');
+    if (!/^https?:\/\//i.test(clean) || seen[clean]) return;
+    seen[clean] = true;
+    refs.push({ url: clean, label: label || '', note: note || '' });
+  }
+  (CARD_REFERENCES[item.id] || []).forEach(function (r) {
+    add(r.url, r.label, r.note);
+  });
+  if (item.title === 'CNY pop-up teaser') {
+    (CARD_REFERENCES['review-9'] || []).forEach(function (r) {
+      add(r.url, r.label, r.note);
+    });
+  }
+  commentsFor(item).forEach(function (c) {
+    var body = String(c.body || '');
+    if (!/reference|inspo|inspiration|example/i.test(body) &&
+        !/(instagram\.com\/(reel|p)\/|tiktok\.com\/|youtube\.com\/(shorts|watch)|youtu\.be\/)/i.test(body)) return;
+    var urls = body.match(/https?:\/\/[^\s<>"']+/g) || [];
+    urls.forEach(function (u) { add(u, '', ''); });
+  });
+  return refs.slice(0, 4);
+}
+function renderReferenceBox(item) {
+  var refs = referenceLinksFor(item);
+  if (!refs.length) return null;
+  var isVideo = refs.some(function (r) {
+    return /(instagram\.com\/(reel|p)\/|tiktok\.com\/|youtube\.com\/(shorts|watch)|youtu\.be\/)/i.test(r.url);
+  });
+  var box = el('section', 'reference-box');
+  box.setAttribute('aria-label', 'Reference for ' + item.title);
+  box.appendChild(el('h4', null,
+    isVideo ? '\uD83C\uDFAC Reference video' : '\uD83D\uDD17 Reference link'));
+  refs.forEach(function (r) {
+    var a = document.createElement('a');
+    a.className = 'reference-link';
+    a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = r.label || (isVideo
+      ? 'Watch reference video \u2197' : 'Open reference link \u2197');
+    box.appendChild(a);
+    box.appendChild(el('span', 'reference-url', r.url));
+    if (r.note) box.appendChild(el('p', 'reference-note', r.note));
+  });
+  return box;
 }
 function canonicalApprover(authorName) {
   var norm = String(authorName || '').toLowerCase().replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -2652,6 +2718,8 @@ function renderReviewItem(item) {
   });
   card.appendChild(wipLabel);
   card.appendChild(el('h3', null, item.title));
+  var referenceBox = renderReferenceBox(item);
+  if (referenceBox) card.appendChild(referenceBox);
 
   var pills = el('div');
   pills.appendChild(festiveBadge(festiveKey));
