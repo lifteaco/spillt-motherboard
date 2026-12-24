@@ -22,6 +22,8 @@
   nav a{display:inline-block;color:var(--plum);background:var(--lavender);text-decoration:none;font-weight:800;font-size:14px;border-radius:999px;padding:8px 14px;margin-right:8px}
   nav a.hot{background:var(--persimmon);color:#fff}
   nav a.active{background:var(--persimmon);color:#fff;box-shadow:inset 0 0 0 2px #fff}
+  .nav-count{display:inline-block;min-width:22px;text-align:center;background:var(--plum);color:var(--butter);border-radius:999px;padding:1px 7px;margin-left:6px;font-size:12px;vertical-align:1px}
+  nav a.active .nav-count{background:#fff;color:var(--plum)}
   section.card[hidden],.subtab-panel[hidden]{display:none}
   .subtabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
   .subtabs button{margin:0;padding:8px 14px;border-radius:999px;background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender);font-size:14px}
@@ -217,7 +219,33 @@
   .item .meta{font-size:13px;color:var(--ink-soft);margin-top:2px}
   .item .body{white-space:pre-wrap;word-break:break-word;margin-top:6px}
   .item .title{font-weight:800}
-  .review-item,.telegram-item,#general-comments{scroll-margin-top:76px}
+  .review-item,.telegram-item,#general-comments{scroll-margin-top:150px}
+  /* Find a card fast (Alison, 24 Dec 2026): sticky search + filters so
+     cards are never buried. One synced bar on Home, Final posts, Telegram. */
+  .find-bar{position:sticky;top:52px;z-index:18;margin:12px 0;padding:12px;border:2px solid var(--plum);border-radius:16px;background:#fffdf7;box-shadow:0 8px 22px rgba(30,22,49,.16)}
+  .find-bar h3{margin:0 0 8px;font-size:16px}
+  .find-search-row{display:flex;gap:8px;align-items:stretch}
+  .find-search-row input[type=search]{flex:1;min-width:0;margin:0;padding:12px 14px;font-size:16px;border:2px solid var(--lavender);border-radius:12px;background:#fff}
+  .find-search-row button{margin:0;flex:0 0 auto;padding:10px 14px}
+  .find-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  .find-grid label{margin:0;font-size:12px;font-weight:800}
+  .find-grid select{width:100%;margin-top:3px;padding:9px 8px;font-size:13.5px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+  .find-count{margin:9px 0 0;font-weight:800;font-size:13.5px;color:var(--plum)}
+  .find-quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .find-quick button{margin:0;padding:8px 12px;font-size:13px;background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender)}
+  .find-results{margin-top:9px;display:grid;gap:7px}
+  .find-result{display:flex;gap:9px;align-items:center;text-align:left;width:100%;margin:0;padding:11px 12px;background:#fff;color:var(--plum);border:1.5px solid var(--line);border-radius:12px;font-weight:400}
+  .find-result .fr-main{flex:1;min-width:0}
+  .find-result .fr-title{display:block;font-weight:900}
+  .find-result .fr-meta{display:block;font-size:12.5px;color:var(--ink-soft);margin-top:1px}
+  .home-jumps{margin:12px 0}
+  .home-jumps h3{margin:0 0 7px}
+  .jump-chips{display:flex;gap:7px;flex-wrap:wrap}
+  .jump-chips button{margin:0;padding:10px 13px;font-size:13.5px;background:var(--plum);color:var(--butter);text-align:left}
+  .jump-chips button small{display:block;font-weight:600;opacity:.85}
+  .pin-btn{position:absolute;top:52px;right:12px;z-index:2;margin:0;padding:7px 11px;font-size:12.5px;background:#fff;color:var(--plum);border:1.5px dashed var(--lavender)}
+  .pin-btn.on{background:var(--plum);color:var(--butter);border:1.5px solid var(--plum)}
+  @media (max-width:560px){.find-bar{top:48px;padding:10px}.find-grid{grid-template-columns:1fr 1fr}.find-search-row button{padding:10px}.pin-btn{top:50px;right:10px}}
   @keyframes jump-flash{0%{box-shadow:0 0 0 4px var(--persimmon)}100%{box-shadow:0 0 0 0 rgba(255,106,61,0)}}
   .jump-highlight{animation:jump-flash 2.2s ease-out;border-color:var(--persimmon)!important}
   a.update-link{display:block;color:inherit;text-decoration:none;font-weight:400;border-radius:14px;padding:12px 10px;margin:0 -10px}
@@ -353,7 +381,7 @@
   <p class="lede">Final videos and posts only — check, approve, post. Everyone registered can approve; Instagram cards queue themselves at 3/3 approval (Alison, Kera, Phoebe) and Motherboard publishes them to @spill.t.co at the card time, music attached to the post; Telegram at 2/2 (Alison and Kera).</p>
 
   <nav aria-label="Motherboard sections">
-    <a href="#home" data-tab="home">Home</a><a href="#review" data-tab="review">Final posts</a><a href="#telegram" data-tab="telegram">Telegram</a><a href="#more" data-tab="more">More</a>
+    <a href="#home" data-tab="home">Home</a><a href="#review" data-tab="review">Final posts<span class="nav-count" id="nav-final-count"></span></a><a href="#drafts" data-tab="drafts">Drafts<span class="nav-count" id="nav-draft-count"></span></a><a href="#telegram" data-tab="telegram">Telegram</a><a href="#more" data-tab="more">More</a>
   </nav>
 
   <button id="nav-guide-btn" type="button">🧭 How to navigate</button>
@@ -363,9 +391,9 @@
     <div id="nav-guide" role="dialog" aria-modal="true" aria-labelledby="nav-guide-title">
       <button id="nav-guide-close" type="button" aria-label="Close navigation guide">×</button>
       <h2 id="nav-guide-title">How to navigate 🧭</h2>
-      <p class="guide-sub">Four tabs at the top — that's the whole Motherboard:</p>
+      <p class="guide-sub">Five tabs at the top — that's the whole Motherboard:</p>
       <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see follower counts, this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
-      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Comments show under every card — tick <b>Seen</b>, <b>Working on it</b> or <b>Done</b> on each comment, and use <b>Open only</b> to see what still needs doing. Clicked wrongly? Tap <b>Undo my approval</b>. Alison (signed in as editor) can also tap <b>⚡ Override approval</b> on a card to unlock Instagram/TikTok and Telegram without changing anyone’s vote — it shows who/when on the card, she can undo it, and a later Needs changes or Undo vote clears it. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Ideas not ready yet sit under “Not final yet”. Cards are colour-coded by festive on the Singapore calendar — public holidays, festivals, school days (Children’s Day, Teachers’ Day, PSLE…), Sales and more. Search the legend or tap a colour to filter; editors can change a card’s festive in Edit.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Comments show under every card — tick <b>Seen</b>, <b>Working on it</b> or <b>Done</b> on each comment, and use <b>Open only</b> to see what still needs doing. Clicked wrongly? Tap <b>Undo my approval</b>. Alison (signed in as editor) can also tap <b>⚡ Override approval</b> on a card to unlock Instagram/TikTok and Telegram without changing anyone’s vote — it shows who/when on the card, she can undo it, and a later Needs changes or Undo vote clears it. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Only final / scheduled / ready cards live here — drafts, Working-in-progress and not-final cards sit in the <b>Drafts</b> tab beside Final posts. Editors can move a card between Drafts and Final posts on the card; approvals and comments stay attached. Cards are colour-coded by festive on the Singapore calendar — public holidays, festivals, school days (Children’s Day, Teachers’ Day, PSLE…), Sales and more. Hard to find a card? Use <b>🔎 Find a card</b> at the top of Home, Final posts, Drafts or Telegram — search title/caption/festive, filter by status, platform, date, approvals or Working in progress, sort by scheduled soonest, and tap a result to jump straight to it. Tap <b>📌 Pin</b> on a card to keep it at the top on this device. Search the festive legend or tap a colour to filter; editors can change a card’s festive in Edit.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card. Changed your mind before it sends? Tap <b>Undo — don't send</b> on the Telegram card; approvals stay, bot is blocked until you tap Resume sending.</span></div></div>
       <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🔑</div><div><b>Sign in to edit</b><span>Tap the sign-in pill at the top. Alison and Phoebe edit everything; Kera edits Telegram. Everyone registered can approve and comment.</span></div></div>
@@ -389,6 +417,31 @@
     <div class="row"><button id="refresh" type="button" class="ghost">Refresh latest</button></div>
     <div class="subtabs" role="tablist" aria-label="home sub-sections"><button type="button" data-subtab-btn="home:focus">Focus</button><button type="button" data-subtab-btn="home:calendar">Calendar</button><button type="button" data-subtab-btn="home:needs">Needs review</button><button type="button" data-subtab-btn="home:updates">Updates</button><button type="button" data-subtab-btn="home:edit" class="editor-only">Edit</button></div>
     <div class="subtab-panel" data-subtab-panel="home:focus">
+    <div class="find-bar" data-find-bar="home">
+      <h3>🔎 Find a card</h3>
+      <div class="find-search-row">
+        <input type="search" data-find="query" placeholder="Search title, caption, festive… e.g. baking, Merry, CNY" aria-label="Search cards by title, caption, platform or festive">
+        <button type="button" class="ghost" data-find-clear>Clear</button>
+      </div>
+      <div class="find-grid">
+        <label>Status<select data-find="status"><option value="all">All status</option><option value="ready">Ready to post</option><option value="notfinal">Not final yet</option><option value="scheduled">Scheduled</option><option value="posted">Posted</option><option value="idea">Idea / draft</option></select></label>
+        <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
+        <label>Date<select data-find="date"><option value="all">All dates</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="week">Next 7 days</option><option value="upcoming">Upcoming</option><option value="nodate">No date</option><option value="past">Past</option></select></label>
+        <label>Approvals<select data-find="approval"><option value="all">All approvals</option><option value="approved">Approved ✓</option><option value="waiting">Waiting approval</option><option value="changes">Needs changes</option><option value="override">Alison override</option></select></label>
+        <label>Working in progress<select data-find="wip"><option value="all">WIP: all</option><option value="wip">WIP only</option><option value="notwip">Not WIP</option></select></label>
+        <label>Sort<select data-find="sort"><option value="soonest">Scheduled soonest</option><option value="recent">Most recent</option><option value="title">Title A–Z</option><option value="default">Card order</option></select></label>
+      </div>
+      <div class="find-quick">
+        <button type="button" data-find-quick="pinned">📌 Pinned only</button>
+        <button type="button" data-find-quick="today">Today</button>
+        <button type="button" data-find-quick="waiting">Waiting approval</button>
+        <button type="button" data-find-quick="wip">Working in progress</button>
+      </div>
+      <p class="find-count" data-find-count aria-live="polite"></p>
+      <div class="find-results" data-find-results></div>
+    </div>
+    <div class="home-jumps"><h3>⏭ Coming up — tap to jump</h3><div class="jump-chips" id="home-upcoming-jumps"></div></div>
+    <div class="home-jumps" id="home-pinned-wrap" hidden><h3>📌 Your pinned cards</h3><div class="jump-chips" id="home-pinned-jumps"></div></div>
     <h3>Followers</h3>
     <div class="followers" id="home-followers"></div>
     <p class="small" id="home-followers-updated"></p>
@@ -432,9 +485,32 @@
 
   <section class="card" id="review" aria-labelledby="review-heading">
     <h2 id="review-heading">Final posts</h2>
-    <p class="small">Only final videos/posts ready for posting live here. QC it, approve it, post it. Ideas that are not final yet sit under “Not final yet”. Cards are colour-coded by festive (Singapore calendar) — tap a colour below to filter.</p>
+    <p class="small">Only final, scheduled and ready-to-post cards live here. QC it, approve it, post it. Drafts, Working-in-progress and not-final cards are in the <b>Drafts</b> tab beside Final posts. Cards are colour-coded by festive (Singapore calendar) — tap a colour below to filter.</p>
+    <div class="find-bar" data-find-bar="review">
+      <h3>🔎 Find a card</h3>
+      <div class="find-search-row">
+        <input type="search" data-find="query" placeholder="Search title, caption, festive… e.g. baking, Merry, CNY" aria-label="Search cards by title, caption, platform or festive">
+        <button type="button" class="ghost" data-find-clear>Clear</button>
+      </div>
+      <div class="find-grid">
+        <label>Status<select data-find="status"><option value="all">All status</option><option value="ready">Ready to post</option><option value="notfinal">Not final yet</option><option value="scheduled">Scheduled</option><option value="posted">Posted</option><option value="idea">Idea / draft</option></select></label>
+        <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
+        <label>Date<select data-find="date"><option value="all">All dates</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="week">Next 7 days</option><option value="upcoming">Upcoming</option><option value="nodate">No date</option><option value="past">Past</option></select></label>
+        <label>Approvals<select data-find="approval"><option value="all">All approvals</option><option value="approved">Approved ✓</option><option value="waiting">Waiting approval</option><option value="changes">Needs changes</option><option value="override">Alison override</option></select></label>
+        <label>Working in progress<select data-find="wip"><option value="all">WIP: all</option><option value="wip">WIP only</option><option value="notwip">Not WIP</option></select></label>
+        <label>Sort<select data-find="sort"><option value="soonest">Scheduled soonest</option><option value="recent">Most recent</option><option value="title">Title A–Z</option><option value="default">Card order</option></select></label>
+      </div>
+      <div class="find-quick">
+        <button type="button" data-find-quick="pinned">📌 Pinned only</button>
+        <button type="button" data-find-quick="today">Today</button>
+        <button type="button" data-find-quick="waiting">Waiting approval</button>
+        <button type="button" data-find-quick="wip">Working in progress</button>
+      </div>
+      <p class="find-count" data-find-count aria-live="polite"></p>
+      <div class="find-results" data-find-results></div>
+    </div>
     <div class="festive-bar" data-festive-bar></div>
-    <div class="subtabs" role="tablist" aria-label="review sub-sections"><button type="button" data-subtab-btn="review:cards">Ready to post</button><button type="button" data-subtab-btn="review:notfinal">Not final yet</button><button type="button" data-subtab-btn="review:signin">Sign-in &amp; edit</button></div>
+    <div class="subtabs" role="tablist" aria-label="review sub-sections"><button type="button" data-subtab-btn="review:cards">Ready to post</button><button type="button" data-subtab-btn="review:signin">Sign-in &amp; edit</button></div>
     <div class="subtab-panel" data-subtab-panel="review:signin" hidden>
     <div class="editor-box" id="editor-box">
       <h3>Sign-in (Alison &amp; Kera)</h3>
@@ -460,10 +536,6 @@
     </div>
     <div id="review-list"></div>
     </div>
-    <div class="subtab-panel" data-subtab-panel="review:notfinal" hidden>
-    <p class="small">Not final yet — no final media, or still an idea. Upload the final video/photo on the card and set status to “Ready to post” when it is done.</p>
-    <div id="notfinal-list"></div>
-    </div>
     <div class="subtab-panel" data-subtab-panel="review:general" hidden>
     <h3 id="general-comments">General comment</h3>
     <p class="small">Not about one specific post? Drop it here.</p>
@@ -474,6 +546,37 @@
     </form>
     <div id="general-list"></div>
     </div>
+  </section>
+
+
+  <section class="card" id="drafts" aria-labelledby="drafts-heading" hidden>
+    <h2 id="drafts-heading">Drafts</h2>
+    <p class="small">Draft, Working-in-progress and not-final cards live here — nothing here is final yet. Upload the final video/photo on the card, then editors tap <b>Move to Final posts</b> on the card when it is ready. Approvals and comments stay attached when a card moves. A Working-in-progress card that is already scheduled stays in Final posts so it is not missed.</p>
+    <div class="find-bar" data-find-bar="drafts">
+      <h3>🔎 Find a card</h3>
+      <div class="find-search-row">
+        <input type="search" data-find="query" placeholder="Search title, caption, festive… e.g. baking, Merry, CNY" aria-label="Search cards by title, caption, platform or festive">
+        <button type="button" class="ghost" data-find-clear>Clear</button>
+      </div>
+      <div class="find-grid">
+        <label>Status<select data-find="status"><option value="all">All status</option><option value="ready">Ready to post</option><option value="notfinal">Not final yet</option><option value="scheduled">Scheduled</option><option value="posted">Posted</option><option value="idea">Idea / draft</option></select></label>
+        <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
+        <label>Date<select data-find="date"><option value="all">All dates</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="week">Next 7 days</option><option value="upcoming">Upcoming</option><option value="nodate">No date</option><option value="past">Past</option></select></label>
+        <label>Approvals<select data-find="approval"><option value="all">All approvals</option><option value="approved">Approved ✓</option><option value="waiting">Waiting approval</option><option value="changes">Needs changes</option><option value="override">Alison override</option></select></label>
+        <label>Working in progress<select data-find="wip"><option value="all">WIP: all</option><option value="wip">WIP only</option><option value="notwip">Not WIP</option></select></label>
+        <label>Sort<select data-find="sort"><option value="soonest">Scheduled soonest</option><option value="recent">Most recent</option><option value="title">Title A–Z</option><option value="default">Card order</option></select></label>
+      </div>
+      <div class="find-quick">
+        <button type="button" data-find-quick="pinned">📌 Pinned only</button>
+        <button type="button" data-find-quick="today">Today</button>
+        <button type="button" data-find-quick="waiting">Waiting approval</button>
+        <button type="button" data-find-quick="wip">Working in progress</button>
+      </div>
+      <p class="find-count" data-find-count aria-live="polite"></p>
+      <div class="find-results" data-find-results></div>
+    </div>
+    <div class="festive-bar" data-festive-bar></div>
+    <div id="draft-list"></div>
   </section>
 
   <section class="card" id="plan" aria-labelledby="plan-heading">
@@ -703,6 +806,29 @@
     </div>
     <div class="subtab-panel" data-subtab-panel="telegram:tracker">
     <h3>Tracker</h3>
+    <div class="find-bar" data-find-bar="telegram">
+      <h3>🔎 Find a Telegram posting</h3>
+      <div class="find-search-row">
+        <input type="search" data-find="query" placeholder="Search title, caption, festive… e.g. baking, Merry, CNY" aria-label="Search cards by title, caption, platform or festive">
+        <button type="button" class="ghost" data-find-clear>Clear</button>
+      </div>
+      <div class="find-grid">
+        <label>Status<select data-find="status"><option value="all">All status</option><option value="ready">Ready to post</option><option value="notfinal">Not final yet</option><option value="scheduled">Scheduled</option><option value="posted">Posted</option><option value="idea">Idea / draft</option></select></label>
+        <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
+        <label>Date<select data-find="date"><option value="all">All dates</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="week">Next 7 days</option><option value="upcoming">Upcoming</option><option value="nodate">No date</option><option value="past">Past</option></select></label>
+        <label>Approvals<select data-find="approval"><option value="all">All approvals</option><option value="approved">Approved ✓</option><option value="waiting">Waiting approval</option><option value="changes">Needs changes</option><option value="override">Alison override</option></select></label>
+        <label>Working in progress<select data-find="wip"><option value="all">WIP: all</option><option value="wip">WIP only</option><option value="notwip">Not WIP</option></select></label>
+        <label>Sort<select data-find="sort"><option value="soonest">Scheduled soonest</option><option value="recent">Most recent</option><option value="title">Title A–Z</option><option value="default">Card order</option></select></label>
+      </div>
+      <div class="find-quick">
+        <button type="button" data-find-quick="pinned">📌 Pinned only</button>
+        <button type="button" data-find-quick="today">Today</button>
+        <button type="button" data-find-quick="waiting">Waiting approval</button>
+        <button type="button" data-find-quick="wip">Working in progress</button>
+      </div>
+      <p class="find-count" data-find-count aria-live="polite"></p>
+      <div class="find-results" data-find-results></div>
+    </div>
     <div class="festive-bar" data-festive-bar></div>
     <div class="filters" id="tg-filters">
       <button type="button" data-filter="all" class="active">All</button>
@@ -799,6 +925,8 @@ var TEAM_APPROVERS = [
 ];
 var TELEGRAM_APPROVER_NAMES = ['Alison', 'Kera'];
 var state = { comments: [], votes: [], postings: [], igQueue: [], telegramFilter: 'all', festiveFilter: 'all', commentFilter: 'all',
+  find: { query: '', status: 'all', platform: 'all', date: 'all', approval: 'all', wip: 'all', sort: 'soonest', pinnedOnly: false },
+  pinnedIds: (function () { try { return JSON.parse(window.localStorage.getItem('spillt-motherboard-pinned-v1') || '[]'); } catch (e) { return []; } })(),
   items: null, itemsFromDb: false, siteContent: {}, user: null, isEditor: false, canEditTelegram: false,
   editingItemId: null, editingSection: null, editingTelegramId: null };
 
@@ -1709,8 +1837,8 @@ function cardSendLabel(item) {
 }
 function displayDateLabel(item) {
   return String((item && item.date_label) || '')
-    .replace(/\s*\u00b7\s*\[(?:tg-send|post-at|music|music-link|wip|festive):[^\]]+\]\s*/g, '')
-    .replace(/\s*\[(?:tg-send|post-at|music|music-link|wip|festive):[^\]]+\]\s*/g, ' ').trim();
+    .replace(/\s*\u00b7\s*\[(?:tg-send|post-at|music|music-link|wip|festive|draft):[^\]]+\]\s*/g, '')
+    .replace(/\s*\[(?:tg-send|post-at|music|music-link|wip|festive|draft):[^\]]+\]\s*/g, ' ').trim();
 }
 
 /* Working in progress (Alison, 23 Dec 2026): a checkbox in the corner of
@@ -1939,6 +2067,380 @@ function setFestiveFilter(key) {
   renderUpdates();
 }
 
+/* ---- Find a card fast (Alison, 24 Dec 2026) -----------------------------
+   One synced search/filter/sort state across Home, Final posts and
+   Telegram. Search covers title, caption, hook, notes, platform,
+   festive and comment text. Filters: status, platform, date,
+   approvals, Working in progress, pinned. Pinned/favourite is per
+   device (localStorage) and floats to the top; it never touches
+   approvals, comments, festive colours or Alison's override. */
+function findActive() {
+  var f = state.find;
+  return !!(f.query || f.status !== 'all' || f.platform !== 'all' ||
+    f.date !== 'all' || f.approval !== 'all' || f.wip !== 'all' || f.pinnedOnly);
+}
+function isPinnedId(id) { return state.pinnedIds.indexOf(id) !== -1; }
+function togglePinnedId(id) {
+  var i = state.pinnedIds.indexOf(id);
+  if (i === -1) state.pinnedIds.push(id); else state.pinnedIds.splice(i, 1);
+  try { window.localStorage.setItem('spillt-motherboard-pinned-v1',
+    JSON.stringify(state.pinnedIds)); } catch (e) { /* ignore */ }
+  renderReview(); renderTelegram(); renderUpdates();
+}
+function pinButton(id, title) {
+  var on = isPinnedId(id);
+  var btn = el('button', 'pin-btn' + (on ? ' on' : ''), on ? '📌 Pinned' : '📌 Pin');
+  btn.type = 'button';
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.setAttribute('aria-label', (on ? 'Unpin ' : 'Pin ') + title + ' on this device');
+  btn.title = 'Pin on this device — pinned cards stay at the top';
+  btn.addEventListener('click', function () { togglePinnedId(id); });
+  return btn;
+}
+function findNorm(text) {
+  return String(text || '').toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9#]+/g, ' ').trim();
+}
+function findQueryMatches(haystack) {
+  var q = findNorm(state.find.query);
+  if (!q) return true;
+  var hay = ' ' + findNorm(haystack) + ' ';
+  return q.split(' ').every(function (word) { return hay.indexOf(word) !== -1; });
+}
+function itemDateAt(item) {
+  var sched = scheduledPostInfo(item);
+  if (sched) return sched.at;
+  var planned = plannedPostAt(item);
+  if (planned) return planned;
+  var parsed = parseScheduledDate(item);
+  return parsed ? parsed.date : null;
+}
+function findDateMatches(at) {
+  var mode = state.find.date;
+  if (mode === 'all') return true;
+  if (mode === 'nodate') return !at;
+  if (!at) return false;
+  var now = new Date();
+  var sgNow = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Singapore' }));
+  var start = new Date(sgNow.getFullYear(), sgNow.getMonth(), sgNow.getDate());
+  var day = new Date(at.getFullYear(), at.getMonth(), at.getDate());
+  var diff = Math.round((day - start) / 86400000);
+  if (mode === 'today') return diff === 0;
+  if (mode === 'tomorrow') return diff === 1;
+  if (mode === 'week') return diff >= 0 && diff <= 7;
+  if (mode === 'upcoming') return diff >= 0;
+  if (mode === 'past') return diff < 0;
+  return true;
+}
+function itemStatusBucket(item) {
+  if (isDraftCard(item)) return 'idea';
+  var st = String(item.status || '').toLowerCase();
+  if (/posted/.test(st)) return 'posted';
+  if (scheduledPostInfo(item) || st === 'scheduled') return 'scheduled';
+  if (/idea|draft/.test(st)) return 'idea';
+  return isFinalItem(item) ? 'ready' : 'notfinal';
+}
+function findMatchesItem(item) {
+  var f = state.find;
+  if (state.editingItemId === item.id) return true;
+  if (f.pinnedOnly && !isPinnedId(item.id)) return false;
+  if (f.status !== 'all') {
+    var bucket = itemStatusBucket(item);
+    var okStatus = f.status === bucket ||
+      (f.status === 'ready' && bucket === 'scheduled') ||
+      (f.status === 'notfinal' && bucket === 'idea');
+    if (!okStatus) return false;
+  }
+  if (f.platform !== 'all' && !platformDestinations(item.platform)[f.platform]) return false;
+  if (!findDateMatches(itemDateAt(item))) return false;
+  if (f.wip === 'wip' && !isWorkingInProgress(item)) return false;
+  if (f.wip === 'notwip' && isWorkingInProgress(item)) return false;
+  if (f.approval !== 'all') {
+    var team = schedulingApprovalFor(item);
+    var counts = voteCountsFor(item);
+    if (f.approval === 'approved' && !team.allApproved) return false;
+    if (f.approval === 'waiting' && team.allApproved) return false;
+    if (f.approval === 'changes' && !(counts.needs_changes > 0 || team.changes.length)) return false;
+    if (f.approval === 'override' && !(team.override && team.override.active)) return false;
+  }
+  if (f.query) {
+    var comments = visibleComments(commentsFor(item))
+      .map(function (c) { return c.author_name + ' ' + c.body; }).join(' ');
+    var festive = festiveMeta(festiveKeyForItem(item));
+    if (!findQueryMatches([item.title, item.caption, item.hook, item.notes,
+      item.platform, item.format, item.status, displayDateLabel(item),
+      festive.label, festive.key, comments].join(' '))) return false;
+  }
+  return true;
+}
+function findMatchesPosting(posting) {
+  var f = state.find;
+  var linked = linkedItemForPosting(posting);
+  if (f.pinnedOnly && !isPinnedId('telegram-' + posting.id) &&
+      !(linked && isPinnedId(linked.id)) && !posting.pinned) return false;
+  if (f.status !== 'all') {
+    var bucket = posting.status === 'posted' ? 'posted'
+      : posting.status === 'ready' ? 'ready' : 'idea';
+    var send = effectiveTelegramSendInfo(posting, linked);
+    if (send.mode === 'scheduled' && posting.status !== 'posted') bucket = 'scheduled';
+    var okStatus = f.status === bucket ||
+      (f.status === 'ready' && bucket === 'scheduled') ||
+      (f.status === 'notfinal' && bucket === 'idea');
+    if (!okStatus) return false;
+  }
+  if (f.platform !== 'all' && f.platform !== 'telegram' &&
+      !(linked && platformDestinations(linked.platform)[f.platform])) return false;
+  var at = linked ? itemDateAt(linked) : null;
+  if (!at) {
+    var sendInfo = effectiveTelegramSendInfo(posting, linked);
+    at = sendInfo.mode === 'scheduled' ? sendInfo.at
+      : posting.posting_date ? new Date(posting.posting_date + 'T09:00:00+08:00') : null;
+  }
+  if (!findDateMatches(at)) return false;
+  if (f.wip !== 'all') {
+    var wip = linked ? isWorkingInProgress(linked) : false;
+    if (f.wip === 'wip' && !wip) return false;
+    if (f.wip === 'notwip' && wip) return false;
+  }
+  if (f.approval !== 'all') {
+    if (!linked) return false;
+    var team = telegramApprovalFor(linked);
+    var counts = voteCountsFor(linked);
+    if (f.approval === 'approved' && !team.allApproved) return false;
+    if (f.approval === 'waiting' && team.allApproved) return false;
+    if (f.approval === 'changes' && !(counts.needs_changes > 0 || team.changes.length)) return false;
+    if (f.approval === 'override' && !(team.override && team.override.active)) return false;
+  }
+  if (f.query) {
+    var festive = festiveMeta(festiveKeyForPosting(posting));
+    if (!findQueryMatches([displayTelegramTitle(posting), posting.announcement_text,
+      posting.status, 'Telegram', festive.label, festive.key,
+      linked ? linked.title + ' ' + linked.caption + ' ' + linked.platform : ''
+      ].join(' '))) return false;
+  }
+  return true;
+}
+function findSortItems(list) {
+  var mode = state.find.sort;
+  return list.slice().sort(function (a, b) {
+    var pinDiff = (isPinnedId(b.id) ? 1 : 0) - (isPinnedId(a.id) ? 1 : 0);
+    if (pinDiff) return pinDiff;
+    if (mode === 'title') return String(a.title).localeCompare(String(b.title));
+    if (mode === 'recent') {
+      var ta = new Date(a.updated_at || a.created_at || 0).getTime() || 0;
+      var tb = new Date(b.updated_at || b.created_at || 0).getTime() || 0;
+      if (tb !== ta) return tb - ta;
+      return (b.sort_order || 0) - (a.sort_order || 0);
+    }
+    if (mode === 'soonest') {
+      var da = itemDateAt(a), db = itemDateAt(b);
+      if (da && db && da.getTime() !== db.getTime()) return da - db;
+      if (da && !db) return -1;
+      if (!da && db) return 1;
+    }
+    return (a.sort_order || 0) - (b.sort_order || 0);
+  });
+}
+function findSortPostings(list) {
+  var mode = state.find.sort;
+  function atOf(p) {
+    var linked = linkedItemForPosting(p);
+    var at = linked ? itemDateAt(linked) : null;
+    if (!at) {
+      var send = effectiveTelegramSendInfo(p, linked);
+      at = send.mode === 'scheduled' ? send.at
+        : p.posting_date ? new Date(p.posting_date + 'T09:00:00+08:00') : null;
+    }
+    return at;
+  }
+  return list.slice().sort(function (a, b) {
+    var pinA = isPinnedId('telegram-' + a.id) || a.pinned ? 1 : 0;
+    var pinB = isPinnedId('telegram-' + b.id) || b.pinned ? 1 : 0;
+    if (pinB !== pinA) return pinB - pinA;
+    if (mode === 'title') {
+      return displayTelegramTitle(a).localeCompare(displayTelegramTitle(b));
+    }
+    if (mode === 'recent') {
+      return new Date(b.updated_at || b.created_at || 0) -
+        new Date(a.updated_at || a.created_at || 0);
+    }
+    if (mode === 'soonest') {
+      var da = atOf(a), db = atOf(b);
+      if (da && db && da.getTime() !== db.getTime()) return da - db;
+      if (da && !db) return -1;
+      if (!da && db) return 1;
+    }
+    return 0;
+  });
+}
+function clearFindFilters() {
+  state.find = { query: '', status: 'all', platform: 'all', date: 'all',
+    approval: 'all', wip: 'all', sort: state.find.sort, pinnedOnly: false };
+  state.festiveFilter = 'all';
+  state.telegramFilter = 'all';
+  var filterBox = $('tg-filters');
+  if (filterBox) {
+    filterBox.querySelectorAll('button').forEach(function (b) {
+      b.className = b.getAttribute('data-filter') === 'all' ? 'active' : '';
+    });
+  }
+  syncFindBars();
+}
+function applyFindChange() {
+  syncFindBars();
+  renderReview(); renderTelegram(); renderUpdates();
+}
+function syncFindBars() {
+  document.querySelectorAll('[data-find-bar]').forEach(function (bar) {
+    bar.querySelectorAll('[data-find]').forEach(function (input) {
+      var key = input.getAttribute('data-find');
+      if (document.activeElement !== input && input.value !== state.find[key]) {
+        input.value = state.find[key];
+      }
+    });
+    var pinnedBtn = bar.querySelector('[data-find-quick="pinned"]');
+    if (pinnedBtn) {
+      pinnedBtn.textContent = state.find.pinnedOnly ? '📌 Pinned only ✓' : '📌 Pinned only';
+    }
+  });
+  updateFindCountsAndResults();
+}
+function findResultMeta(item) {
+  var at = itemDateAt(item);
+  var team = schedulingApprovalFor(item);
+  return [item.platform, item.status,
+    at ? fmtSendAt(at) : displayDateLabel(item),
+    'Approvals ' + team.approved.length + '/' + team.needed,
+    isWorkingInProgress(item) ? 'Working in progress' : '',
+    festiveMeta(festiveKeyForItem(item)).label]
+    .filter(function (x) { return x; }).join(' · ');
+}
+function updateFindCountsAndResults() {
+  var reviewItems = itemsIn('review');
+  var shownReview = reviewItems.filter(function (item) {
+    return festiveMatches(festiveKeyForItem(item)) && findMatchesItem(item);
+  });
+  var finalItems = reviewItems.filter(isFinalTabItem);
+  var draftItems = reviewItems.filter(function (i) { return !isFinalTabItem(i); });
+  var shownFinal = shownReview.filter(isFinalTabItem);
+  var shownDrafts = shownReview.filter(function (i) { return !isFinalTabItem(i); });
+  var shownTg = state.postings.filter(function (p) {
+    return festiveMatches(festiveKeyForPosting(p)) && findMatchesPosting(p) &&
+      (state.telegramFilter === 'all' ||
+        (state.telegramFilter === 'pinned' ? !!p.pinned : p.status === state.telegramFilter));
+  });
+  document.querySelectorAll('[data-find-bar]').forEach(function (bar) {
+    var kind = bar.getAttribute('data-find-bar');
+    var count = bar.querySelector('[data-find-count]');
+    if (count) {
+      count.textContent = kind === 'telegram'
+        ? 'Showing ' + shownTg.length + ' of ' + state.postings.length + ' Telegram postings'
+        : kind === 'review'
+          ? 'Showing ' + shownFinal.length + ' of ' + finalItems.length + ' final cards' +
+            (findActive() || state.festiveFilter !== 'all' ? ' — tap Clear to see all' : '')
+          : kind === 'drafts'
+            ? 'Showing ' + shownDrafts.length + ' of ' + draftItems.length + ' draft cards' +
+              (findActive() || state.festiveFilter !== 'all' ? ' — tap Clear to see all' : '')
+            : 'Showing ' + shownReview.length + ' of ' + reviewItems.length + ' cards' +
+              (findActive() || state.festiveFilter !== 'all' ? ' — tap Clear to see all' : '');
+    }
+    var results = bar.querySelector('[data-find-results]');
+    if (!results) return;
+    clear(results);
+    if (kind !== 'home' || !findActive()) return;
+    findSortItems(shownReview).slice(0, 8).forEach(function (item) {
+      var btn = el('button', 'find-result festive-' + festiveKeyForItem(item));
+      btn.type = 'button';
+      var main = el('span', 'fr-main');
+      main.appendChild(el('span', 'fr-title',
+        (isPinnedId(item.id) ? '📌 ' : '') + item.title));
+      main.appendChild(el('span', 'fr-meta', findResultMeta(item)));
+      btn.appendChild(main);
+      btn.appendChild(el('span', 'review-go', 'Open →'));
+      btn.addEventListener('click', function () { jumpToId(item.id); });
+      results.appendChild(btn);
+    });
+    if (!shownReview.length) {
+      results.appendChild(el('p', 'empty',
+        'No card matches — tap Clear above to see everything.'));
+    }
+  });
+  var fc = $('nav-final-count'), dc = $('nav-draft-count');
+  if (fc) fc.textContent = String(finalItems.length);
+  if (dc) dc.textContent = String(draftItems.length);
+  renderHomeJumps();
+}
+function renderHomeJumps() {
+  var upcoming = $('home-upcoming-jumps');
+  var pinnedWrap = $('home-pinned-wrap');
+  var pinnedBox = $('home-pinned-jumps');
+  if (!upcoming) return;
+  clear(upcoming);
+  var today = new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  var entries = calendarEntries(true).filter(function (e) { return e.date && e.date >= today; })
+    .sort(function (a, b) { return a.date - b.date; }).slice(0, 6);
+  if (!entries.length) {
+    upcoming.appendChild(el('p', 'empty', 'Nothing scheduled yet.'));
+  }
+  entries.forEach(function (entry) {
+    var btn = el('button', 'festive-' + (entry.festive || 'regular'));
+    btn.type = 'button';
+    btn.appendChild(document.createTextNode(entry.title));
+    btn.appendChild(el('small', null,
+      (entry.exact ? fmtCalDate(entry.date) : 'By ' + fmtCalDate(entry.date)) +
+      ' · ' + entry.label));
+    btn.addEventListener('click', function () { jumpToId(entry.target); });
+    upcoming.appendChild(btn);
+  });
+  if (pinnedWrap && pinnedBox) {
+    clear(pinnedBox);
+    var pinnedItems = allItems().filter(function (i) { return isPinnedId(i.id); });
+    var pinnedTg = state.postings.filter(function (p) {
+      return isPinnedId('telegram-' + p.id);
+    });
+    pinnedWrap.hidden = !(pinnedItems.length || pinnedTg.length);
+    pinnedItems.forEach(function (item) {
+      var btn = el('button', null, '📌 ' + item.title);
+      btn.type = 'button';
+      btn.addEventListener('click', function () { jumpToId(item.id); });
+      pinnedBox.appendChild(btn);
+    });
+    pinnedTg.forEach(function (p) {
+      var btn = el('button', null, '📌 ' + displayTelegramTitle(p) + ' (Telegram)');
+      btn.type = 'button';
+      btn.addEventListener('click', function () { jumpToId('telegram-' + p.id); });
+      pinnedBox.appendChild(btn);
+    });
+  }
+}
+function initFindBars() {
+  document.querySelectorAll('[data-find-bar]').forEach(function (bar) {
+    bar.querySelectorAll('[data-find]').forEach(function (input) {
+      var key = input.getAttribute('data-find');
+      input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', function () {
+        state.find[key] = input.value;
+        applyFindChange();
+      });
+    });
+    var clearBtn = bar.querySelector('[data-find-clear]');
+    if (clearBtn) clearBtn.addEventListener('click', function () {
+      clearFindFilters();
+      renderReview(); renderTelegram(); renderUpdates();
+    });
+    bar.querySelectorAll('[data-find-quick]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var quick = btn.getAttribute('data-find-quick');
+        if (quick === 'pinned') state.find.pinnedOnly = !state.find.pinnedOnly;
+        if (quick === 'today') state.find.date = state.find.date === 'today' ? 'all' : 'today';
+        if (quick === 'waiting') state.find.approval = state.find.approval === 'waiting' ? 'all' : 'waiting';
+        if (quick === 'wip') state.find.wip = state.find.wip === 'wip' ? 'all' : 'wip';
+        applyFindChange();
+      });
+    });
+  });
+  syncFindBars();
+}
+
 /* ---- Instagram/TikTok auto-schedule + music (Alison, 23 Dec 2026) ------
    The moment Alison, Kera and Phoebe have all approved (3/3), an
    Instagram/TikTok card is scheduled for posting: at the planned
@@ -2001,6 +2503,7 @@ function defaultScheduleAt(item) {
 }
 function scheduledPostInfo(item) {
   if (!item || !isIgTikTok(item) || /posted/i.test(item.status || '')) return null;
+  if (isDraftCard(item)) return null; /* drafts never auto-schedule */
   if (!teamApprovalFor(item).allApproved) return null;
   var planned = plannedPostAt(item);
   return { at: planned || defaultScheduleAt(item), planned: !!planned };
@@ -2076,7 +2579,7 @@ function autoScheduleApprovedCards() {
       if (!hasDate || item.status !== 'Scheduled') {
         var rest = displayDateLabel(item)
           .replace(/^\d{4}-\d{2}-\d{2}(?:\s*\u00b7\s*)?/, '');
-        var markers = ['tg-send', 'post-at', 'music', 'music-link', 'wip', 'festive']
+        var markers = ['tg-send', 'post-at', 'music', 'music-link', 'wip', 'festive', 'draft']
           .map(function (n) { var v = markerValue(item, n);
             return v ? ' \u00b7 [' + n + ':' + v + ']' : ''; }).join('');
         jobs.push({ item: item, patch: {
@@ -2302,7 +2805,7 @@ function flashTarget(node) {
   window.setTimeout(function () { node.classList.remove('jump-highlight'); }, 2300);
 }
 /* ---- Tabs + sub-tabs: one section at a time ---------------------------- */
-var TAB_IDS = ['home', 'review', 'plan', 'create', 'ideas', 'results', 'brand', 'telegram', 'more'];
+var TAB_IDS = ['home', 'review', 'drafts', 'plan', 'create', 'ideas', 'results', 'brand', 'telegram', 'more'];
 var activeTab = 'home';
 var activeSubtabs = {};
 function saveTabState() {
@@ -2398,8 +2901,8 @@ function initTabs() {
 function jumpToId(id) {
   if (!id) return false;
   var node = $(id);
-  if (!node && state.festiveFilter !== 'all') {
-    state.festiveFilter = 'all';
+  if (!node && (state.festiveFilter !== 'all' || findActive())) {
+    clearFindFilters();
     renderFestiveBars(); renderReview(); renderTelegram(); renderUpdates();
     node = $(id);
   }
@@ -2462,14 +2965,14 @@ function renderNeedsReview() {
         team.approved.length + '/' + team.needed +
         ' — waiting ' + team.waiting.concat(team.changes).join(', '));
     }
-    if (reasons.length && festiveMatches(festiveKeyForItem(item))) {
+    if (reasons.length && festiveMatches(festiveKeyForItem(item)) && findMatchesItem(item)) {
       rows.push({ target: item.id, title: item.title, reason: reasons.join(' · '),
         festive: festiveKeyForItem(item),
         rank: counts.needs_changes > 0 ? 0 : 1 });
     }
   });
   state.postings.forEach(function (p) {
-    if (p.status === 'draft' && festiveMatches(festiveKeyForPosting(p))) {
+    if (p.status === 'draft' && festiveMatches(festiveKeyForPosting(p)) && findMatchesPosting(p)) {
       rows.push({ target: 'telegram-' + p.id, title: displayTelegramTitle(p),
         reason: 'Telegram draft · by ' + (p.author_name || 'team'),
         festive: festiveKeyForPosting(p), rank: 2 });
@@ -3096,6 +3599,7 @@ function renderReviewItem(item) {
       });
   });
   card.appendChild(wipLabel);
+  card.appendChild(pinButton(item.id, item.title));
   card.appendChild(el('h3', null, item.title));
   var referenceBox = renderReferenceBox(item);
   if (referenceBox) card.appendChild(referenceBox);
@@ -3427,6 +3931,17 @@ function renderReviewItem(item) {
       renderReview();
     });
     editActions.appendChild(editBtn);
+    if (item.section === 'review' && state.itemsFromDb) {
+      var inFinal = isFinalTabItem(item);
+      var moveBtn = el('button', 'secondary',
+        inFinal ? 'Move to Drafts' : 'Move to Final posts');
+      moveBtn.type = 'button';
+      moveBtn.title = 'Approvals and comments stay attached when the card moves';
+      moveBtn.addEventListener('click', function () {
+        moveCardTab(item, inFinal, moveBtn);
+      });
+      editActions.appendChild(moveBtn);
+    }
     card.appendChild(editActions);
     if (state.editingItemId === item.id) card.appendChild(renderItemEditForm(item));
   }
@@ -3537,6 +4052,13 @@ function renderItemEditForm(item) {
   wipRow.appendChild(wipCheck);
   wipRow.appendChild(document.createTextNode(
     ' Working in progress (checkbox + badge in the card corner)'));
+  var draftRow = el('label', 'check-row');
+  var draftCheck = document.createElement('input');
+  draftCheck.type = 'checkbox';
+  draftCheck.checked = isDraftCard(item);
+  draftRow.appendChild(draftCheck);
+  draftRow.appendChild(document.createTextNode(
+    ' Draft \u2014 keep in Drafts tab (not Final posts, never auto-schedules)'));
   var scheduledMatch = /^(\d{4}-\d{2}-\d{2})(?:\s*·\s*)?(.*)$/.exec(item.date_label || '');
   /* Planned IG/TikTok posting date/time + music can be set any time;
      at 3/3 approval the card schedules itself for this moment. */
@@ -3617,7 +4139,7 @@ function renderItemEditForm(item) {
       'No date set = next day 10:00 SGT after the final approval.' +
       (isTelegramOnly(item) ? ' Telegram needs only Alison and Kera (2/2).' : ''));
   [field('Title', title), field('Section', section), field('Format', format),
-   field('Where should this be posted?', destinationBox), field('Telegram send timing (bot reads this from the card)', sendBox), field('Status', status), field('Festive colour (Singapore calendar)', festiveChoice), wipRow, field('Planned Instagram/TikTok posting date/time (Singapore time)', scheduledDate), scheduleNote, field('Music — track + artist (edit in the app straight from the card)', musicName), field('Music link (optional)', musicLinkInput), field('Date note (optional)', dateLabel),
+   field('Where should this be posted?', destinationBox), field('Telegram send timing (bot reads this from the card)', sendBox), field('Status', status), field('Festive colour (Singapore calendar)', festiveChoice), wipRow, draftRow, field('Planned Instagram/TikTok posting date/time (Singapore time)', scheduledDate), scheduleNote, field('Music — track + artist (edit in the app straight from the card)', musicName), field('Music link (optional)', musicLinkInput), field('Date note (optional)', dateLabel),
    field('Hook', hook), field('Caption', caption), field('Notes', notes),
    field('Targets metric', target), field('Sort order', sortOrder),
    field('Photos/reels in this post (sequence order)', mediaManager),
@@ -3697,6 +4219,7 @@ function renderItemEditForm(item) {
         postAtMarker + musicMarker + musicLinkMarker +
         (platformIncludesTelegram(chosenPlatform()) ? ' · ' + tgSendMarker : '') +
         (wipCheck.checked ? ' · [wip:yes]' : '') +
+        (draftCheck.checked ? ' · [draft:yes]' : '') +
         (festiveChoice.value ? ' · [festive:' + festiveChoice.value + ']' : ''),
       hook: hook.value.trim(),
       caption: caption.value.trim().replace(/#TealnfusedCookies/gi, '#TeaInfusedCookies'),
@@ -3787,11 +4310,61 @@ function renderPlan() {
 function isFinalItem(item) {
   return !!(item.media_url && !/idea/i.test(item.status || ''));
 }
+/* Drafts tab (Alison, 24 Dec 2026): draft / Working-in-progress /
+   not-final cards live in Drafts; Final posts holds only final,
+   scheduled and ready cards. A card is a draft when it has a
+   [draft:yes] marker, is not final yet, or is Working in progress
+   and not scheduled. A WIP card that is already scheduled stays in
+   Final posts so posting is never missed. Moving a card only
+   changes its status/marker — votes and comments stay attached. */
+function isDraftCard(item) {
+  return /\[draft:yes\]/.test(String((item && item.date_label) || ''));
+}
+function withDraftMarker(dateLabel, on) {
+  var base = String(dateLabel || '')
+    .replace(/\s*\u00b7\s*\[draft:[^\]]+\]\s*/g, '')
+    .replace(/\s*\[draft:[^\]]+\]\s*/g, ' ').trim();
+  return on ? (base ? base + ' \u00b7 [draft:yes]' : '[draft:yes]') : base;
+}
+function isFinalTabItem(item) {
+  if (!item || item.section !== 'review') return false;
+  if (isDraftCard(item)) return false;
+  if (/posted/i.test(item.status || '')) return true;
+  if (!isFinalItem(item)) return false;
+  if (isWorkingInProgress(item) && !scheduledPostInfo(item) &&
+      String(item.status || '') !== 'Scheduled') return false;
+  return true;
+}
+function moveCardTab(item, toDrafts, button) {
+  if (!requireClient()) return;
+  if (!toDrafts && !item.media_url) {
+    showBanner('Upload the final video/photo on this card first, then move it to Final posts.', true);
+    return;
+  }
+  button.disabled = true;
+  var patch = toDrafts
+    ? { status: 'Not final yet', date_label: withDraftMarker(item.date_label, true) }
+    : { status: 'Ready to post', date_label: withDraftMarker(item.date_label, false) };
+  client.from('content_items').update(patch).eq('id', item.id).select().single()
+    .then(function (result) {
+      button.disabled = false;
+      if (result.error) { showBanner(editorError(result.error), true); return; }
+      Object.assign(item, result.data || patch);
+      showBanner(toDrafts
+        ? '\u201C' + item.title + '\u201D moved to Drafts \u2014 approvals and comments kept.'
+        : '\u201C' + item.title + '\u201D moved to Final posts \u2014 approvals and comments kept.', false);
+      renderReview(); renderTelegram(); renderUpdates();
+      jumpToId(item.id);
+    }).catch(function (err) {
+      button.disabled = false;
+      showBanner(editorError(err), true);
+    });
+}
 function renderReview() {
   renderFestiveBars();
   var drafts = captureDrafts();
   var reviewList = $('review-list');
-  var notFinalList = $('notfinal-list');
+  var notFinalList = $('draft-list');
   var templateList = $('template-list');
   clear(reviewList);
   if (notFinalList) clear(notFinalList);
@@ -3800,26 +4373,27 @@ function renderReview() {
     reviewList.appendChild(renderItemEditForm({ section: 'review', sort_order: itemsIn('review').length + 1 }));
   }
   var readyCount = 0, notFinalCount = 0;
-  itemsIn('review').forEach(function (item) {
-    if (!festiveMatches(festiveKeyForItem(item)) &&
+  findSortItems(itemsIn('review')).forEach(function (item) {
+    if ((!festiveMatches(festiveKeyForItem(item)) || !findMatchesItem(item)) &&
         state.editingItemId !== item.id) return;
-    if (isFinalItem(item)) { readyCount++; reviewList.appendChild(renderReviewItem(item)); }
+    if (isFinalTabItem(item)) { readyCount++; reviewList.appendChild(renderReviewItem(item)); }
     else if (notFinalList) { notFinalCount++; notFinalList.appendChild(renderReviewItem(item)); }
   });
   if (!readyCount && state.editingItemId !== '__new_review') {
-    reviewList.appendChild(el('p', 'empty', state.festiveFilter !== 'all'
-      ? 'No ' + festiveMeta(state.festiveFilter).label +
-        ' final posts — tap All festive above to see everything.'
-      : 'No final posts yet. Add a final post, or upload final media on a “Not final yet” card.'));
+    reviewList.appendChild(el('p', 'empty', (findActive() || state.festiveFilter !== 'all')
+      ? 'No final post matches your search/filters — tap Clear in Find a card above to see everything.'
+      : 'No final posts yet. Add a final post, or move a ready card over from Drafts.'));
   }
   if (notFinalList && !notFinalCount) {
-    notFinalList.appendChild(el('p', 'empty', 'Everything is final. Nice.'));
+    notFinalList.appendChild(el('p', 'empty', (findActive() || state.festiveFilter !== 'all')
+      ? 'No draft card matches your search/filters — tap Clear in Find a card above.'
+      : 'No drafts — everything is final. Nice.'));
   }
   if (state.isEditor && state.editingItemId === '__new_create') {
     templateList.appendChild(renderItemEditForm({ section: 'create', sort_order: itemsIn('create').length + 1 }));
   }
-  itemsIn('create').forEach(function (item) {
-    if (festiveMatches(festiveKeyForItem(item)) ||
+  findSortItems(itemsIn('create')).forEach(function (item) {
+    if ((festiveMatches(festiveKeyForItem(item)) && findMatchesItem(item)) ||
         state.editingItemId === item.id) {
       templateList.appendChild(renderReviewItem(item));
     }
@@ -3827,6 +4401,7 @@ function renderReview() {
   renderPlan();
   renderVideoCardOptions();
   restoreDrafts(drafts);
+  updateFindCountsAndResults();
 }
 
 function renderGeneral() {
@@ -3900,24 +4475,26 @@ function parseScheduledDate(item) {
   }
   return null;
 }
-function calendarEntries() {
+function calendarEntries(unfiltered) {
   var entries = [];
   itemsIn('review').forEach(function (item) {
     if (/posted/i.test(item.status || '')) return;
+    if (!unfiltered && !findMatchesItem(item)) return;
     var parsed = parseScheduledDate(item);
     var schedInfo = scheduledPostInfo(item);
     var entryDate = schedInfo
       ? new Date(sgtDatePart(schedInfo.at) + 'T00:00:00')
       : (parsed ? parsed.date : null);
     entries.push({ title: item.title, date: entryDate,
-      exact: schedInfo ? true : (parsed ? parsed.exact : false), kind: isFinalItem(item) ? 'final' : 'notfinal',
+      exact: schedInfo ? true : (parsed ? parsed.exact : false), kind: isFinalTabItem(item) ? 'final' : 'notfinal',
       festive: festiveKeyForItem(item),
       label: (schedInfo ? 'Scheduled · ' : '') + (item.platform || 'Final post') +
         (schedInfo ? ' · ' + fmtSendAt(schedInfo.at) : '') +
-        (isFinalItem(item) ? '' : ' · Not final yet'), platform: item.platform || '', target: item.id });
+        (isFinalTabItem(item) ? '' : ' · Draft / not final yet'), platform: item.platform || '', target: item.id });
   });
   state.postings.forEach(function (posting) {
     if (posting.status === 'posted') return;
+    if (!unfiltered && !findMatchesPosting(posting)) return;
     var date = null;
     if (posting.posting_date) {
       var parts = posting.posting_date.split('-');
@@ -4206,18 +4783,19 @@ function renderTelegram() {
   var list = $('telegram-list');
   clear(list);
   var filter = state.telegramFilter;
-  var visible = state.postings.filter(function (p) {
+  var visible = findSortPostings(state.postings.filter(function (p) {
     if (!festiveMatches(festiveKeyForPosting(p))) return false;
+    if (!findMatchesPosting(p)) return false;
     if (filter === 'all') return true;
-    if (filter === 'pinned') return !!p.pinned;
+    if (filter === 'pinned') return !!p.pinned || isPinnedId('telegram-' + p.id);
     return p.status === filter;
-  });
+  }));
   if (!visible.length) {
     list.appendChild(el('p', 'empty',
-      state.festiveFilter !== 'all'
-        ? 'No ' + festiveMeta(state.festiveFilter).label +
-          ' Telegram postings — tap All festive above to see everything.'
+      (findActive() || state.festiveFilter !== 'all')
+        ? 'No Telegram posting matches your search/filters — tap Clear in Find a Telegram posting above to see everything.'
         : state.postings.length ? 'Nothing under this filter yet.' : 'No Telegram postings tracked yet.'));
+    updateFindCountsAndResults();
     return;
   }
   visible.forEach(function (p) {
@@ -4444,6 +5022,10 @@ function renderTelegram() {
     pinBtn.type = 'button';
     pinBtn.addEventListener('click', function () { updatePosting(p, { pinned: !p.pinned }, pinBtn); });
     actions.appendChild(pinBtn);
+    var favBtn = el('button', 'ghost', isPinnedId('telegram-' + p.id) ? '📌 Pinned on this device' : '📌 Pin on this device');
+    favBtn.type = 'button';
+    favBtn.addEventListener('click', function () { togglePinnedId('telegram-' + p.id); });
+    actions.appendChild(favBtn);
     if (state.canEditTelegram) {
       var editTgBtn = el('button', 'ghost', state.editingTelegramId === p.id ? 'Close editor' : 'Edit posting');
       editTgBtn.type = 'button';
@@ -4473,6 +5055,7 @@ function renderTelegram() {
     }
     list.appendChild(item);
   });
+  updateFindCountsAndResults();
 }
 
 /* ---- Site content (Home/Create/Ideas/Results/Brand) -------------------- */
@@ -6222,6 +6805,7 @@ function initNavGuide() {
   });
   var moreGeneral = $('more-general');
   if (moreGeneral) moreGeneral.addEventListener('click', function () { jumpToId('general-comments'); });
+  initFindBars();
   renderSiteContent();
   renderNeedsReview();
   initNavGuide();
