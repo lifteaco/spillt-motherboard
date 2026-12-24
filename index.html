@@ -245,6 +245,16 @@
   .jump-chips button small{display:block;font-weight:600;opacity:.85}
   .pin-btn{position:absolute;top:52px;right:12px;z-index:2;margin:0;padding:7px 11px;font-size:12.5px;background:#fff;color:var(--plum);border:1.5px dashed var(--lavender)}
   .pin-btn.on{background:var(--plum);color:var(--butter);border:1.5px solid var(--plum)}
+  /* Minimised cards (Alison, 24 Dec 2026): heading row only, tap to open. */
+  .card-head{cursor:pointer;padding-right:8px}
+  .card-head h3{margin-bottom:2px}
+  .card-summary{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0 2px;font-size:13px;font-weight:700;color:var(--ink-soft)}
+  .card-summary .pill{margin:0}
+  .card-toggle{margin:0 0 0 auto;padding:8px 13px;font-size:13px;background:var(--plum);color:var(--butter);flex:0 0 auto}
+  .card-collapsed .card-body{display:none}
+  .card-collapsed{padding-bottom:12px}
+  .telegram-item .card-head .title{font-size:17px}
+  @media (max-width:560px){.card-toggle{margin-left:0}}
   @media (max-width:560px){.find-bar{top:48px;padding:10px}.find-grid{grid-template-columns:1fr 1fr}.find-search-row button{padding:10px}.pin-btn{top:50px;right:10px}}
   @keyframes jump-flash{0%{box-shadow:0 0 0 4px var(--persimmon)}100%{box-shadow:0 0 0 0 rgba(255,106,61,0)}}
   .jump-highlight{animation:jump-flash 2.2s ease-out;border-color:var(--persimmon)!important}
@@ -436,6 +446,8 @@
         <button type="button" data-find-quick="today">Today</button>
         <button type="button" data-find-quick="waiting">Waiting approval</button>
         <button type="button" data-find-quick="wip">Working in progress</button>
+        <button type="button" data-find-expand="all">Expand all</button>
+        <button type="button" data-find-expand="none">Collapse all</button>
       </div>
       <p class="find-count" data-find-count aria-live="polite"></p>
       <div class="find-results" data-find-results></div>
@@ -505,6 +517,8 @@
         <button type="button" data-find-quick="today">Today</button>
         <button type="button" data-find-quick="waiting">Waiting approval</button>
         <button type="button" data-find-quick="wip">Working in progress</button>
+        <button type="button" data-find-expand="all">Expand all</button>
+        <button type="button" data-find-expand="none">Collapse all</button>
       </div>
       <p class="find-count" data-find-count aria-live="polite"></p>
       <div class="find-results" data-find-results></div>
@@ -571,6 +585,8 @@
         <button type="button" data-find-quick="today">Today</button>
         <button type="button" data-find-quick="waiting">Waiting approval</button>
         <button type="button" data-find-quick="wip">Working in progress</button>
+        <button type="button" data-find-expand="all">Expand all</button>
+        <button type="button" data-find-expand="none">Collapse all</button>
       </div>
       <p class="find-count" data-find-count aria-live="polite"></p>
       <div class="find-results" data-find-results></div>
@@ -825,6 +841,8 @@
         <button type="button" data-find-quick="today">Today</button>
         <button type="button" data-find-quick="waiting">Waiting approval</button>
         <button type="button" data-find-quick="wip">Working in progress</button>
+        <button type="button" data-find-expand="all">Expand all</button>
+        <button type="button" data-find-expand="none">Collapse all</button>
       </div>
       <p class="find-count" data-find-count aria-live="polite"></p>
       <div class="find-results" data-find-results></div>
@@ -927,6 +945,7 @@ var TELEGRAM_APPROVER_NAMES = ['Alison', 'Kera'];
 var state = { comments: [], votes: [], postings: [], igQueue: [], telegramFilter: 'all', festiveFilter: 'all', commentFilter: 'all',
   find: { query: '', status: 'all', platform: 'all', date: 'all', approval: 'all', wip: 'all', sort: 'soonest', pinnedOnly: false },
   pinnedIds: (function () { try { return JSON.parse(window.localStorage.getItem('spillt-motherboard-pinned-v1') || '[]'); } catch (e) { return []; } })(),
+  openCardIds: (function () { try { return JSON.parse(window.localStorage.getItem('spillt-motherboard-open-v1') || '[]'); } catch (e) { return []; } })(),
   items: null, itemsFromDb: false, siteContent: {}, user: null, isEditor: false, canEditTelegram: false,
   editingItemId: null, editingSection: null, editingTelegramId: null };
 
@@ -2097,6 +2116,72 @@ function pinButton(id, title) {
   btn.addEventListener('click', function () { togglePinnedId(id); });
   return btn;
 }
+function isCardOpen(id) { return state.openCardIds.indexOf(id) !== -1; }
+function saveOpenCards() {
+  try { window.localStorage.setItem('spillt-motherboard-open-v1',
+    JSON.stringify(state.openCardIds)); } catch (e) { /* ignore */ }
+}
+function setCardOpen(id, open, rerender) {
+  var i = state.openCardIds.indexOf(id);
+  if (open && i === -1) state.openCardIds.push(id);
+  if (!open && i !== -1) state.openCardIds.splice(i, 1);
+  saveOpenCards();
+  var node = $(id);
+  if (node) {
+    node.classList.toggle('card-collapsed', !open);
+    var btn = node.querySelector('.card-toggle');
+    if (btn) {
+      btn.textContent = open ? 'Close \u25b2' : 'Open \u25bc';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+  } else if (rerender !== false) { renderReview(); renderTelegram(); }
+}
+function setAllCardsOpen(open) {
+  var ids = allItems().map(function (i) { return i.id; })
+    .concat(state.postings.map(function (p) { return 'telegram-' + p.id; }));
+  state.openCardIds = open ? ids : [];
+  saveOpenCards();
+  renderReview(); renderTelegram();
+}
+function makeCollapsible(card, id, summaryNodes) {
+  var head = el('div', 'card-head');
+  head.setAttribute('role', 'button');
+  head.setAttribute('tabindex', '0');
+  head.setAttribute('aria-label', 'Tap to open or close this card');
+  var titleNode = card.querySelector('h3, .title');
+  /* Move title into head (keep WIP/pin corners where they are). */
+  var firstBody = card.firstChild;
+  while (firstBody && (firstBody.classList &&
+      (firstBody.classList.contains('wip-corner') ||
+       firstBody.classList.contains('pin-btn')))) {
+    firstBody = firstBody.nextSibling;
+  }
+  card.insertBefore(head, firstBody);
+  if (titleNode) head.appendChild(titleNode);
+  var summary = el('div', 'card-summary');
+  (summaryNodes || []).forEach(function (n) { if (n) summary.appendChild(n); });
+  var open = isCardOpen(id) || state.editingItemId === id ||
+    state.editingTelegramId === String(id).replace(/^telegram-/, '');
+  var toggle = el('button', 'card-toggle', open ? 'Close \u25b2' : 'Open \u25bc');
+  toggle.type = 'button';
+  toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  summary.appendChild(toggle);
+  head.appendChild(summary);
+  var body = el('div', 'card-body');
+  while (head.nextSibling) body.appendChild(head.nextSibling);
+  card.appendChild(body);
+  card.classList.toggle('card-collapsed', !open);
+  function flip(event) {
+    if (event && event.target.closest &&
+        event.target.closest('a, input, select, textarea, label')) return;
+    setCardOpen(id, card.classList.contains('card-collapsed'));
+  }
+  head.addEventListener('click', flip);
+  head.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); flip(event); }
+  });
+  return card;
+}
 function findNorm(text) {
   return String(text || '').toLowerCase().normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9#]+/g, ' ').trim();
@@ -2426,6 +2511,11 @@ function initFindBars() {
     if (clearBtn) clearBtn.addEventListener('click', function () {
       clearFindFilters();
       renderReview(); renderTelegram(); renderUpdates();
+    });
+    bar.querySelectorAll('[data-find-expand]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setAllCardsOpen(btn.getAttribute('data-find-expand') === 'all');
+      });
     });
     bar.querySelectorAll('[data-find-quick]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -2919,6 +3009,10 @@ function jumpToId(id) {
     node = $(id);
   }
   if (!node) return false;
+  if (node.classList && (node.classList.contains('review-item') ||
+      node.classList.contains('telegram-item'))) {
+    setCardOpen(id, true, false);
+  }
   routeToNode(node);
   try { window.history.pushState(null, '', '#' + id); } catch (e) { /* ignore */ }
   node.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3945,7 +4039,21 @@ function renderReviewItem(item) {
     card.appendChild(editActions);
     if (state.editingItemId === item.id) card.appendChild(renderItemEditForm(item));
   }
-  return card;
+  var openComments = visibleComments(commentsFor(item)).filter(function (c) {
+    return commentStatusFor(c).status !== 'done';
+  }).length;
+  var summaryTeam = schedulingApprovalFor(item);
+  var summaryAt = itemDateAt(item);
+  return makeCollapsible(card, item.id, [
+    festiveBadge(festiveKeyForItem(item)),
+    el('span', 'pill', item.platform || ''),
+    el('span', 'pill', summaryAt ? fmtSendAt(summaryAt) : (displayDateLabel(item) || 'No date')),
+    el('span', 'pill', 'Approvals ' + summaryTeam.approved.length + '/' + summaryTeam.needed +
+      (summaryTeam.allApproved ? ' \u2713' : '')),
+    isWorkingInProgress(item) ? el('span', 'pill', 'Working in progress') : null,
+    isDraftCard(item) ? el('span', 'pill', 'Draft') : null,
+    el('span', 'pill', openComments + (openComments === 1 ? ' open comment' : ' open comments'))
+  ]);
 }
 
 function editorError(err) {
@@ -5053,6 +5161,19 @@ function renderTelegram() {
     if (state.canEditTelegram && state.editingTelegramId === p.id) {
       item.appendChild(renderTelegramEditForm(p));
     }
+    var tgSummaryAt = sendInfo.mode === 'scheduled' ? sendInfo.at
+      : p.posting_date ? new Date(p.posting_date + 'T09:00:00+08:00') : null;
+    makeCollapsible(item, 'telegram-' + p.id, [
+      festiveBadge(tgFestiveKey),
+      el('span', 'pill', 'Telegram'),
+      el('span', 'pill', tgSummaryAt ? fmtSendAt(tgSummaryAt) : 'Post straight away'),
+      el('span', 'pill', p.status),
+      team ? el('span', 'pill', 'Approvals ' + team.approved.length + '/' + team.needed +
+        (team.allApproved ? ' \u2713' : '')) : null,
+      linkedCard && isWorkingInProgress(linkedCard)
+        ? el('span', 'pill', 'Working in progress') : null,
+      telegramHeld(p) ? el('span', 'pill', 'Held — will not send') : null
+    ]);
     list.appendChild(item);
   });
   updateFindCountsAndResults();
