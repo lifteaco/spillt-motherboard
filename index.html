@@ -24,7 +24,10 @@
   nav a.active{background:var(--persimmon);color:#fff;box-shadow:inset 0 0 0 2px #fff}
   .nav-count{display:inline-block;min-width:22px;text-align:center;background:var(--plum);color:var(--butter);border-radius:999px;padding:1px 7px;margin-left:6px;font-size:12px;vertical-align:1px}
   nav a.active .nav-count{background:#fff;color:var(--plum)}
-  section.card[hidden],.subtab-panel[hidden]{display:none}
+  [hidden]{display:none!important}
+  button,a,input,select,textarea,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  nav a{padding:12px 16px;min-height:48px}
+  .subtabs button{min-height:48px;padding:10px 16px}
   .subtabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
   .subtabs button{margin:0;padding:8px 14px;border-radius:999px;background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender);font-size:14px}
   .subtabs button.active{background:var(--plum);color:var(--butter);border-color:var(--plum)}
@@ -186,7 +189,9 @@
   .festive-group h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#6b6478)}
   .festive-group .festive-legend{margin-top:0}
   .festive-noresults{display:none;margin-top:8px;font-size:13px;font-weight:700}
-  .festive-bar{margin:12px 0;padding:12px;border:1.5px solid var(--line);border-radius:16px;background:#fffdf7}
+  .festive-bar{margin:10px 0;padding:9px 12px;border:1.5px solid var(--line);border-radius:16px;background:#fffdf7}
+  .festive-toggle{margin:0 0 0 8px;padding:10px 14px;min-height:46px;background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender);font-size:13.5px;vertical-align:middle}
+  .festive-bar label{display:inline-block;vertical-align:middle}
   .festive-bar label{margin:0 0 6px}
   .festive-bar select{max-width:340px}
   .festive-legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12.5px;font-weight:700}
@@ -222,17 +227,24 @@
   .review-item,.telegram-item,#general-comments{scroll-margin-top:150px}
   /* Find a card fast (Alison, 24 Dec 2026): sticky search + filters so
      cards are never buried. One synced bar on Home, Final posts, Telegram. */
-  .find-bar{position:sticky;top:52px;z-index:18;margin:12px 0;padding:12px;border:2px solid var(--plum);border-radius:16px;background:#fffdf7;box-shadow:0 8px 22px rgba(30,22,49,.16)}
-  .find-bar h3{margin:0 0 8px;font-size:16px}
+  .find-bar{position:sticky;top:56px;z-index:18;margin:10px 0;padding:8px;border:2px solid var(--plum);border-radius:16px;background:#fffdf7;box-shadow:0 4px 14px rgba(30,22,49,.14)}
+  .find-bar.find-open{position:static}
   .find-search-row{display:flex;gap:8px;align-items:stretch}
-  .find-search-row input[type=search]{flex:1;min-width:0;margin:0;padding:12px 14px;font-size:16px;border:2px solid var(--lavender);border-radius:12px;background:#fff}
-  .find-search-row button{margin:0;flex:0 0 auto;padding:10px 14px}
+  .find-search-row input[type=search]{flex:1;min-width:0;margin:0;padding:12px 14px;min-height:52px;font-size:16px;border:2px solid var(--lavender);border-radius:12px;background:#fff}
+  .find-search-row button{margin:0;flex:0 0 auto;padding:10px 14px;min-height:52px;font-size:15px}
+  .find-filter-btn{background:var(--plum);color:var(--butter);display:inline-flex;align-items:center;gap:6px}
+  .find-badge{display:inline-block;min-width:22px;text-align:center;background:var(--persimmon);color:#fff;border-radius:999px;padding:1px 7px;font-size:12.5px;font-weight:900}
+  .find-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .find-chip{margin:0;padding:9px 12px;min-height:42px;font-size:13px;background:var(--plum);color:var(--butter);border:1.5px solid var(--plum)}
+  .find-chip.clear-all{background:var(--persimmon);border-color:var(--persimmon);color:#fff}
+  .find-drawer{margin-top:4px}
+  .find-quick button.on{background:var(--plum);color:var(--butter);border-color:var(--plum)}
   .find-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
   .find-grid label{margin:0;font-size:12px;font-weight:800}
   .find-grid select{width:100%;margin-top:3px;padding:9px 8px;font-size:13.5px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
   .find-count{margin:9px 0 0;font-weight:800;font-size:13.5px;color:var(--plum)}
   .find-quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
-  .find-quick button{margin:0;padding:8px 12px;font-size:13px;background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender)}
+  .find-quick button{margin:0;padding:10px 13px;min-height:46px;font-size:13.5px;background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender)}
   .find-results{margin-top:9px;display:grid;gap:7px}
   .find-result{display:flex;gap:9px;align-items:center;text-align:left;width:100%;margin:0;padding:11px 12px;background:#fff;color:var(--plum);border:1.5px solid var(--line);border-radius:12px;font-weight:400}
   .find-result .fr-main{flex:1;min-width:0}
@@ -276,7 +288,7 @@
   .more-options .more-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
   .more-options .more-row button{margin-top:0;min-height:48px}
   @media (max-width:560px){.card-toggle{margin-left:0}.review-item h3{margin-top:0}}
-  @media (max-width:560px){.find-bar{top:48px;padding:10px}.find-grid{grid-template-columns:1fr 1fr}.find-search-row button{padding:10px}.pin-btn{top:50px;right:10px}}
+  @media (max-width:560px){.find-bar{top:54px;padding:7px}.find-grid{grid-template-columns:1fr 1fr}.find-search-row button{padding:10px 12px}.find-search-row input[type=search]{padding:11px 12px}.pin-btn{top:50px;right:10px}}
   @keyframes jump-flash{0%{box-shadow:0 0 0 4px var(--persimmon)}100%{box-shadow:0 0 0 0 rgba(255,106,61,0)}}
   .jump-highlight{animation:jump-flash 2.2s ease-out;border-color:var(--persimmon)!important}
   a.update-link{display:block;color:inherit;text-decoration:none;font-weight:400;border-radius:14px;padding:12px 10px;margin:0 -10px}
@@ -424,7 +436,7 @@
       <h2 id="nav-guide-title">How to navigate 🧭</h2>
       <p class="guide-sub">Five tabs at the top — that's the whole Motherboard:</p>
       <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see follower counts, this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
-      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Comments show under every card — tick <b>Seen</b>, <b>Working on it</b> or <b>Done</b> on each comment, and use <b>Open only</b> to see what still needs doing. Clicked wrongly? Tap <b>Undo my approval</b>. Alison (signed in as editor) can also tap <b>⚡ Override approval</b> under <b>More options</b> on a card to unlock Instagram/TikTok and Telegram without changing anyone’s vote — it shows who/when on the card, she can undo it, and a later Needs changes or Undo vote clears it. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Only final / scheduled / ready cards live here — drafts, Working-in-progress and not-final cards sit in the <b>Drafts</b> tab beside Final posts. Tick <b>Ready to post</b> right on the card heading to move it between Drafts and Final posts — no need to open or edit; approvals and comments stay attached. Inside a card: Media, Caption, Approvals, Comments, and everything else under More options. Cards are colour-coded by festive on the Singapore calendar — public holidays, festivals, school days (Children’s Day, Teachers’ Day, PSLE…), Sales and more. Hard to find a card? Use <b>🔎 Find a card</b> at the top of Home, Final posts, Drafts or Telegram — search title/caption/festive, filter by status, platform, date, approvals or Working in progress, sort by scheduled soonest, and tap a result to jump straight to it. Tap <b>📌 Pin</b> under More options to keep a card at the top on this device. Search the festive legend or tap a colour to filter; editors can change a card’s festive in Edit.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Comments show under every card — tick <b>Seen</b>, <b>Working on it</b> or <b>Done</b> on each comment, and use <b>Open only</b> to see what still needs doing. Clicked wrongly? Tap <b>Undo my approval</b>. Alison (signed in as editor) can also tap <b>⚡ Override approval</b> under <b>More options</b> on a card to unlock Instagram/TikTok and Telegram without changing anyone’s vote — it shows who/when on the card, she can undo it, and a later Needs changes or Undo vote clears it. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Only final / scheduled / ready cards live here — drafts, Working-in-progress and not-final cards sit in the <b>Drafts</b> tab beside Final posts. Tick <b>Ready to post</b> right on the card heading to move it between Drafts and Final posts — no need to open or edit; approvals and comments stay attached. Inside a card: Media, Caption, Approvals, Comments, and everything else under More options. Cards are colour-coded by festive on the Singapore calendar — public holidays, festivals, school days (Children’s Day, Teachers’ Day, PSLE…), Sales and more. Hard to find a card? Use the <b>🔎 search bar</b> at the top of Home, Final posts, Drafts or Telegram — type to search, tap <b>Filter</b> for status/platform/date/approvals/sort, and tap a filter chip (or <b>Clear all</b>) to see everything again. Tap <b>📌 Pin</b> under More options to keep a card at the top on this device. Search the festive legend or tap a colour to filter; editors can change a card’s festive in Edit.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card. Changed your mind before it sends? Tap <b>Undo — don't send</b> on the Telegram card; approvals stay, bot is blocked until you tap Resume sending.</span></div></div>
       <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🔑</div><div><b>Sign in to edit</b><span>Tap the sign-in pill at the top. Alison and Phoebe edit everything; Kera edits Telegram. Everyone registered can approve and comment.</span></div></div>
@@ -449,11 +461,13 @@
     <div class="subtabs" role="tablist" aria-label="home sub-sections"><button type="button" data-subtab-btn="home:focus">Focus</button><button type="button" data-subtab-btn="home:calendar">Calendar</button><button type="button" data-subtab-btn="home:needs">Needs review</button><button type="button" data-subtab-btn="home:updates">Updates</button><button type="button" data-subtab-btn="home:edit" class="editor-only">Edit</button></div>
     <div class="subtab-panel" data-subtab-panel="home:focus">
     <div class="find-bar" data-find-bar="home">
-      <h3>🔎 Find a card</h3>
       <div class="find-search-row">
-        <input type="search" data-find="query" placeholder="Search title, caption, festive… e.g. baking, Merry, CNY" aria-label="Search cards by title, caption, platform or festive">
-        <button type="button" class="ghost" data-find-clear>Clear</button>
+        <input type="search" data-find="query" placeholder="🔎 Search cards…" aria-label="Search cards by title, caption, platform or festive">
+        <button type="button" class="find-filter-btn" data-find-toggle aria-expanded="false">Filter <span class="find-badge" data-find-badge hidden>0</span><span data-find-caret>▾</span></button>
+        <button type="button" class="ghost" data-find-clear hidden>Clear</button>
       </div>
+      <div class="find-chips" data-find-chips hidden></div>
+      <div class="find-drawer" data-find-drawer hidden>
       <div class="find-grid">
         <label>Status<select data-find="status"><option value="all">All status</option><option value="ready">Ready to post</option><option value="notfinal">Not final yet</option><option value="scheduled">Scheduled</option><option value="posted">Posted</option><option value="idea">Idea / draft</option></select></label>
         <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
@@ -471,6 +485,7 @@
         <button type="button" data-find-expand="none">Collapse all</button>
       </div>
       <p class="find-count" data-find-count aria-live="polite"></p>
+      </div>
       <div class="find-results" data-find-results></div>
     </div>
     <div class="home-jumps"><h3>⏭ Coming up — tap to jump</h3><div class="jump-chips" id="home-upcoming-jumps"></div></div>
@@ -520,11 +535,13 @@
     <h2 id="review-heading">Final posts</h2>
     <p class="small">Cards show just title, date, platform and approvals — tap a card to open it. Tick <b>Ready to post</b> on a card to put it here; untick to send it back to <b>Drafts</b>. Cards are colour-coded by festive (Singapore calendar) — tap a colour below to filter.</p>
     <div class="find-bar" data-find-bar="review">
-      <h3>🔎 Find a card</h3>
       <div class="find-search-row">
-        <input type="search" data-find="query" placeholder="Search title, caption, festive… e.g. baking, Merry, CNY" aria-label="Search cards by title, caption, platform or festive">
-        <button type="button" class="ghost" data-find-clear>Clear</button>
+        <input type="search" data-find="query" placeholder="🔎 Search cards…" aria-label="Search cards by title, caption, platform or festive">
+        <button type="button" class="find-filter-btn" data-find-toggle aria-expanded="false">Filter <span class="find-badge" data-find-badge hidden>0</span><span data-find-caret>▾</span></button>
+        <button type="button" class="ghost" data-find-clear hidden>Clear</button>
       </div>
+      <div class="find-chips" data-find-chips hidden></div>
+      <div class="find-drawer" data-find-drawer hidden>
       <div class="find-grid">
         <label>Status<select data-find="status"><option value="all">All status</option><option value="ready">Ready to post</option><option value="notfinal">Not final yet</option><option value="scheduled">Scheduled</option><option value="posted">Posted</option><option value="idea">Idea / draft</option></select></label>
         <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
@@ -542,6 +559,7 @@
         <button type="button" data-find-expand="none">Collapse all</button>
       </div>
       <p class="find-count" data-find-count aria-live="polite"></p>
+      </div>
       <div class="find-results" data-find-results></div>
     </div>
     <div class="festive-bar" data-festive-bar></div>
@@ -588,11 +606,13 @@
     <h2 id="drafts-heading">Drafts</h2>
     <p class="small">Nothing here is final yet. When a card is done, just tick <b>Ready to post</b> on it — it moves to Final posts, approvals and comments stay attached. Tap a card to open Media / Caption / Approvals / Comments; edit, music and festive are under <b>More options</b>.</p>
     <div class="find-bar" data-find-bar="drafts">
-      <h3>🔎 Find a card</h3>
       <div class="find-search-row">
-        <input type="search" data-find="query" placeholder="Search title, caption, festive… e.g. baking, Merry, CNY" aria-label="Search cards by title, caption, platform or festive">
-        <button type="button" class="ghost" data-find-clear>Clear</button>
+        <input type="search" data-find="query" placeholder="🔎 Search cards…" aria-label="Search cards by title, caption, platform or festive">
+        <button type="button" class="find-filter-btn" data-find-toggle aria-expanded="false">Filter <span class="find-badge" data-find-badge hidden>0</span><span data-find-caret>▾</span></button>
+        <button type="button" class="ghost" data-find-clear hidden>Clear</button>
       </div>
+      <div class="find-chips" data-find-chips hidden></div>
+      <div class="find-drawer" data-find-drawer hidden>
       <div class="find-grid">
         <label>Status<select data-find="status"><option value="all">All status</option><option value="ready">Ready to post</option><option value="notfinal">Not final yet</option><option value="scheduled">Scheduled</option><option value="posted">Posted</option><option value="idea">Idea / draft</option></select></label>
         <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
@@ -610,6 +630,7 @@
         <button type="button" data-find-expand="none">Collapse all</button>
       </div>
       <p class="find-count" data-find-count aria-live="polite"></p>
+      </div>
       <div class="find-results" data-find-results></div>
     </div>
     <div class="festive-bar" data-festive-bar></div>
@@ -844,11 +865,13 @@
     <div class="subtab-panel" data-subtab-panel="telegram:tracker">
     <h3>Tracker</h3>
     <div class="find-bar" data-find-bar="telegram">
-      <h3>🔎 Find a Telegram posting</h3>
       <div class="find-search-row">
-        <input type="search" data-find="query" placeholder="Search title, caption, festive… e.g. baking, Merry, CNY" aria-label="Search cards by title, caption, platform or festive">
-        <button type="button" class="ghost" data-find-clear>Clear</button>
+        <input type="search" data-find="query" placeholder="🔎 Search cards…" aria-label="Search cards by title, caption, platform or festive">
+        <button type="button" class="find-filter-btn" data-find-toggle aria-expanded="false">Filter <span class="find-badge" data-find-badge hidden>0</span><span data-find-caret>▾</span></button>
+        <button type="button" class="ghost" data-find-clear hidden>Clear</button>
       </div>
+      <div class="find-chips" data-find-chips hidden></div>
+      <div class="find-drawer" data-find-drawer hidden>
       <div class="find-grid">
         <label>Status<select data-find="status"><option value="all">All status</option><option value="ready">Ready to post</option><option value="notfinal">Not final yet</option><option value="scheduled">Scheduled</option><option value="posted">Posted</option><option value="idea">Idea / draft</option></select></label>
         <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
@@ -866,6 +889,7 @@
         <button type="button" data-find-expand="none">Collapse all</button>
       </div>
       <p class="find-count" data-find-count aria-live="polite"></p>
+      </div>
       <div class="find-results" data-find-results></div>
     </div>
     <div class="festive-bar" data-festive-bar></div>
@@ -2045,6 +2069,10 @@ function renderFestiveBars() {
     });
     label.appendChild(select);
     bar.appendChild(label);
+    var coloursBtn = el('button', 'festive-toggle', 'Colours ▾');
+    coloursBtn.type = 'button';
+    coloursBtn.setAttribute('aria-expanded', 'false');
+    bar.appendChild(coloursBtn);
     var search = document.createElement('input');
     search.type = 'search';
     search.className = 'festive-search';
@@ -2079,7 +2107,16 @@ function renderFestiveBars() {
     var noResults = el('p', 'festive-noresults',
       'No festive matches that search.');
     legendWrap.appendChild(noResults);
+    search.hidden = true;
+    legendWrap.hidden = true;
     bar.appendChild(legendWrap);
+    coloursBtn.addEventListener('click', function () {
+      var open = legendWrap.hidden;
+      legendWrap.hidden = !open;
+      search.hidden = !open;
+      coloursBtn.textContent = open ? 'Colours ▴' : 'Colours ▾';
+      coloursBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
     search.addEventListener('input', function () {
       var q = search.value.trim().toLowerCase();
       var any = false;
@@ -2102,6 +2139,7 @@ function renderFestiveBars() {
 function setFestiveFilter(key) {
   state.festiveFilter = key;
   renderFestiveBars();
+  renderFindChips();
   renderReview();
   renderTelegram();
   renderUpdates();
@@ -2197,6 +2235,10 @@ function makeCollapsible(card, id, summaryNodes) {
         event.target.closest('a, input, select, textarea, label')) return;
     setCardOpen(id, card.classList.contains('card-collapsed'));
   }
+  toggle.addEventListener('click', function (event) {
+    event.stopPropagation();
+    setCardOpen(id, card.classList.contains('card-collapsed'));
+  });
   head.addEventListener('click', flip);
   head.addEventListener('keydown', function (event) {
     if (event.target.closest &&
@@ -2242,6 +2284,12 @@ function readyCheckbox(item) {
   box.addEventListener('change', function () {
     moveCardTab(item, !box.checked, box);
   });
+  if (!canTick && !posted) {
+    label.addEventListener('click', function () {
+      showBanner('Sign in as an editor first (sign-in pill at the top), ' +
+        'then tick Ready to post.', true);
+    });
+  }
   return label;
 }
 function findNorm(text) {
@@ -2420,6 +2468,106 @@ function findSortPostings(list) {
     return 0;
   });
 }
+
+/* Collapsed find bar (Alison, 24 Dec 2026): one-line search + Filter
+   button by default; the filter drawer only opens on tap and is not
+   sticky while open, so it never covers the cards. Active filters show
+   as tappable chips under the search row — tap a chip to clear just
+   that filter, or Clear all to see everything again. */
+var FIND_CHIP_LABELS = {
+  status: { ready: 'Ready to post', notfinal: 'Not final yet',
+    scheduled: 'Scheduled', posted: 'Posted', idea: 'Idea / draft' },
+  platform: { instagram: 'Instagram', tiktok: 'TikTok', telegram: 'Telegram' },
+  date: { today: 'Today', tomorrow: 'Tomorrow', week: 'Next 7 days',
+    upcoming: 'Upcoming', nodate: 'No date', past: 'Past' },
+  approval: { approved: 'Approved ✓', waiting: 'Waiting approval',
+    changes: 'Needs changes', override: 'Alison override' },
+  wip: { wip: 'Working in progress', notwip: 'Not WIP' },
+  sort: { recent: 'Sort: most recent', title: 'Sort: title A–Z',
+    default: 'Sort: card order' }
+};
+function findActiveChips() {
+  var f = state.find, chips = [];
+  if (f.query) chips.push({ key: 'query', label: '“' + f.query + '”' });
+  ['status', 'platform', 'date', 'approval', 'wip'].forEach(function (key) {
+    if (f[key] !== 'all') {
+      chips.push({ key: key,
+        label: (FIND_CHIP_LABELS[key] || {})[f[key]] || f[key] });
+    }
+  });
+  if (f.pinnedOnly) chips.push({ key: 'pinnedOnly', label: '📌 Pinned only' });
+  if (state.festiveFilter !== 'all') {
+    chips.push({ key: 'festive',
+      label: festiveMeta(state.festiveFilter).label });
+  }
+  if (f.sort !== 'soonest') {
+    chips.push({ key: 'sort', label: FIND_CHIP_LABELS.sort[f.sort] || f.sort });
+  }
+  return chips;
+}
+function closeFindDrawer(bar) {
+  if (!bar) return;
+  var drawer = bar.querySelector('[data-find-drawer]');
+  var toggle = bar.querySelector('[data-find-toggle]');
+  if (drawer) drawer.hidden = true;
+  bar.classList.remove('find-open');
+  if (toggle) {
+    toggle.setAttribute('aria-expanded', 'false');
+    var caret = toggle.querySelector('[data-find-caret]');
+    if (caret) caret.textContent = '▾';
+  }
+}
+function closeAllFindDrawers() {
+  document.querySelectorAll('[data-find-bar]').forEach(closeFindDrawer);
+}
+function clearOneFindChip(key) {
+  if (key === 'query') state.find.query = '';
+  else if (key === 'pinnedOnly') state.find.pinnedOnly = false;
+  else if (key === 'sort') state.find.sort = 'soonest';
+  else if (key === 'festive') { setFestiveFilter('all'); }
+  else state.find[key] = 'all';
+  if (!findActiveChips().length) closeAllFindDrawers();
+  applyFindChange();
+}
+function renderFindChips() {
+  var chips = findActiveChips();
+  document.querySelectorAll('[data-find-bar]').forEach(function (bar) {
+    bar.classList.toggle('find-active', chips.length > 0);
+    var badge = bar.querySelector('[data-find-badge]');
+    if (badge) { badge.hidden = !chips.length; badge.textContent = String(chips.length); }
+    var clearBtn = bar.querySelector('[data-find-clear]');
+    if (clearBtn) clearBtn.hidden = !chips.length;
+    var box = bar.querySelector('[data-find-chips]');
+    if (!box) return;
+    clear(box);
+    box.hidden = !chips.length;
+    chips.forEach(function (chip) {
+      var btn = el('button', 'find-chip', chip.label + '  ✕');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', 'Clear filter ' + chip.label);
+      btn.addEventListener('click', function () { clearOneFindChip(chip.key); });
+      box.appendChild(btn);
+    });
+    if (chips.length) {
+      var all = el('button', 'find-chip clear-all', 'Clear all — see everything');
+      all.type = 'button';
+      all.addEventListener('click', function () {
+        clearFindFilters(); closeAllFindDrawers();
+        renderReview(); renderTelegram(); renderUpdates();
+      });
+      box.appendChild(all);
+    }
+    var quickState = { pinned: state.find.pinnedOnly,
+      today: state.find.date === 'today',
+      waiting: state.find.approval === 'waiting',
+      wip: state.find.wip === 'wip' };
+    bar.querySelectorAll('[data-find-quick]').forEach(function (btn) {
+      var on = !!quickState[btn.getAttribute('data-find-quick')];
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  });
+}
 function clearFindFilters() {
   state.find = { query: '', status: 'all', platform: 'all', date: 'all',
     approval: 'all', wip: 'all', sort: state.find.sort, pinnedOnly: false };
@@ -2450,6 +2598,7 @@ function syncFindBars() {
       pinnedBtn.textContent = state.find.pinnedOnly ? '📌 Pinned only ✓' : '📌 Pinned only';
     }
   });
+  renderFindChips();
   updateFindCountsAndResults();
 }
 function findResultMeta(item) {
@@ -2562,6 +2711,18 @@ function renderHomeJumps() {
 }
 function initFindBars() {
   document.querySelectorAll('[data-find-bar]').forEach(function (bar) {
+    closeFindDrawer(bar);
+    var toggle = bar.querySelector('[data-find-toggle]');
+    if (toggle) toggle.addEventListener('click', function () {
+      var drawer = bar.querySelector('[data-find-drawer]');
+      if (!drawer) return;
+      var open = drawer.hidden;
+      drawer.hidden = !open;
+      bar.classList.toggle('find-open', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var caret = toggle.querySelector('[data-find-caret]');
+      if (caret) caret.textContent = open ? '▴' : '▾';
+    });
     bar.querySelectorAll('[data-find]').forEach(function (input) {
       var key = input.getAttribute('data-find');
       input.addEventListener(input.tagName === 'SELECT' ? 'change' : 'input', function () {
@@ -2571,12 +2732,13 @@ function initFindBars() {
     });
     var clearBtn = bar.querySelector('[data-find-clear]');
     if (clearBtn) clearBtn.addEventListener('click', function () {
-      clearFindFilters();
+      clearFindFilters(); closeAllFindDrawers();
       renderReview(); renderTelegram(); renderUpdates();
     });
     bar.querySelectorAll('[data-find-expand]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         setAllCardsOpen(btn.getAttribute('data-find-expand') === 'all');
+        closeAllFindDrawers();
       });
     });
     bar.querySelectorAll('[data-find-quick]').forEach(function (btn) {
@@ -7010,15 +7172,11 @@ function initNavGuide() {
   });
   var moreGeneral = $('more-general');
   if (moreGeneral) moreGeneral.addEventListener('click', function () { jumpToId('general-comments'); });
-  initFindBars();
-  renderSiteContent();
-  renderNeedsReview();
-  initNavGuide();
-  initTabs();
-  initVideoEditor();
-  initUploadUndo();
-  initAskAlfie();
-  initAuth();
+  [initTabs, initFindBars, renderSiteContent, renderNeedsReview,
+   initNavGuide, initVideoEditor, initUploadUndo, initAskAlfie,
+   initAuth].forEach(function (fn) {
+    try { fn(); } catch (e) { /* one broken section must not kill taps */ }
+  });
   window.addEventListener('hashchange', handleDeepLink);
   loadAll().then(function () {
     if (!deepLinkDone) { deepLinkDone = true; handleDeepLink(); }
