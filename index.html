@@ -135,6 +135,36 @@
   .wip-corner input:disabled{cursor:default}
   .wip-corner.locked{cursor:default}
   @media (max-width:560px){.review-item h3{padding-right:0;margin-top:34px}.wip-corner{top:10px;right:10px}}
+
+  /* Festive colour-coding (Alison, 24 Dec 2026) — Singapore calendar.
+     Each card gets a thick left border in its festive colour, a soft
+     tinted background and a badge; text stays plum on a light tint. */
+  .festive-card{border-left:10px solid var(--festive,#1E1631)!important;background:linear-gradient(90deg,var(--festive-bg,#F6F3FC),#fffdf7 62%)!important}
+  .telegram-item.festive-card{border:1.5px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+  .festive-badge{display:inline-block;background:var(--festive,#1E1631);color:var(--festive-on,#fff);box-shadow:inset 0 0 0 2px var(--festive2,transparent);border-radius:999px;padding:5px 12px;margin:4px 4px 0 0;font-weight:800;font-size:13px}
+  .festive-newyear{--festive:#172554;--festive2:#D4A017;--festive-bg:#E8ECFA;--festive-on:#FAF1DD}
+  .festive-cny{--festive:#B91C1C;--festive2:#D4A017;--festive-bg:#FFF3D6;--festive-on:#fff}
+  .festive-valentine{--festive:#C2185B;--festive2:#F8BBD0;--festive-bg:#FDE7F1;--festive-on:#fff}
+  .festive-hari-puasa{--festive:#047857;--festive2:#A7F3D0;--festive-bg:#E2F5EC;--festive-on:#fff}
+  .festive-good-friday{--festive:#6D28D9;--festive2:#E9C46A;--festive-bg:#F1EAFE;--festive-on:#fff}
+  .festive-vesak{--festive:#A16207;--festive2:#FDE68A;--festive-bg:#FEF6D8;--festive-on:#fff}
+  .festive-hari-haji{--festive:#14532D;--festive2:#C9A227;--festive-bg:#E7F2E4;--festive-on:#FAF1DD}
+  .festive-national{--festive:#D9232E;--festive2:#fff;--festive-bg:#FDECEC;--festive-on:#fff}
+  .festive-deepavali{--festive:#C2410C;--festive2:#7C3AED;--festive-bg:#FDEBD7;--festive-on:#fff}
+  .festive-christmas{--festive:#B42318;--festive2:#1F7A3A;--festive-bg:#EAF5EC;--festive-on:#fff}
+  .festive-mothers{--festive:#BE185D;--festive2:#FBCFE8;--festive-bg:#FDE8F3;--festive-on:#fff}
+  .festive-fathers{--festive:#1D4ED8;--festive2:#BFDBFE;--festive-bg:#E3ECFD;--festive-on:#fff}
+  .festive-birthday{--festive:#7C3AED;--festive2:#DDD6FE;--festive-bg:#EFE9FD;--festive-on:#fff}
+  .festive-regular{--festive:#1E1631;--festive2:#C9B6F5;--festive-bg:#F6F3FC;--festive-on:#FAF1DD}
+  .festive-bar{margin:12px 0;padding:12px;border:1.5px solid var(--line);border-radius:16px;background:#fffdf7}
+  .festive-bar label{margin:0 0 6px}
+  .festive-bar select{max-width:340px}
+  .festive-legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12.5px;font-weight:700}
+  .festive-legend button{margin:0;padding:4px 9px;background:var(--festive-bg);color:var(--plum);border:1.5px solid var(--festive);font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+  .festive-legend button.active{background:var(--festive);color:var(--festive-on)}
+  .festive-dot{width:12px;height:12px;border-radius:4px;background:var(--festive);box-shadow:inset 0 0 0 2px var(--festive2);display:inline-block;flex:0 0 auto}
+  .cal-chip{border-bottom:4px solid var(--festive,transparent)}
+  @media (max-width:560px){.festive-card{border-left-width:8px!important}.festive-bar select{max-width:none}}
   .review-item .hook{font-size:17px;font-weight:700;margin:10px 0 4px}
   .review-item video,.review-item img.media{width:100%;max-height:560px;object-fit:contain;background:var(--plum);border-radius:14px;display:block;margin:12px 0}
   .vote-counts{font-weight:800;margin:12px 0 6px}
@@ -286,7 +316,7 @@
       <h2 id="nav-guide-title">How to navigate 🧭</h2>
       <p class="guide-sub">Four tabs at the top — that's the whole Motherboard:</p>
       <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see follower counts, this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
-      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Clicked wrongly? Tap <b>Undo my approval</b>. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Ideas not ready yet sit under “Not final yet”.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Clicked wrongly? Tap <b>Undo my approval</b>. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Ideas not ready yet sit under “Not final yet”. Cards are colour-coded by festive on the Singapore calendar (Christmas red/green, CNY red/gold, Hari Raya emerald, Deepavali orange/purple…) — tap a colour in the legend to filter; editors can change a card’s festive in Edit.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card. Changed your mind before it sends? Tap <b>Undo — don't send</b> on the Telegram card; approvals stay, bot is blocked until you tap Resume sending.</span></div></div>
       <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🔑</div><div><b>Sign in to edit</b><span>Tap the sign-in pill at the top. Alison and Phoebe edit everything; Kera edits Telegram. Everyone registered can approve and comment.</span></div></div>
@@ -323,6 +353,7 @@
     <div class="subtab-panel" data-subtab-panel="home:calendar" hidden>
     <h3>Posting calendar</h3>
     <p class="small">Scheduled final posts and Telegram postings. Tap any item to jump to it. Instagram/TikTok cards schedule themselves the moment Alison, Kera and Phoebe have all approved (3/3) — at the planned date/time on the card, or next day 10:00 SGT if none was set. Editors can set the planned date/time and music in “Edit on this page” any time before approval. Telegram-only postings need Alison and Kera (2/2).</p>
+    <div class="festive-bar" data-festive-bar></div>
     <div class="cal-legend" aria-label="Platform colours">
       <span><i class="cal-dot platform-instagram"></i>Instagram</span>
       <span><i class="cal-dot platform-tiktok"></i>TikTok</span>
@@ -352,7 +383,8 @@
 
   <section class="card" id="review" aria-labelledby="review-heading">
     <h2 id="review-heading">Final posts</h2>
-    <p class="small">Only final videos/posts ready for posting live here. QC it, approve it, post it. Ideas that are not final yet sit under “Not final yet”.</p>
+    <p class="small">Only final videos/posts ready for posting live here. QC it, approve it, post it. Ideas that are not final yet sit under “Not final yet”. Cards are colour-coded by festive (Singapore calendar) — tap a colour below to filter.</p>
+    <div class="festive-bar" data-festive-bar></div>
     <div class="subtabs" role="tablist" aria-label="review sub-sections"><button type="button" data-subtab-btn="review:cards">Ready to post</button><button type="button" data-subtab-btn="review:notfinal">Not final yet</button><button type="button" data-subtab-btn="review:signin">Sign-in &amp; edit</button></div>
     <div class="subtab-panel" data-subtab-panel="review:signin" hidden>
     <div class="editor-box" id="editor-box">
@@ -622,6 +654,7 @@
     </div>
     <div class="subtab-panel" data-subtab-panel="telegram:tracker">
     <h3>Tracker</h3>
+    <div class="festive-bar" data-festive-bar></div>
     <div class="filters" id="tg-filters">
       <button type="button" data-filter="all" class="active">All</button>
       <button type="button" data-filter="draft">Draft</button>
@@ -716,7 +749,7 @@ var TEAM_APPROVERS = [
     aliases: ['phoebe', 'phoebe loh', 'phoebe loh puay boon', 'puay boon', 'l puayboon'] }
 ];
 var TELEGRAM_APPROVER_NAMES = ['Alison', 'Kera'];
-var state = { comments: [], votes: [], postings: [], igQueue: [], telegramFilter: 'all',
+var state = { comments: [], votes: [], postings: [], igQueue: [], telegramFilter: 'all', festiveFilter: 'all',
   items: null, itemsFromDb: false, siteContent: {}, user: null, isEditor: false, canEditTelegram: false,
   editingItemId: null, editingSection: null, editingTelegramId: null };
 
@@ -1324,8 +1357,8 @@ function cardSendLabel(item) {
 }
 function displayDateLabel(item) {
   return String((item && item.date_label) || '')
-    .replace(/\s*\u00b7\s*\[(?:tg-send|post-at|music|music-link|wip):[^\]]+\]\s*/g, '')
-    .replace(/\s*\[(?:tg-send|post-at|music|music-link|wip):[^\]]+\]\s*/g, ' ').trim();
+    .replace(/\s*\u00b7\s*\[(?:tg-send|post-at|music|music-link|wip|festive):[^\]]+\]\s*/g, '')
+    .replace(/\s*\[(?:tg-send|post-at|music|music-link|wip|festive):[^\]]+\]\s*/g, ' ').trim();
 }
 
 /* Working in progress (Alison, 23 Dec 2026): a checkbox in the corner of
@@ -1340,6 +1373,131 @@ function withWipMarker(dateLabel, on) {
     .replace(/\s*\u00b7\s*\[wip:[^\]]+\]\s*/g, '')
     .replace(/\s*\[wip:[^\]]+\]\s*/g, ' ').trim();
   return on ? (base ? base + ' \u00b7 [wip:yes]' : '[wip:yes]') : base;
+}
+
+/* Festive colour-coding (Alison, 24 Dec 2026) — follow the Singapore
+   calendar. An editor can pick the festive on the card edit form
+   (saved as a [festive:<key>] marker in date_label, like [wip:yes]);
+   "Auto" detects it from the title/hook/caption/notes keywords, so
+   existing cards (Merry Christmas, CNY) colour themselves with no
+   data change. Colour only — approvals, media, WIP and Telegram
+   undo/hold are untouched. */
+var FESTIVES = [
+  { key: 'newyear', label: 'New Year', emoji: '\uD83C\uDF86' },
+  { key: 'cny', label: 'Chinese New Year (CNY)', emoji: '\uD83E\uDDE7' },
+  { key: 'valentine', label: "Valentine's Day", emoji: '\uD83D\uDC98' },
+  { key: 'hari-puasa', label: 'Hari Raya Puasa', emoji: '\uD83C\uDF19' },
+  { key: 'good-friday', label: 'Good Friday / Easter', emoji: '\u271D\uFE0F' },
+  { key: 'vesak', label: 'Vesak Day', emoji: '\uD83E\uDEB7' },
+  { key: 'hari-haji', label: 'Hari Raya Haji', emoji: '\uD83D\uDD4C' },
+  { key: 'national', label: 'National Day', emoji: '\uD83C\uDDF8\uD83C\uDDEC' },
+  { key: 'deepavali', label: 'Deepavali', emoji: '\uD83E\uDE94' },
+  { key: 'christmas', label: 'Christmas', emoji: '\uD83C\uDF84' },
+  { key: 'mothers', label: "Mother's Day", emoji: '\uD83D\uDC90' },
+  { key: 'fathers', label: "Father's Day", emoji: '\uD83D\uDC54' },
+  { key: 'birthday', label: 'Birthday', emoji: '\uD83C\uDF82' },
+  { key: 'regular', label: 'Regular', emoji: '\u2022' }
+];
+var FESTIVE_DETECT = [
+  ['cny', /chinese new year|lunar new year|\bcny\b|hongbao|ang ?bao|pineapple tarts?|reunion dinner|\bhuat\b/i],
+  ['hari-haji', /hari raya haji|eid al-?adha|aidiladha|\bkorban\b/i],
+  ['hari-puasa', /hari raya puasa|eid al-?fitr|aidilfitri|ramad[ha]n|\bpuasa\b|hari raya/i],
+  ['christmas', /christmas|\bxmas\b|\bsanta\b|jingle/i],
+  ['national', /national day|\bndp\b|9 august|aug(?:ust)? 9|singapore'?s birthday|majulah/i],
+  ['deepavali', /deepavali|diwali|festival of lights/i],
+  ['vesak', /vesak/i],
+  ['good-friday', /good friday|easter/i],
+  ['valentine', /valentine/i],
+  ['mothers', /mother'?s day|mothers day|mum'?s day|mom'?s day/i],
+  ['fathers', /father'?s day|fathers day|dad'?s day/i],
+  ['birthday', /birthday|\bbday\b/i],
+  ['newyear', /new year'?s eve|\bnye\b|new year/i]
+];
+function festiveMeta(key) {
+  for (var i = 0; i < FESTIVES.length; i++) {
+    if (FESTIVES[i].key === key) return FESTIVES[i];
+  }
+  return FESTIVES[FESTIVES.length - 1];
+}
+function detectFestiveKey(text) {
+  var t = String(text || '');
+  for (var i = 0; i < FESTIVE_DETECT.length; i++) {
+    if (FESTIVE_DETECT[i][1].test(t)) return FESTIVE_DETECT[i][0];
+  }
+  return 'regular';
+}
+function festiveKeyForItem(item) {
+  var m = /\[festive:([a-z-]+)\]/.exec(String((item && item.date_label) || ''));
+  if (m && FESTIVES.some(function (f) { return f.key === m[1]; })) return m[1];
+  return detectFestiveKey([item && item.title, item && item.hook,
+    item && item.caption, item && item.notes,
+    displayDateLabel(item || {})].join(' '));
+}
+function festiveKeyForPosting(posting) {
+  var linked = linkedItemForPosting(posting);
+  if (linked) return festiveKeyForItem(linked);
+  return detectFestiveKey(displayTelegramTitle(posting) + ' ' +
+    (posting.announcement_text || ''));
+}
+function festiveMatches(key) {
+  return state.festiveFilter === 'all' || state.festiveFilter === key;
+}
+function applyFestiveClass(node, key) {
+  node.classList.add('festive-card');
+  node.classList.add('festive-' + key);
+  return node;
+}
+function festiveBadge(key) {
+  var meta = festiveMeta(key);
+  var badge = el('span', 'festive-badge festive-' + key,
+    meta.emoji + ' ' + meta.label);
+  badge.title = 'Festive: ' + meta.label +
+    ' (edit the card to change the colour)';
+  return badge;
+}
+function renderFestiveBars() {
+  document.querySelectorAll('[data-festive-bar]').forEach(function (bar) {
+    clear(bar);
+    var label = el('label', null, 'Festive colours (Singapore calendar) — filter');
+    var select = document.createElement('select');
+    select.setAttribute('aria-label', 'Filter cards by festive');
+    var all = document.createElement('option');
+    all.value = 'all'; all.textContent = 'All festive';
+    select.appendChild(all);
+    FESTIVES.forEach(function (f) {
+      var opt = document.createElement('option');
+      opt.value = f.key; opt.textContent = f.emoji + ' ' + f.label;
+      select.appendChild(opt);
+    });
+    select.value = state.festiveFilter;
+    select.addEventListener('change', function () {
+      setFestiveFilter(select.value);
+    });
+    label.appendChild(select);
+    bar.appendChild(label);
+    var legend = el('div', 'festive-legend');
+    legend.setAttribute('aria-label', 'Festive colour legend');
+    FESTIVES.forEach(function (f) {
+      var chip = el('button', 'festive-' + f.key +
+        (state.festiveFilter === f.key ? ' active' : ''));
+      chip.type = 'button';
+      chip.appendChild(el('i', 'festive-dot'));
+      chip.appendChild(document.createTextNode(f.label));
+      chip.title = 'Show only ' + f.label + ' cards';
+      chip.addEventListener('click', function () {
+        setFestiveFilter(state.festiveFilter === f.key ? 'all' : f.key);
+      });
+      legend.appendChild(chip);
+    });
+    bar.appendChild(legend);
+  });
+}
+function setFestiveFilter(key) {
+  state.festiveFilter = key;
+  renderFestiveBars();
+  renderReview();
+  renderTelegram();
+  renderUpdates();
 }
 
 /* ---- Instagram/TikTok auto-schedule + music (Alison, 23 Dec 2026) ------
@@ -1474,7 +1632,7 @@ function autoScheduleApprovedCards() {
       if (!hasDate || item.status !== 'Scheduled') {
         var rest = displayDateLabel(item)
           .replace(/^\d{4}-\d{2}-\d{2}(?:\s*\u00b7\s*)?/, '');
-        var markers = ['tg-send', 'post-at', 'music', 'music-link', 'wip']
+        var markers = ['tg-send', 'post-at', 'music', 'music-link', 'wip', 'festive']
           .map(function (n) { var v = markerValue(item, n);
             return v ? ' \u00b7 [' + n + ':' + v + ']' : ''; }).join('');
         jobs.push({ item: item, patch: {
@@ -1796,6 +1954,11 @@ function initTabs() {
 function jumpToId(id) {
   if (!id) return false;
   var node = $(id);
+  if (!node && state.festiveFilter !== 'all') {
+    state.festiveFilter = 'all';
+    renderFestiveBars(); renderReview(); renderTelegram(); renderUpdates();
+    node = $(id);
+  }
   if (!node && id.indexOf('telegram-') === 0 && state.telegramFilter !== 'all') {
     state.telegramFilter = 'all';
     var filterBox = $('tg-filters');
@@ -1855,15 +2018,17 @@ function renderNeedsReview() {
         team.approved.length + '/' + team.needed +
         ' — waiting ' + team.waiting.concat(team.changes).join(', '));
     }
-    if (reasons.length) {
+    if (reasons.length && festiveMatches(festiveKeyForItem(item))) {
       rows.push({ target: item.id, title: item.title, reason: reasons.join(' · '),
+        festive: festiveKeyForItem(item),
         rank: counts.needs_changes > 0 ? 0 : 1 });
     }
   });
   state.postings.forEach(function (p) {
-    if (p.status === 'draft') {
+    if (p.status === 'draft' && festiveMatches(festiveKeyForPosting(p))) {
       rows.push({ target: 'telegram-' + p.id, title: displayTelegramTitle(p),
-        reason: 'Telegram draft · by ' + (p.author_name || 'team'), rank: 2 });
+        reason: 'Telegram draft · by ' + (p.author_name || 'team'),
+        festive: festiveKeyForPosting(p), rank: 2 });
     }
   });
   rows.sort(function (a, b) { return a.rank - b.rank; });
@@ -1873,6 +2038,7 @@ function renderNeedsReview() {
   }
   rows.forEach(function (r) {
     var a = el('a', 'needs-review-row');
+    if (r.festive) applyFestiveClass(a, r.festive);
     linkToTarget(a, r.target);
     var main = el('span', 'nr-main');
     main.appendChild(el('span', 'nr-title', r.title));
@@ -2443,6 +2609,8 @@ function encodeMedia(list) {
 function renderReviewItem(item) {
   var card = el('article', 'review-item');
   card.id = item.id;
+  var festiveKey = festiveKeyForItem(item);
+  applyFestiveClass(card, festiveKey);
   var wipOn = isWorkingInProgress(item);
   var wipLabel = el('label', 'wip-corner' + (wipOn ? ' on' : '') +
     (state.isEditor && state.itemsFromDb ? '' : ' locked'));
@@ -2486,6 +2654,7 @@ function renderReviewItem(item) {
   card.appendChild(el('h3', null, item.title));
 
   var pills = el('div');
+  pills.appendChild(festiveBadge(festiveKey));
   pills.appendChild(el('span', 'pill', item.format));
   pills.appendChild(el('span', 'pill', item.platform));
   var finalLabel = /posted/i.test(item.status || '') ? 'Posted'
@@ -2875,6 +3044,16 @@ function renderItemEditForm(item) {
     statusOptions.unshift([item.status, item.status]);
   }
   var status = selectInput(statusOptions, item.status || 'Not final yet');
+  var festiveChoice = selectInput(
+    [['', 'Auto — detect from title/caption (' +
+      festiveMeta(festiveKeyForItem(item)).label + ')']].concat(
+      FESTIVES.map(function (f) {
+        return [f.key, f.emoji + ' ' + f.label];
+      })),
+    (function () {
+      var m = /\[festive:([a-z-]+)\]/.exec(item.date_label || '');
+      return m ? m[1] : '';
+    })());
   var wipRow = el('label', 'check-row');
   var wipCheck = document.createElement('input');
   wipCheck.type = 'checkbox';
@@ -2962,7 +3141,7 @@ function renderItemEditForm(item) {
       'No date set = next day 10:00 SGT after the final approval.' +
       (isTelegramOnly(item) ? ' Telegram needs only Alison and Kera (2/2).' : ''));
   [field('Title', title), field('Section', section), field('Format', format),
-   field('Where should this be posted?', destinationBox), field('Telegram send timing (bot reads this from the card)', sendBox), field('Status', status), wipRow, field('Planned Instagram/TikTok posting date/time (Singapore time)', scheduledDate), scheduleNote, field('Music — track + artist (edit in the app straight from the card)', musicName), field('Music link (optional)', musicLinkInput), field('Date note (optional)', dateLabel),
+   field('Where should this be posted?', destinationBox), field('Telegram send timing (bot reads this from the card)', sendBox), field('Status', status), field('Festive colour (Singapore calendar)', festiveChoice), wipRow, field('Planned Instagram/TikTok posting date/time (Singapore time)', scheduledDate), scheduleNote, field('Music — track + artist (edit in the app straight from the card)', musicName), field('Music link (optional)', musicLinkInput), field('Date note (optional)', dateLabel),
    field('Hook', hook), field('Caption', caption), field('Notes', notes),
    field('Targets metric', target), field('Sort order', sortOrder),
    field('Photos/reels in this post (sequence order)', mediaManager),
@@ -3040,7 +3219,8 @@ function renderItemEditForm(item) {
       platform: chosenPlatform(), status: status.value.trim(),
       date_label: (scheduledDate.value ? scheduledDate.value.slice(0, 10) + (dateLabel.value.trim() ? ' · ' + dateLabel.value.trim() : '') : dateLabel.value.trim()) +
         postAtMarker + musicMarker + musicLinkMarker + ' · ' + tgSendMarker +
-        (wipCheck.checked ? ' · [wip:yes]' : ''),
+        (wipCheck.checked ? ' · [wip:yes]' : '') +
+        (festiveChoice.value ? ' · [festive:' + festiveChoice.value + ']' : ''),
       hook: hook.value.trim(), caption: caption.value.trim(), notes: notes.value.trim(),
       target_metric: target.value.trim(), sort_order: parseInt(sortOrder.value, 10) || 99,
       media_url: encodeMedia(mediaItems).media_url, media_type: encodeMedia(mediaItems).media_type
@@ -3129,6 +3309,7 @@ function isFinalItem(item) {
   return !!(item.media_url && !/idea/i.test(item.status || ''));
 }
 function renderReview() {
+  renderFestiveBars();
   var drafts = captureDrafts();
   var reviewList = $('review-list');
   var notFinalList = $('notfinal-list');
@@ -3141,11 +3322,16 @@ function renderReview() {
   }
   var readyCount = 0, notFinalCount = 0;
   itemsIn('review').forEach(function (item) {
+    if (!festiveMatches(festiveKeyForItem(item)) &&
+        state.editingItemId !== item.id) return;
     if (isFinalItem(item)) { readyCount++; reviewList.appendChild(renderReviewItem(item)); }
     else if (notFinalList) { notFinalCount++; notFinalList.appendChild(renderReviewItem(item)); }
   });
   if (!readyCount && state.editingItemId !== '__new_review') {
-    reviewList.appendChild(el('p', 'empty', 'No final posts yet. Add a final post, or upload final media on a “Not final yet” card.'));
+    reviewList.appendChild(el('p', 'empty', state.festiveFilter !== 'all'
+      ? 'No ' + festiveMeta(state.festiveFilter).label +
+        ' final posts — tap All festive above to see everything.'
+      : 'No final posts yet. Add a final post, or upload final media on a “Not final yet” card.'));
   }
   if (notFinalList && !notFinalCount) {
     notFinalList.appendChild(el('p', 'empty', 'Everything is final. Nice.'));
@@ -3153,7 +3339,12 @@ function renderReview() {
   if (state.isEditor && state.editingItemId === '__new_create') {
     templateList.appendChild(renderItemEditForm({ section: 'create', sort_order: itemsIn('create').length + 1 }));
   }
-  itemsIn('create').forEach(function (item) { templateList.appendChild(renderReviewItem(item)); });
+  itemsIn('create').forEach(function (item) {
+    if (festiveMatches(festiveKeyForItem(item)) ||
+        state.editingItemId === item.id) {
+      templateList.appendChild(renderReviewItem(item));
+    }
+  });
   renderPlan();
   renderVideoCardOptions();
   restoreDrafts(drafts);
@@ -3244,6 +3435,7 @@ function calendarEntries() {
       : (parsed ? parsed.date : null);
     entries.push({ title: item.title, date: entryDate,
       exact: schedInfo ? true : (parsed ? parsed.exact : false), kind: isFinalItem(item) ? 'final' : 'notfinal',
+      festive: festiveKeyForItem(item),
       label: (schedInfo ? 'Scheduled · ' : '') + (item.platform || 'Final post') +
         (schedInfo ? ' · ' + fmtSendAt(schedInfo.at) : '') +
         (isFinalItem(item) ? '' : ' · Not final yet'), platform: item.platform || '', target: item.id });
@@ -3256,6 +3448,7 @@ function calendarEntries() {
       date = new Date(+parts[0], +parts[1] - 1, +parts[2]);
     }
     entries.push({ title: displayTelegramTitle(posting), date: date, exact: !!date, kind: 'telegram',
+      festive: festiveKeyForPosting(posting),
       label: 'Telegram · ' + posting.status, platform: 'Telegram', target: 'telegram-' + posting.id });
   });
   return entries;
@@ -3280,7 +3473,9 @@ function renderCalendar() {
   if (!upcoming || !monthsBox || !nodateBox) return;
   clear(upcoming); clear(monthsBox); clear(nodateBox);
   var today = new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  var entries = calendarEntries();
+  var entries = calendarEntries().filter(function (e) {
+    return festiveMatches(e.festive || 'regular');
+  });
   var dated = entries.filter(function (e) { return e.date && e.date >= today; })
     .sort(function (a, b) { return a.date - b.date; });
   upcoming.appendChild(el('h4', null, 'Coming up'));
@@ -3288,6 +3483,7 @@ function renderCalendar() {
   if (!dated.length) list.appendChild(el('p', 'empty', 'Nothing scheduled yet. Approved Instagram/TikTok cards schedule themselves here.'));
   dated.slice(0, 12).forEach(function (entry) {
     var row = el('div', 'item');
+    applyFestiveClass(row, entry.festive || 'regular');
     row.appendChild(el('div', 'title', (entry.exact ? fmtCalDate(entry.date) : 'By ' + fmtCalDate(entry.date)) + ' — ' + entry.title));
     var meta = el('div', 'meta');
     var dot = el('i', 'cal-dot ' + platformClass(entry.platform));
@@ -3316,7 +3512,7 @@ function renderCalendar() {
         return e.exact && e.date && e.date.getFullYear() === cellDate.getFullYear() &&
           e.date.getMonth() === cellDate.getMonth() && e.date.getDate() === day;
       }).forEach(function (entry) {
-        var chip = el('button', 'cal-chip ' + platformClass(entry.platform) + (entry.kind === 'notfinal' ? ' notfinal' : ''), entry.title);
+        var chip = el('button', 'cal-chip festive-' + (entry.festive || 'regular') + ' ' + platformClass(entry.platform) + (entry.kind === 'notfinal' ? ' notfinal' : ''), entry.title);
         chip.type = 'button';
         chip.title = entry.label + ' — ' + entry.title;
         chip.addEventListener('click', function () { jumpToId(entry.target); });
@@ -3332,6 +3528,7 @@ function renderCalendar() {
     nodateBox.appendChild(el('h4', null, 'No date set yet'));
     nodate.forEach(function (entry) {
       var row = el('div', 'item');
+      applyFestiveClass(row, entry.festive || 'regular');
       row.appendChild(el('div', 'title', entry.title));
       var meta = el('div', 'meta');
     var dot = el('i', 'cal-dot ' + platformClass(entry.platform));
@@ -3534,18 +3731,24 @@ function renderTelegram() {
   clear(list);
   var filter = state.telegramFilter;
   var visible = state.postings.filter(function (p) {
+    if (!festiveMatches(festiveKeyForPosting(p))) return false;
     if (filter === 'all') return true;
     if (filter === 'pinned') return !!p.pinned;
     return p.status === filter;
   });
   if (!visible.length) {
     list.appendChild(el('p', 'empty',
-      state.postings.length ? 'Nothing under this filter yet.' : 'No Telegram postings tracked yet.'));
+      state.festiveFilter !== 'all'
+        ? 'No ' + festiveMeta(state.festiveFilter).label +
+          ' Telegram postings — tap All festive above to see everything.'
+        : state.postings.length ? 'Nothing under this filter yet.' : 'No Telegram postings tracked yet.'));
     return;
   }
   visible.forEach(function (p) {
     var item = el('div', 'item telegram-item');
     item.id = 'telegram-' + p.id;
+    var tgFestiveKey = festiveKeyForPosting(p);
+    applyFestiveClass(item, tgFestiveKey);
     var linkedCard = linkedItemForPosting(p);
     var team = linkedCard ? telegramApprovalFor(linkedCard) : null;
     var sendInfo = effectiveTelegramSendInfo(p, linkedCard);
@@ -3555,6 +3758,7 @@ function renderTelegram() {
     var head = el('div');
     head.appendChild(el('span', 'title', displayTelegramTitle(p)));
     head.appendChild(document.createTextNode(' '));
+    head.appendChild(festiveBadge(tgFestiveKey));
     head.appendChild(el('span', 'pill status-' + p.status, p.status));
     if (p.pinned) head.appendChild(el('span', 'pill', 'Pinned'));
     if (linkedCard) head.appendChild(el('span', 'pill', 'From card'));
