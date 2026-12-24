@@ -402,10 +402,10 @@
   #nav-guide-btn{float:left;margin:2px 8px 8px 0;padding:8px 14px;border-radius:999px;background:var(--persimmon);color:#fff;border:0;font-size:13px}
   #nav-guide-backdrop{position:fixed;inset:0;z-index:60;background:rgba(30,22,49,.72);display:flex;align-items:center;justify-content:center;padding:16px}
   #nav-guide-backdrop[hidden]{display:none}
-  #nav-guide{background:var(--butter);color:var(--plum);border-radius:22px;max-width:560px;width:100%;max-height:min(88dvh,720px);overflow-y:auto;padding:22px 20px 18px;position:relative;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  #nav-guide{background:var(--butter);color:var(--plum);border-radius:22px;max-width:560px;width:100%;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;padding:22px 20px 18px;position:relative;box-shadow:0 24px 60px rgba(0,0,0,.45)}
   #nav-guide h2{margin:0 44px 4px 0;font-size:24px;line-height:1.15}
   #nav-guide .guide-sub{margin:0 0 12px;color:var(--ink-soft);font-size:14px}
-  #nav-guide-close{position:absolute;top:12px;right:12px;width:38px;height:38px;margin:0;padding:0;border-radius:50%;background:var(--plum);color:var(--butter);font-size:22px;line-height:1}
+  #nav-guide-close{position:sticky;top:0;float:right;z-index:2;width:44px;height:44px;margin:-8px -8px 0 8px;padding:0;border-radius:50%;background:var(--plum);color:var(--butter);font-size:22px;line-height:1}
   .guide-step{display:flex;gap:12px;align-items:flex-start;background:#fffdf7;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin:9px 0}
   .guide-step .guide-ico{flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:var(--lavender);color:var(--plum);display:grid;place-items:center;font-weight:900;font-size:17px}
   .guide-step>div>b{display:block;font-size:15.5px}
@@ -413,7 +413,7 @@
   .guide-step span b{display:inline;font-size:inherit;color:var(--plum)}
   .guide-dont{display:flex;gap:10px;align-items:center;margin:16px 2px 4px;font-weight:700;font-size:14.5px;cursor:pointer}
   .guide-dont input{width:20px;height:20px;flex:0 0 20px;accent-color:var(--persimmon)}
-  #nav-guide-ok{width:100%;margin-top:12px;background:var(--persimmon);color:#fff;font-size:16px;padding:13px 18px}
+  #nav-guide-ok{position:sticky;bottom:0;width:100%;margin-top:12px;background:var(--persimmon);color:#fff;font-size:16px;padding:13px 18px;box-shadow:0 -8px 16px rgba(250,241,221,.9)}
   @media (max-width:520px){h1{font-size:31px}.card{padding:16px}#ask-alfie-panel{right:10px;bottom:72px;width:calc(100vw - 20px);height:min(78dvh,640px);max-height:calc(100dvh - 86px)}#ask-alfie-btn{right:12px;bottom:12px}#nav-guide{padding:18px 15px 15px}}
 </style>
 </head>
@@ -7059,8 +7059,10 @@ $('telegram-form').addEventListener('submit', function (event) {
 });
 
 /* ---- Navigation guide popup (Alison, 23 Dec 2026) -----------------------
-   Shows on open until the person ticks "Do not show this again"
-   (saved on this device only). X, "Got it", backdrop tap or Esc closes.
+   Shows on open once per device: closing it any way (X, "Got it",
+   backdrop tap or Esc) remembers the dismissal on this device, so it
+   never blocks the page on later visits (fixed 25 Dec 2026 after it
+   blocked the page with its close button scrolled out of view).
    Reopen anytime with the "How to navigate" button at the top. */
 var NAV_GUIDE_KEY = 'spillt-nav-guide-dismissed-v1';
 function initNavGuide() {
@@ -7068,9 +7070,7 @@ function initNavGuide() {
   if (!backdrop) return;
   var dont = $('nav-guide-dont');
   function closeGuide() {
-    if (dont && dont.checked) {
-      try { window.localStorage.setItem(NAV_GUIDE_KEY, '1'); } catch (e) { /* ignore */ }
-    }
+    try { window.localStorage.setItem(NAV_GUIDE_KEY, '1'); } catch (e) { /* ignore */ }
     backdrop.hidden = true;
     document.body.style.overflow = '';
   }
@@ -7078,8 +7078,13 @@ function initNavGuide() {
     if (dont) dont.checked = false;
     backdrop.hidden = false;
     document.body.style.overflow = 'hidden';
-    var ok = $('nav-guide-ok');
-    if (ok) ok.focus();
+    var guide = $('nav-guide');
+    if (guide) guide.scrollTop = 0;
+    var close = $('nav-guide-close');
+    if (close) {
+      try { close.focus({ preventScroll: true }); } catch (e) { close.focus(); }
+    }
+    if (guide) guide.scrollTop = 0;
   }
   $('nav-guide-close').addEventListener('click', closeGuide);
   $('nav-guide-ok').addEventListener('click', closeGuide);
