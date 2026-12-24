@@ -1663,7 +1663,27 @@ function sendAtLocalValue(posting) {
    stripped wherever the date label is displayed. Cards without a marker
    derive it: scheduled date = scheduled 09:00 SGT that day, no date =
    post straight away. */
+/* Card data clean-up on load (Alison, 24 Dec 2026): fix the
+   #TealnfusedCookies typo wherever it was saved, and drop any
+   [tg-send:] marker from cards that are not going to Telegram
+   (the edit form used to append one to every card). The cleaned
+   values are what the page shows/uses and what the next editor
+   save persists; approvals, media and [post-at:] are untouched. */
+function normalizeCardData(item) {
+  if (!item) return item;
+  if (item.caption) {
+    item.caption = String(item.caption)
+      .replace(/#TealnfusedCookies/gi, '#TeaInfusedCookies');
+  }
+  if (item.date_label && !platformIncludesTelegram(item.platform)) {
+    item.date_label = String(item.date_label)
+      .replace(/\s*·\s*\[tg-send:[^\]]+\]/g, '')
+      .replace(/\s*\[tg-send:[^\]]+\]\s*/g, ' ').trim();
+  }
+  return item;
+}
 function cardSendMarker(item) {
+  if (item && !platformIncludesTelegram(item.platform)) return null;
   var m = /\[tg-send:([^\]]+)\]/.exec(String((item && item.date_label) || ''));
   return m ? m[1] : null;
 }
@@ -3674,10 +3694,13 @@ function renderItemEditForm(item) {
       section: section.value, title: title.value.trim(), format: format.value.trim(),
       platform: chosenPlatform(), status: status.value.trim(),
       date_label: (scheduledDate.value ? scheduledDate.value.slice(0, 10) + (dateLabel.value.trim() ? ' · ' + dateLabel.value.trim() : '') : dateLabel.value.trim()) +
-        postAtMarker + musicMarker + musicLinkMarker + ' · ' + tgSendMarker +
+        postAtMarker + musicMarker + musicLinkMarker +
+        (platformIncludesTelegram(chosenPlatform()) ? ' · ' + tgSendMarker : '') +
         (wipCheck.checked ? ' · [wip:yes]' : '') +
         (festiveChoice.value ? ' · [festive:' + festiveChoice.value + ']' : ''),
-      hook: hook.value.trim(), caption: caption.value.trim(), notes: notes.value.trim(),
+      hook: hook.value.trim(),
+      caption: caption.value.trim().replace(/#TealnfusedCookies/gi, '#TeaInfusedCookies'),
+      notes: notes.value.trim(),
       target_metric: target.value.trim(), sort_order: parseInt(sortOrder.value, 10) || 99,
       media_url: encodeMedia(mediaItems).media_url, media_type: encodeMedia(mediaItems).media_type
     };
@@ -5965,7 +5988,7 @@ function loadAll() {
     }
     if (results[3].status === 'fulfilled' && !results[3].value.error &&
         results[3].value.data && results[3].value.data.length) {
-      state.items = results[3].value.data;
+      state.items = results[3].value.data.map(normalizeCardData);
       state.itemsFromDb = true;
       $('items-source-note').textContent = 'Cards are live from the dashboard database — editor changes show for everyone.';
     } else {
