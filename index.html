@@ -54,6 +54,36 @@
   .idea-card h3{margin:8px 0}.idea-card p{margin:8px 0}.idea-meta{display:flex;gap:6px;flex-wrap:wrap}
   .idea-chip{background:var(--lavender);color:var(--plum);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800}
   .idea-chip.status{background:var(--persimmon);color:#fff}.idea-apply{font-weight:700}.idea-ref{font-weight:800}
+
+  /* Content Hub (27 Dec 2026): easy to look at, mobile + laptop/iPad.
+     Mobile: single column, large tap targets. >=720px (iPad): 2 cols.
+     >=1024px (laptop): wider page, 3 cols, versions side-by-side. */
+  body{overflow-x:hidden}
+  .hub-intro{font-size:17px;line-height:1.55}
+  .hub-grid{display:grid;grid-template-columns:1fr;gap:14px;margin:16px 0}
+  .hub-card{background:var(--butter);color:var(--plum);border-radius:18px;padding:18px;box-shadow:0 10px 24px rgba(30,22,49,.28);min-width:0}
+  .hub-card h3{margin:0 0 8px;font-size:20px;line-height:1.25}
+  .hub-card p{margin:8px 0;font-size:16px;line-height:1.55}
+  .hub-card .small{font-size:14px}
+  .hub-chip{display:inline-block;background:var(--lavender);color:var(--plum);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:800;margin:0 6px 8px 0;white-space:nowrap}
+  .hub-chip.hot{background:var(--persimmon);color:#fff}
+  .hub-card details{margin-top:10px}
+  .hub-card summary{cursor:pointer;font-weight:800;font-size:16px;min-height:48px;display:flex;align-items:center;padding:10px 14px;background:var(--mist);border:1.5px solid var(--lavender);border-radius:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hub-card summary:focus-visible,.hub-btn:focus-visible{outline:3px solid var(--persimmon);outline-offset:2px}
+  .hub-btn{display:inline-block;min-height:48px;padding:12px 18px;border-radius:999px;border:0;background:var(--persimmon);color:#fff;font:inherit;font-weight:800;font-size:15px;white-space:nowrap;cursor:pointer;margin:8px 8px 0 0}
+  .hub-btn.secondary{background:var(--plum);color:var(--butter)}
+  .hub-btn.winner{background:#2e7d4f;color:#fff}
+  .hub-tools{display:grid;grid-template-columns:1fr;gap:10px;margin:16px 0}
+  .hub-tools input,.hub-tools select{width:100%;min-height:52px;padding:13px;border:1.5px solid var(--lavender);border-radius:14px;background:#fff;color:var(--plum);font:inherit;font-size:16px}
+  .hub-bar{height:14px;background:#e3d9c8;border-radius:999px;overflow:hidden;margin:12px 0}
+  .hub-bar i{display:block;height:100%;background:var(--persimmon);border-radius:999px;transition:width .4s ease}
+  .hub-check{list-style:none;padding:0;margin:12px 0}
+  .hub-check li{font-size:16px;line-height:1.5;padding:10px 12px;margin:8px 0;background:var(--mist);border-radius:12px}
+  .hub-check li.done{border-left:6px solid #2e7d4f}
+  .hub-check li.todo{border-left:6px solid var(--persimmon)}
+  @media(min-width:720px){.hub-grid{grid-template-columns:1fr 1fr}.hub-tools{grid-template-columns:2fr 1fr}}
+  @media(min-width:1024px){main{max-width:1120px}.hub-grid{grid-template-columns:1fr 1fr 1fr}.hub-grid.versions{grid-template-columns:1fr 1fr 1fr}.hub-intro{font-size:18px}}
+  @media(prefers-reduced-motion:reduce){.hub-bar i{transition:none}}
   .more-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
   .more-grid button{margin:0;padding:18px 12px;background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender);text-align:left}
   .more-grid button span{display:block;font-weight:500;font-size:13px;margin-top:4px}
@@ -432,7 +462,7 @@
   <p class="lede">Final videos and posts only — check, approve, post. Everyone registered can approve; Instagram cards queue themselves at 3/3 approval (Alison, Kera, Phoebe) and Motherboard publishes them to @spill.t.co at the card time, music attached to the post; Telegram at 2/2 (Alison and Kera).</p>
 
   <nav aria-label="Motherboard sections">
-    <a href="#home" data-tab="home">Home</a><a href="#review" data-tab="review">Final posts<span class="nav-count" id="nav-final-count"></span></a><a href="#drafts" data-tab="drafts">Drafts<span class="nav-count" id="nav-draft-count"></span></a><a href="#ideas" data-tab="ideas">Ideas</a><a href="#telegram" data-tab="telegram">Telegram</a><a href="#more" data-tab="more">More</a>
+    <a href="#home" data-tab="home">Home</a><a href="#review" data-tab="review">Final posts<span class="nav-count" id="nav-final-count"></span></a><a href="#drafts" data-tab="drafts">Drafts<span class="nav-count" id="nav-draft-count"></span></a><a href="#ideas" data-tab="ideas">Ideas</a><a href="#hub" data-tab="hub">Content Hub</a><a href="#telegram" data-tab="telegram">Telegram</a><a href="#more" data-tab="more">More</a>
   </nav>
 
   <button id="nav-guide-btn" type="button">🧭 How to navigate</button>
@@ -843,6 +873,65 @@
     </div>
   </section>
 
+
+  <section class="card" id="hub" aria-labelledby="hub-heading" hidden>
+    <h2 id="hub-heading">Content Hub</h2>
+    <p class="hub-intro">One place to make content. Tap a card to open it. Nothing here posts by itself — approvals still apply: IG/TikTok 3/3, Telegram 2/2.</p>
+    <div class="subtabs" role="tablist" aria-label="content hub sub-sections">
+      <button type="button" data-subtab-btn="hub:all">All</button>
+      <button type="button" data-subtab-btn="hub:footage">🎞 Footage</button>
+      <button type="button" data-subtab-btn="hub:viral">🔥 Viral + hooks</button>
+      <button type="button" data-subtab-btn="hub:versions">🧩 Versions</button>
+      <button type="button" data-subtab-btn="hub:carousel">🎠 Carousel</button>
+      <button type="button" data-subtab-btn="hub:schedule">📅 Schedule</button>
+      <button type="button" data-subtab-btn="hub:brain">🧠 Brain</button>
+      <button type="button" data-subtab-btn="hub:edit" class="editor-only">Edit</button>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="hub:footage">
+      <h3>🎞 Footage sorter</h3>
+      <p class="hub-intro">Our Drive clips, tagged. Search a flavour or action.</p>
+      <div class="hub-tools">
+        <input id="hub-footage-search" type="search" placeholder="Search, e.g. matcha, packing, hero" aria-label="Search footage">
+        <select id="hub-footage-filter" aria-label="Filter footage by usable status"><option value="">All footage</option><option value="Usable">Usable</option><option value="Fix first">Fix first</option><option value="Gap">Gaps to film</option><option value="Avoid">Avoid</option></select>
+      </div>
+      <p class="small" id="hub-footage-count"></p>
+      <div class="hub-grid" id="hub-footage"></div>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="hub:viral">
+      <h3>🔥 Viral + hooks</h3>
+      <p class="hub-intro">Best references first. Full library is in Ideas.</p>
+      <div class="hub-grid" id="hub-viral"></div>
+      <h3>Hook Lab</h3>
+      <div id="hub-hooks"></div>
+      <button type="button" class="hub-btn" data-hub-jump="ideas:all">Open Ideas library</button>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="hub:versions">
+      <h3>🧩 Versions</h3>
+      <p class="hub-intro">Drafts side by side. Pick a winner — picking does not post anything.</p>
+      <div class="hub-grid versions" id="hub-versions"></div>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="hub:carousel">
+      <h3>🎠 Carousel</h3>
+      <p class="hub-intro">Recipes and templates. Always use the exact SpillT logo — never redraw it.</p>
+      <div class="hub-grid" id="hub-carousel"></div>
+      <button type="button" class="hub-btn" data-hub-jump="create:carousels">Open Carousel Studio</button>
+      <button type="button" class="hub-btn secondary" data-hub-jump="create:templates">Open templates</button>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="hub:schedule">
+      <h3>📅 Schedule — fast week</h3>
+      <p class="hub-intro">Chosen plan. CNY content is parked — CNY cookies are under R&amp;D.</p>
+      <div class="hub-grid" id="hub-schedule"></div>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="hub:brain">
+      <h3>🧠 Brain</h3>
+      <div id="hub-brain"></div>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="hub:edit" hidden>
+      <h3>Edit Content Hub</h3>
+      <div id="edit-hub"></div>
+    </div>
+  </section>
+
   <section class="card" id="telegram" aria-labelledby="telegram-heading">
     <h2 id="telegram-heading">Telegram postings</h2>
     <p class="small">Main announcements go to Telegram first (<a href="https://t.me/spillt_thetea" target="_blank" rel="noopener">t.me/spillt_thetea</a>), email after. Cards with Telegram ticked as a posting destination appear here automatically for Kera — the bot can send them once Alison and Kera have approved the card (2/2 — Phoebe is not needed for Telegram).</p>
@@ -929,6 +1018,7 @@
       <button type="button" data-go-tab="plan">Plan<span>Posting order</span></button>
       <button type="button" data-go-tab="create">Create<span>Templates, checklist, simple video editor</span></button>
       <button type="button" data-go-tab="ideas">Ideas<span>Strategy, idea bank, hooks</span></button>
+      <button type="button" data-go-tab="hub">Content Hub<span>Footage, viral, versions, schedule, brain</span></button>
       <button type="button" data-go-tab="results">Results<span>Past post numbers</span></button>
       <button type="button" data-go-tab="brand">Brand<span>Brand deck rules</span></button>
       <button type="button" id="more-general">General comment<span>Not about one post</span></button>
@@ -1124,6 +1214,60 @@ var DEFAULT_SITE = {
     idea_bank: ['Alfie 🤝 Canva — blank slide to finished SpillT carousel.','PULL TO SPILL — box tear-strip close-up, first 3 seconds.','POV: the pantry break just got better — office pantry, 3pm.',"Don't eat this alone — box passed across the table.",'Good gossip deserves better cookies — two friends, one box, mid-conversation.',"Tea's in the dough — steeping shot first, then the crumb."],
     library: ["Posting plan|Ready to use|Fast-week posting schedule (chosen)|Mon reel+story, Tue carousel+story, Wed reel+story, Thu reel+carousel, Fri 2 reels+story, Sat reel+carousel+story, Sun light.|Use for SpillT weekly planning. Approvals still required before posting.|https://www.instagram.com/reel/DemC3z3RFWt/|2,028,259 plays", "Posting plan|Parked|Slow-week posting schedule|Mon 1 reel, Tue off, Wed 1 reel, Thu rest, Fri 1 reel, Sat optional, Sun light.|Use in quiet/busy baking weeks instead of fast-week.|https://www.instagram.com/reel/DemC3z3RFWt/|2,028,259 plays", "Posting plan|Ready to use|100 content ideas framework|Categories: lessons/mistakes, hot takes, only you would get it, confessions, explain it, how-to, recommendations/rankings, habits/behind scenes, curiosity openers. Screenshot/save mechanic.|Pick one category per fast-week slot; write original SpillT prompts.|https://www.instagram.com/reel/DhYQs6gvk2F/|316,639 plays", "Editing tools|Ready to use|Text animation + matching SFX|Pair every text animation with its sound: fancy script+paint roller, squeeze+creak, low opacity+futuristic UI, typewriter+typing.|Apply inside SpillT + Clippy edits, unless campaign brief bans added audio.|https://www.instagram.com/reel/Dg7r61CRVwG/|151,493 plays", "Editing tools|Ready to use|CapCut text+SFX pairings|Wave 3+Magic reveal; Slot Shuffle+Rolling; Typewriter+realistic typing; Cursor Trail+comic sound sparingly.|Recreate via apps/HyperFrames inside normal edits, brand-safe.|https://www.instagram.com/reel/DhVnda-TFy2/|1,530,349 plays", "Editing tools|Ready to use|Visual hooks first 2 seconds|Animated hook text moves with hand/product, readable with sound off, not a static title.|Open every reel with moving hook text + product in frame.|https://www.instagram.com/reel/Dd6w8TYO7tf/|1,219,767 plays", "Editing tools|Ready to use|12 effects breakdown|Masking hook, wipe to hero, layer+sound wave, clone, flash, silhouette overlay, lyric pop, slow-mo breather, handheld, inverted shot, logo closer.|Use 2-3 effects per edit maximum, inside the video.|https://www.instagram.com/reel/Deb-VcJRpxp/|2,261,020 plays", "Editing tools|Ready to use|Viral caption formulas|Bait-switch hooks: contrast pair, film this, wtf is [item], happiness only costs X, type of six-pack I want = food box.|Adapt clean: wtf is matcha cookie reveal; six-pack = box of 6; price only if verified.|https://www.instagram.com/reel/Dfpv30zBp0s/|1,458,585 plays", "Editing tools|Ready to use|Lighting styles cheat sheet (34)|High/low key, Rembrandt, butterfly, split, loop, chiaroscuro, silhouette, rim, hard/soft, golden/blue hour, window, practical, dappled, flat, neon and more. Alison correction: apply inside edits to edit better, NOT which-are-you showcase videos.|Name exact 2-3 styles in AI prompts and grades: hero golden hour+dappled, clean window+soft, pop flat+neon, moody low key+rim.|https://www.instagram.com/reel/DhSEb_Uo4en/|1,049,278 plays", "Editing tools|Ready to use|24 relight setups + extra styles|Spotlight, backlight, flashlight, screen light, projector, side light, fluorescent, incandescent, filtered stripes, noir.|Borrow looks for shots inside edits. Higgsfield/Muse Video 2 is paid, do not sign up without Alison approval.|https://www.instagram.com/reel/DhYg8kpof-z/|2,072 plays", "Editing tools|Ready to use|20 camera angles|Eye/low/high/bird/worm, over shoulder, close/extreme close, medium, full, wide, Dutch, POV, tracking, dolly in/out, orbit, crane, drone.|Vary angle per shot: extreme close break, bird eye box, POV hand, dolly hero, orbit gift box.|https://www.instagram.com/reel/DhWFrmnIPkO/|26,247 plays", "Editing tools|Ready to use|Director looks + Kelvin|Pastel symmetry, dark green low key, red/green neon rain, warm diner. Kelvin: 2600K warm, 4000K neutral-warm, 5500K daylight, 9000K blue; match white balance.|Describe look in commercial prompts, do not name living directors in ads. SpillT warm bakery 3200-4000K, clean 5500K.|https://www.instagram.com/reel/DhWFLdPob24/|5,466 plays", "Art direction|Needs pick|Dasha: original tea character system|Recurring original Singapore tea figures, expression-led, palette-locked, one persimmon accent. Learn grammar, never copy her characters/style.|Alison approves character direction first, then bots build.|https://www.instagram.com/dovbenkodasha|46,989 followers at check", "Art direction|Needs pick|Dasha: familiar then strange|Real cookie anchor with one incongruity: cookie moon over HDB, steam cat, tin as kopitiam table.|One wrong detail per post, cheeky not scary.|https://www.instagram.com/dovbenkodasha|", "Art direction|Ready to use|Dasha: show the craft|Sketch to colour study to final to subtle loop; hand to AI elements to hand refine.|Show process in carousel/reel, keep layers/prompts as authorship evidence.|https://www.instagram.com/dovbenkodasha|", "Art direction|Needs pick|Dasha: Cookie Moon storyboard|9s collage tea-sprite reel, real cookie moon, flavour steam labels, exact logo end. Draft storyboard only.|Needs Alison pick + filming top-down cookie/steam/tin shots.|https://www.instagram.com/dovbenkodasha|", "Art direction|Ready to use|Dasha: localise kitsch|Kopitiam cups, teh tarik pull, HDB void deck, MRT, angbao, lanterns, rain/lightning as original SpillT world.|Use Singapore rituals made strange, no other IP.|https://www.instagram.com/dovbenkodasha|", "Concepts A-P|Needs pick|Concept A: Group-chat role = your tea|Carousel game: 5 persona slides, last slide tag yours/bestie.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs pick|Concept B: Rank our own 5 teas|Tier list with one spicy demotion, did we rank right?|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs filming|Concept C: What if peach oolong was a cookie?|Drink frame to cookie cut to break-apart to steeping proof.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs filming|Concept D: Proof-first pop-up|Sold-out tray/receipt/customer hands first, bake second. Real proof only, never staged.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs filming|Concept E: Exact-count bake diary|[Real count] cookies. 1 swim coach. 2 hands. Finished boxes first.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs filming|Concept F: Pick your tea 1-2-3|Three teas steeped, cookie withheld, winner bakes next.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Parked|Concept G: Christmas closed to CNY vote|Closed proof then which tea gets CNY slot. CNY parked, cookies in R&D.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Parked|Concept H: Team Classic vs Team New Tea|CNY visiting vote, classic vs new tea groups. CNY parked/R&D.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs pick|Concept I: Guess the two teas|Broken cookie, two teas one cookie guess pair. Test bake only if Alison wants.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs pick|Concept J: Morning tea vs afternoon tea|Split frame Earl Grey morning, Peach Oolong afternoon, claim your side.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs filming|Concept K: Send this to your bes-tea|Hero cookie, send/tag bes-tea, Earl Grey or Matcha for them.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Parked|Concept L: Five days of tea|One tea per day series, final vote. CNY version parked.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Parked|Concept M: Who are you bringing this to?|Visiting gift box, tag that person. CNY parked/R&D.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Parked|Concept N: Not pineapple tart|Cookie fills frame, not pineapple tart, break shows tea flecks. CNY parked/R&D, wait next year.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Parked|Concept O: Which house are you visiting?|Carousel by recipient not flavour. CNY parked/R&D.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs pick|Concept P: Two teas, one cookie, you vote|Earl Grey vs Matcha vote, winner withheld. Vote-only unless test bake approved.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Pending drafts|Parked|CNY: Where did all your CNY money go?|Card-tap concept chosen, mock/storyboard done, all-new footage needed. CNY cookies under R&D, wait next year.|Park when CNY cookies ready; Alison films then.||", "Pending drafts|Draft pending|Baking v3 reel|8.3s silent IG master, tea in dough, five flavours, exact logo, which tea/tag bes-tea.|Alison: add to Motherboard for approvals or revise. Apply text+SFX/lighting inside edit.||", "Pending drafts|Needs pick|Your last tea of 2026|Thu 31 Dec flavour vote reel+carousel from existing footage, tell us before midnight.|Build only after Alison approval; no price/delivery/halal claims.||", "Pending drafts|Draft pending|Logo mockups|Paper debossed, steel etched, packaging and tone mockups, exact logo composited, never redrawn.|Direction pick + 3/3 before any live card.||", "Pending drafts|Draft pending|Merch mockups|Tee, hoodie, tote, cup, plate mockups only, not for sale, no prices.|Direction pick + 3/3 before any live card.||", "Pending drafts|Draft pending|Original-kind first reel|POV group chat baking excuse reel, exact logo, music version Alison liked.|Alison approval before replacing baking card; move old to Drafts, delete nothing.||", "Pending drafts|Draft pending|Which-is-you grids|Where can I find you spilling the tea grids, real footage must match titles, exact logo.|Revise through bots with real Drive footage before approval.||"],
     hooks: ["Tea's in the dough. The rest is between us.",'PULL TO SPILL','Good gossip deserves better cookies.',"Don't eat this alone.",'This cookie starts as a cup of tea.','We steep it before we bake it.','Five flavours. One box. Who are you sharing with?','SpillT lets you in.'] },
+  hub: {
+    footage: [
+      'Hero cookie|All flavours|Extreme close-up toasted marshmallow cookie fills frame|Usable|20261217_000327.mp4 · best hero clip, slight saturation pop',
+      'Oven reveal|Matcha + marshmallow|Cookies baking close in oven|Fix first|20261216_232627.mp4 · trim, oven-glass glare, crop oven branding',
+      'Cooling racks|Earl Grey|Full racks of cookies, abundance proof|Usable|20261218_131320.jpg · colour pop, straighten',
+      'Labelled lineup|All 5 flavours|Tray of labelled packs, all label colours|Usable|20261217_014724.jpg · best lineup still, straighten',
+      'Packing boxes|Gift boxes|Hands packing: trays, shred, packs in|Usable|VID_20261222_123411_289.mp4 · best packing action, trim to hands',
+      'Boxes filled|Gift boxes|Pan across boxes of labelled packs|Usable|VID_20261222_123354_719.mp4 · good proof clip',
+      'Dough balls|Matcha|Tattooed hand places matcha dough ball|Usable|20261216_225039.mp4 · 1.5s punchy loop candidate',
+      'Gift boxes still|Gift boxes|Wooden gift boxes, stickers, thank-you cards|Usable|20261217_021221.jpg · brighten',
+      'Thank-you card|Gift boxes|Hand holds purple thank-you card, QR visible|Usable|20261217_022034.jpg · end-card material',
+      'Upside-down labels|All 5 flavours|Lineup on lavender cloth, labels upside down|Fix first|20261217_015847.jpg · rotate 180 degrees first',
+      'Delivery / elevator|—|Feet, lift, tiles, dark clips|Avoid|Do not use. House gate + dog clip is privacy, never use',
+      'GAP: cookie break|Any flavour|Hands breaking cookie open, close, daylight|Gap|Does not exist yet — film this first, it is the number 1 hook',
+      'GAP: tea steeping|Tea|Tea leaves steeping / pouring, proof tea is in the dough|Gap|Does not exist yet — film in daylight',
+      'GAP: pop-up proof|Pop-up|Queue, sold-out tray, stall, customers|Gap|Real proof only, never staged',
+      'GAP: dough mixing|Tea in dough|Mixer / folding tea into dough|Gap|Only dough balls placed + baking exist so far'
+    ],
+    versions: [
+      'Baking reel|A: Baking v3 (8.3s silent, exact logo)|B: Reference-style IN THE KITCHEN edit|C: Original-kind POV group chat|Winner: not picked yet — Alison: add v3 to Motherboard or revise',
+      'Which-is-you grids|A: Grids v3 (Canva stand-ins)|B: Real Drive footage rebuild|C: Park grids|Winner: not picked yet — real footage must match titles, exact logo',
+      'Logo mockups|A: Paper debossed|B: Steel etched|C: Packaging / tone|Winner: not picked yet — direction pick + 3/3 before any live card',
+      'Merch mockups|A: Tee / hoodie|B: Tote|C: Cup / plate|Winner: not picked yet — mockups only, not for sale, no prices'
+    ],
+    schedule: [
+      'Mon|Reel + story|Approvals IG/TikTok 3/3 · Telegram 2/2',
+      'Tue|Carousel + story|Approvals IG/TikTok 3/3 · Telegram 2/2',
+      'Wed|Reel + story|Approvals IG/TikTok 3/3 · Telegram 2/2',
+      'Thu|Reel + carousel|Approvals IG/TikTok 3/3 · Telegram 2/2',
+      'Fri|2 reels + story|Approvals IG/TikTok 3/3 · Telegram 2/2',
+      'Sat|Reel + carousel + story|Approvals IG/TikTok 3/3 · Telegram 2/2',
+      'Sun|Light / rest|Plan next week, check footage gaps',
+      'CNY|Parked|CNY cookies under R&D — wait until Alison says ready'
+    ],
+    brain: [
+      '[x] Spelling: SpillT / SPILLT only, never Spilt',
+      '[x] Tea is in the dough, never decoration',
+      '[x] Voice: warm not cute, cheeky not loud, crafted not atas',
+      '[x] Exact logo only, never redrawn',
+      '[x] Colours: plum, butter, lavender, mist, one persimmon drop',
+      '[x] Approvals: IG/TikTok 3/3, Telegram 2/2',
+      '[x] Reference first, build only after Alison approves',
+      '[x] Text animation always paired with matching SFX',
+      '[x] Lighting / camera / Kelvin named exactly, inside edits',
+      '[x] Never guess halal, allergens, prices, delivery, shelf-life',
+      '[x] Hashtags every post, 3-5, searchable caption',
+      '[x] CNY parked while cookies are under R&D',
+      '[ ] Footage sorter fully tagged from fresh Drive uploads',
+      '[ ] Versions winner-picking used for every draft',
+      '[ ] Carousel templates finished with exact logo',
+      '[ ] Results reviewed weekly to train next hooks'
+    ],
+    brain_note: 'Brain % is a simple checklist of rules we have locked in — not AI training. Tick items in Edit as we learn them.'
+  },
   results: { entries: ['18 Dec · Logo launch carousel | 12 likes · 13 comments | Strongest comments of the first posts — reveal posts get people talking.','19 Dec · Five-flavours reel | 394 plays · 9 likes · 3 comments | Plays are about 3.5× our 114 followers — reels travel beyond followers.','20 Dec · Christmas orders wrapped carousel | 10 likes · 0 comments | ','18 Dec · Pop-up | Sold out | Kera\'s pop-up sold out — post the thank-you while it\'s fresh.'] },
   brand: { intro: 'SpillT — spelling locked. Small-batch tea-infused cookies, tea steeped in the dough, never decoration.',
     voice: 'Warm not cute. Cheeky not loud. Crafted not atas. For sharing, not showing off.',
@@ -3161,7 +3305,7 @@ function flashTarget(node) {
   window.setTimeout(function () { node.classList.remove('jump-highlight'); }, 2300);
 }
 /* ---- Tabs + sub-tabs: one section at a time ---------------------------- */
-var TAB_IDS = ['home', 'review', 'drafts', 'plan', 'create', 'ideas', 'results', 'brand', 'telegram', 'more'];
+var TAB_IDS = ['home', 'review', 'drafts', 'plan', 'create', 'ideas', 'hub', 'results', 'brand', 'telegram', 'more'];
 var activeTab = 'home';
 var activeSubtabs = {};
 function saveTabState() {
@@ -3246,6 +3390,7 @@ function initTabs() {
        sub-tabs so Create/Ideas always open showing all info, Brand the full deck. */
     activeSubtabs.create = 'all';
     activeSubtabs.ideas = 'all';
+    activeSubtabs.hub = 'all';
     activeSubtabs.brand = 'deck';
     ['home', 'results'].forEach(function (tab) {
       if (activeSubtabs[tab] === 'edit') delete activeSubtabs[tab];
@@ -5558,7 +5703,8 @@ function renderSiteContent() {
     tile.appendChild(el('p', null, (parts.slice(1).join('|') || '').trim()));
     tiles.appendChild(tile);
   });
-  renderIdeasLibrary(ideas.library || []);
+  renderIdeasLibrary(mergedIdeasLibrary(ideas.library || []));
+  renderHub();
   listInto('ideas-bank', ideas.idea_bank);
   pillsInto('ideas-hooks', ideas.hooks);
 
@@ -5584,6 +5730,22 @@ function renderSiteContent() {
     $('brand-channels').appendChild(document.createTextNode(line));
   });
   renderSiteEditors();
+}
+
+var EXTRA_IDEAS = [
+  "Editing tools|Ready to use|Slash photo prompts|Shorthand: /pov /wide /motionblur, /ultracloseup /bokeh, /lowangle /35mm /moody, /walkingcandidpose, /clones, /redflash /coldambient /hardflash.|Use to edit photos and videos too (Alison 27 Dec). Expand to exact lighting, angle, Kelvin in the prompt.|https://www.instagram.com/reel/DeQTz6pA-KH/|4,210,420 plays",
+  "Editing tools|Ready to use|Shooting + result|Label shot 1 empty table, shot 2 plate, shot 3 prop, shot 4 person, then result. Layer build reveals final food shot.|SpillT: empty table, box, cookie break, hand with tea, result. Tap-to-open BTS.|https://www.instagram.com/reel/DguTx0ysWBH/|120,089 plays",
+  "Posting plan|Ready to use|Growth 3 ways|1 Searchable SEO keywords in on-screen text, caption, spoken words, hashtags. 2 Hot topics in our niche. 3 Audience action: save, follow, share nudge.|Every post: tea-infused cookies Singapore + flavour names, plus one clear save/share ask.|https://www.instagram.com/reel/De16NUTRxlT/|75,845 plays",
+  "Editing tools|Ready to use|17 website polish tips|Fewer alignment lines, meta + preview image, motion 24fps+, same-hue shades, buttons one line, eased gradients, no sideways scroll, no thin small text, tinted shadows, focus rings.|Apply to Motherboard + SpillT website QC before publishing.|https://www.instagram.com/reel/DhYRcUPMYfr/|122,933 plays",
+  "Posting plan|Ready to use|Content Hub system|Viral finder, hooks, footage sorter, versions grid, carousel, schedule, brain checklist in one place.|Use the Content Hub tab in Motherboard. Approvals stay, nothing auto-posts.|https://www.instagram.com/reel/DhaiBUitnma/|1,179 plays"
+];
+function mergedIdeasLibrary(list) {
+  var out = (list || []).slice();
+  var titles = out.map(function (line) { return String(line).split('|')[2] || ''; });
+  EXTRA_IDEAS.forEach(function (line) {
+    if (titles.indexOf(String(line).split('|')[2]) === -1) out.push(line);
+  });
+  return out;
 }
 var ideasLibraryCache = [];
 function renderIdeasLibrary(list) {
@@ -5634,6 +5796,153 @@ function renderIdeasLibrary(list) {
   if (count) count.textContent = shown + ' of ' + ideasLibraryCache.length + ' ideas shown.';
   if (!shown) box.appendChild(el('p', 'small', 'No ideas match. Clear search/filter to see all.'));
 }
+
+function hubCard(title, chips, body, detail) {
+  var card = el('article', 'hub-card');
+  (chips || []).forEach(function (c, i) {
+    card.appendChild(el('span', 'hub-chip' + (i === 0 ? ' hot' : ''), c));
+  });
+  card.appendChild(el('h3', null, title));
+  if (body) card.appendChild(el('p', null, body));
+  if (detail) {
+    var d = document.createElement('details');
+    d.appendChild(el('summary', null, 'Tap to open'));
+    d.appendChild(el('p', null, detail));
+    card.appendChild(d);
+  }
+  return card;
+}
+function renderHub() {
+  var hub = siteVal('hub');
+  /* Footage sorter */
+  var fbox = $('hub-footage');
+  if (fbox) {
+    var search = $('hub-footage-search'), filter = $('hub-footage-filter');
+    if (search && !search.dataset.bound) { search.dataset.bound = '1'; search.addEventListener('input', renderHub); }
+    if (filter && !filter.dataset.bound) { filter.dataset.bound = '1'; filter.addEventListener('change', renderHub); }
+    var q = search ? search.value.trim().toLowerCase() : '';
+    var f = filter ? filter.value : '';
+    clear(fbox); var shown = 0;
+    (hub.footage || []).forEach(function (line) {
+      var parts = String(line).split('|').map(function (x) { return x.trim(); });
+      if (f && parts[3] !== f) return;
+      if (q && String(line).toLowerCase().indexOf(q) === -1) return;
+      shown++;
+      fbox.appendChild(hubCard(parts[0] || 'Clip', [parts[3] || 'Usable', parts[1] || ''],
+        parts[2] || '', parts[4] || ''));
+    });
+    var fc = $('hub-footage-count');
+    if (fc) fc.textContent = shown + ' of ' + (hub.footage || []).length + ' footage items shown.';
+    if (!shown) fbox.appendChild(el('p', 'small', 'No footage matches. Clear search/filter.'));
+  }
+  /* Viral + hooks: references with verified metrics, biggest first */
+  var vbox = $('hub-viral');
+  if (vbox) {
+    clear(vbox);
+    var refs = mergedIdeasLibrary(siteVal('ideas').library || [])
+      .map(function (line) { return String(line).split('|').map(function (x) { return x.trim(); }); })
+      .filter(function (parts) { return parts[5] && parts[6]; })
+      .sort(function (a, b) {
+        return (parseInt(String(b[6]).replace(/[^0-9]/g, ''), 10) || 0) -
+               (parseInt(String(a[6]).replace(/[^0-9]/g, ''), 10) || 0);
+      }).slice(0, 6);
+    refs.forEach(function (parts) {
+      var card = hubCard(parts[2] || 'Reference', [parts[6], parts[0] || ''],
+        parts[3] || '', parts[4] ? 'Use it: ' + parts[4] : '');
+      var a = el('a', 'hub-btn', 'Open reference');
+      a.href = parts[5]; a.target = '_blank'; a.rel = 'noopener';
+      card.appendChild(a);
+      vbox.appendChild(card);
+    });
+    pillsInto('hub-hooks', siteVal('ideas').hooks);
+  }
+  /* Versions A/B/C + pick winner (this device; editors can also edit the line) */
+  var verBox = $('hub-versions');
+  if (verBox) {
+    clear(verBox);
+    var picks = {};
+    try { picks = JSON.parse(window.localStorage.getItem('spillt-hub-winners-v1') || '{}'); } catch (e) { picks = {}; }
+    (hub.versions || []).forEach(function (line) {
+      var parts = String(line).split('|').map(function (x) { return x.trim(); });
+      var card = el('article', 'hub-card');
+      card.appendChild(el('span', 'hub-chip hot', 'Versions'));
+      card.appendChild(el('h3', null, parts[0] || 'Draft'));
+      ['A', 'B', 'C'].forEach(function (letter, i) {
+        if (!parts[i + 1]) return;
+        var row = el('p', null, parts[i + 1]);
+        card.appendChild(row);
+        var btn = el('button', 'hub-btn' + (picks[parts[0]] === letter ? ' winner' : ' secondary'),
+          picks[parts[0]] === letter ? '★ Winner ' + letter : 'Pick ' + letter);
+        btn.type = 'button';
+        btn.addEventListener('click', function () {
+          picks[parts[0]] = letter;
+          try { window.localStorage.setItem('spillt-hub-winners-v1', JSON.stringify(picks)); } catch (e) { /* ignore */ }
+          showBanner('Winner picked: ' + parts[0] + ' — version ' + letter + '. Nothing posted.', false);
+          renderHub();
+        });
+        card.appendChild(btn);
+      });
+      if (parts[4]) {
+        var d = document.createElement('details');
+        d.appendChild(el('summary', null, 'Tap to open notes'));
+        d.appendChild(el('p', null, parts[4]));
+        card.appendChild(d);
+      }
+      verBox.appendChild(card);
+    });
+  }
+  /* Carousel recipes */
+  var cbox = $('hub-carousel');
+  if (cbox) {
+    clear(cbox);
+    (siteVal('create').carousel_recipes || []).forEach(function (name) {
+      cbox.appendChild(hubCard(name, ['Carousel', 'Exact logo'],
+        'Recipe in Carousel Studio.', 'Use exact SpillT logo file, brand colours, safe zones. Approvals 3/3 before posting.'));
+    });
+  }
+  /* Schedule */
+  var sbox = $('hub-schedule');
+  if (sbox) {
+    clear(sbox);
+    (hub.schedule || []).forEach(function (line) {
+      var parts = String(line).split('|').map(function (x) { return x.trim(); });
+      sbox.appendChild(hubCard(parts[0] || 'Day', [parts[1] || ''], parts[2] || '', ''));
+    });
+  }
+  /* Brain checklist + honest % */
+  var bbox = $('hub-brain');
+  if (bbox) {
+    clear(bbox);
+    var items = hub.brain || [];
+    var done = items.filter(function (x) { return /^\[x\]/i.test(String(x).trim()); }).length;
+    var pct = items.length ? Math.round(done * 100 / items.length) : 0;
+    var card = el('article', 'hub-card');
+    card.appendChild(el('span', 'hub-chip hot', 'Brain ' + pct + '%'));
+    card.appendChild(el('h3', null, done + ' of ' + items.length + ' rules locked in'));
+    var bar = el('div', 'hub-bar'); var fill = document.createElement('i');
+    fill.style.width = pct + '%'; bar.appendChild(fill); card.appendChild(bar);
+    card.appendChild(el('p', null, hub.brain_note || ''));
+    var list = el('ul', 'hub-check');
+    items.forEach(function (item) {
+      var isDone = /^\[x\]/i.test(String(item).trim());
+      list.appendChild(el('li', isDone ? 'done' : 'todo',
+        (isDone ? '✓ ' : '○ ') + String(item).replace(/^\[[x ]\]\s*/i, '')));
+    });
+    var d = document.createElement('details');
+    d.appendChild(el('summary', null, 'Tap to open checklist'));
+    d.appendChild(list); card.appendChild(d);
+    bbox.appendChild(card);
+  }
+  /* Jump buttons */
+  document.querySelectorAll('[data-hub-jump]').forEach(function (btn) {
+    if (btn.dataset.bound) return; btn.dataset.bound = '1';
+    btn.addEventListener('click', function () {
+      var parts = btn.getAttribute('data-hub-jump').split(':');
+      showTab(parts[0], { sub: parts[1], hash: true, scroll: true });
+    });
+  });
+}
+
 function linesOf(text) {
   return String(text || '').split('\n').map(function (x) { return x.trim(); })
     .filter(function (x) { return x.length; });
@@ -5684,7 +5993,7 @@ function siteEditorForm(key, title, fields, build) {
 }
 function renderSiteEditors() {
   var home = siteVal('home'), create = siteVal('create'), ideas = siteVal('ideas'),
-      results = siteVal('results'), brand = siteVal('brand');
+      results = siteVal('results'), brand = siteVal('brand'), hub = siteVal('hub');
   function mount(id, node) { var box = $(id); if (box) { clear(box); box.appendChild(node); } }
   mount('edit-home', siteEditorForm('home', 'Home', [
     { name: 'focus', label: "This week's focus", value: home.focus, area: true },
@@ -5727,6 +6036,17 @@ function renderSiteEditors() {
   ], function (i) {
     return { strategy: i.strategy.value.trim(), tiles: linesOf(i.tiles.value),
       idea_bank: linesOf(i.idea_bank.value), library: linesOf(i.library.value), hooks: linesOf(i.hooks.value) };
+  }));
+  mount('edit-hub', siteEditorForm('hub', 'Content Hub', [
+    { name: 'footage', label: 'Footage (Title | Flavour | Action | Usable/Fix first/Gap/Avoid | File or note, one per line)', value: (hub.footage || []).join('\n'), area: true, max: 40000 },
+    { name: 'versions', label: 'Versions (Title | A | B | C | Notes, one per line)', value: (hub.versions || []).join('\n'), area: true, max: 40000 },
+    { name: 'schedule', label: 'Schedule (Day | What posts | Approvals note, one per line)', value: (hub.schedule || []).join('\n'), area: true },
+    { name: 'brain', label: 'Brain checklist ([x] done / [ ] to learn, one per line)', value: (hub.brain || []).join('\n'), area: true },
+    { name: 'brain_note', label: 'Brain note', value: hub.brain_note, area: true }
+  ], function (i) {
+    return { footage: linesOf(i.footage.value), versions: linesOf(i.versions.value),
+      schedule: linesOf(i.schedule.value), brain: linesOf(i.brain.value),
+      brain_note: i.brain_note.value.trim() };
   }));
   mount('edit-results', siteEditorForm('results', 'Results', [
     { name: 'entries', label: 'Results (Date · title | numbers | note, one per line)', value: (results.entries || []).join('\n'), area: true }
