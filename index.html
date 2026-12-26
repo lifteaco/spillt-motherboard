@@ -46,6 +46,14 @@
   #signin-pill.on{background:var(--plum);color:var(--butter)}
   .quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
   .quick-actions button{margin:0;padding:16px 12px;font-size:16px}
+  .idea-tools{display:grid;grid-template-columns:1fr;gap:10px;margin:14px 0}
+  .idea-tools input,.idea-tools select{width:100%;min-height:48px;padding:12px;border:1.5px solid var(--lavender);border-radius:14px;background:#fff;color:var(--plum);font:inherit}
+  .idea-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:14px 0}
+  @media(min-width:720px){.idea-tools{grid-template-columns:2fr 1fr 1fr}.idea-grid{grid-template-columns:1fr 1fr}}
+  .idea-card{background:var(--mist);border:1.5px solid var(--lavender);border-radius:18px;padding:16px}
+  .idea-card h3{margin:8px 0}.idea-card p{margin:8px 0}.idea-meta{display:flex;gap:6px;flex-wrap:wrap}
+  .idea-chip{background:var(--lavender);color:var(--plum);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800}
+  .idea-chip.status{background:var(--persimmon);color:#fff}.idea-apply{font-weight:700}.idea-ref{font-weight:800}
   .more-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
   .more-grid button{margin:0;padding:18px 12px;background:var(--mist);color:var(--plum);border:1.5px solid var(--lavender);text-align:left}
   .more-grid button span{display:block;font-weight:500;font-size:13px;margin-top:4px}
@@ -424,7 +432,7 @@
   <p class="lede">Final videos and posts only — check, approve, post. Everyone registered can approve; Instagram cards queue themselves at 3/3 approval (Alison, Kera, Phoebe) and Motherboard publishes them to @spill.t.co at the card time, music attached to the post; Telegram at 2/2 (Alison and Kera).</p>
 
   <nav aria-label="Motherboard sections">
-    <a href="#home" data-tab="home">Home</a><a href="#review" data-tab="review">Final posts<span class="nav-count" id="nav-final-count"></span></a><a href="#drafts" data-tab="drafts">Drafts<span class="nav-count" id="nav-draft-count"></span></a><a href="#telegram" data-tab="telegram">Telegram</a><a href="#more" data-tab="more">More</a>
+    <a href="#home" data-tab="home">Home</a><a href="#review" data-tab="review">Final posts<span class="nav-count" id="nav-final-count"></span></a><a href="#drafts" data-tab="drafts">Drafts<span class="nav-count" id="nav-draft-count"></span></a><a href="#ideas" data-tab="ideas">Ideas</a><a href="#telegram" data-tab="telegram">Telegram</a><a href="#more" data-tab="more">More</a>
   </nav>
 
   <button id="nav-guide-btn" type="button">🧭 How to navigate</button>
@@ -438,7 +446,7 @@
       <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see follower counts, this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Comments show under every card — tick <b>Seen</b>, <b>Working on it</b> or <b>Done</b> on each comment, and use <b>Open only</b> to see what still needs doing. Clicked wrongly? Tap <b>Undo my approval</b>. Alison (signed in as editor) can also tap <b>⚡ Override approval</b> under <b>More options</b> on a card to unlock Instagram/TikTok and Telegram without changing anyone’s vote — it shows who/when on the card, she can undo it, and a later Needs changes or Undo vote clears it. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Only final / scheduled / ready cards live here — drafts, Working-in-progress and not-final cards sit in the <b>Drafts</b> tab beside Final posts. Tick <b>Ready to post</b> right on the card heading to move it between Drafts and Final posts — no need to open or edit; approvals and comments stay attached. Inside a card: Media, Caption, Approvals, Comments, and everything else under More options. Cards are colour-coded by festive on the Singapore calendar — public holidays, festivals, school days (Children’s Day, Teachers’ Day, PSLE…), Sales and more. Hard to find a card? Use the <b>🔎 search bar</b> at the top of Home, Final posts, Drafts or Telegram — type to search, tap <b>Filter</b> for status/platform/date/approvals/sort, and tap a filter chip (or <b>Clear all</b>) to see everything again. Tap <b>📌 Pin</b> under More options to keep a card at the top on this device. Search the festive legend or tap a colour to filter; editors can change a card’s festive in Edit.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card. Changed your mind before it sends? Tap <b>Undo — don't send</b> on the Telegram card; approvals stay, bot is blocked until you tap Resume sending.</span></div></div>
-      <div class="guide-step"><div class="guide-ico">•••</div><div><b>More</b><span>Plan, Create, Ideas, Results and the full Brand deck — reference stuff, nothing you must check daily.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">•••</div><div><b>Ideas + More</b><span>Ideas is its own tab: every reference, concept and editing tool to review and use, searchable by group and status. More holds Plan, Create, Results and the full Brand deck.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🔑</div><div><b>Sign in to edit</b><span>Tap the sign-in pill at the top. Alison and Phoebe edit everything; Kera edits Telegram. Everyone registered can approve and comment.</span></div></div>
       <div class="guide-step"><div class="guide-ico">💬</div><div><b>Ask Alfie</b><span>The orange button at the bottom-right — ask questions, upload media, or get help finding anything on this page. If you can’t figure something out, reach out to Alison — Alfie will inform Alison too when help is needed in the chat box.</span></div></div>
       <label class="guide-dont" for="nav-guide-dont"><input id="nav-guide-dont" type="checkbox"> Do not show this again</label>
@@ -727,6 +735,16 @@
   <section class="card" id="ideas" aria-labelledby="ideas-heading">
     <h2 id="ideas-heading">Ideas</h2>
     <div class="subtabs" role="tablist" aria-label="ideas sub-sections"><button type="button" data-subtab-btn="ideas:all">All info</button><button type="button" data-subtab-btn="ideas:edit" class="editor-only">Edit</button></div>
+    <div class="subtab-panel" data-subtab-panel="ideas:library">
+    <p class="small">All our ideas and references in one place to review and use. Search, or filter by group / status. Nothing here posts by itself — approvals still apply (IG/TikTok 3/3, Telegram 2/2). Editors can change this list in Edit.</p>
+    <div class="idea-tools">
+      <input id="ideas-search" type="search" placeholder="Search ideas, e.g. lighting, CNY, hook" aria-label="Search ideas">
+      <select id="ideas-group" aria-label="Filter ideas by group"><option value="">All groups</option></select>
+      <select id="ideas-status" aria-label="Filter ideas by status"><option value="">All statuses</option></select>
+    </div>
+    <p class="small" id="ideas-count"></p>
+    <div class="idea-grid" id="ideas-library"></div>
+    </div>
     <div class="subtab-panel" data-subtab-panel="ideas:strategy">
     <p id="ideas-strategy"></p>
     <div class="grid" id="ideas-tiles"></div>
@@ -1104,6 +1122,7 @@ var DEFAULT_SITE = {
   ideas: { strategy: 'Make it good, make it you, make it matter.',
     tiles: ['Likes | Aesthetic, humour, authenticity.','Comments | Tension and impact — give people something to answer.','Shares / saves | Relatability and value.','Follows | Vision and payoff — why stay for the next one.','Sound | Our differentiator: bake sounds, the pull-to-spill tear, trending audio chosen on purpose.'],
     idea_bank: ['Alfie 🤝 Canva — blank slide to finished SpillT carousel.','PULL TO SPILL — box tear-strip close-up, first 3 seconds.','POV: the pantry break just got better — office pantry, 3pm.',"Don't eat this alone — box passed across the table.",'Good gossip deserves better cookies — two friends, one box, mid-conversation.',"Tea's in the dough — steeping shot first, then the crumb."],
+    library: ["Posting plan|Ready to use|Fast-week posting schedule (chosen)|Mon reel+story, Tue carousel+story, Wed reel+story, Thu reel+carousel, Fri 2 reels+story, Sat reel+carousel+story, Sun light.|Use for SpillT weekly planning. Approvals still required before posting.|https://www.instagram.com/reel/DemC3z3RFWt/|2,028,259 plays", "Posting plan|Parked|Slow-week posting schedule|Mon 1 reel, Tue off, Wed 1 reel, Thu rest, Fri 1 reel, Sat optional, Sun light.|Use in quiet/busy baking weeks instead of fast-week.|https://www.instagram.com/reel/DemC3z3RFWt/|2,028,259 plays", "Posting plan|Ready to use|100 content ideas framework|Categories: lessons/mistakes, hot takes, only you would get it, confessions, explain it, how-to, recommendations/rankings, habits/behind scenes, curiosity openers. Screenshot/save mechanic.|Pick one category per fast-week slot; write original SpillT prompts.|https://www.instagram.com/reel/DhYQs6gvk2F/|316,639 plays", "Editing tools|Ready to use|Text animation + matching SFX|Pair every text animation with its sound: fancy script+paint roller, squeeze+creak, low opacity+futuristic UI, typewriter+typing.|Apply inside SpillT + Clippy edits, unless campaign brief bans added audio.|https://www.instagram.com/reel/Dg7r61CRVwG/|151,493 plays", "Editing tools|Ready to use|CapCut text+SFX pairings|Wave 3+Magic reveal; Slot Shuffle+Rolling; Typewriter+realistic typing; Cursor Trail+comic sound sparingly.|Recreate via apps/HyperFrames inside normal edits, brand-safe.|https://www.instagram.com/reel/DhVnda-TFy2/|1,530,349 plays", "Editing tools|Ready to use|Visual hooks first 2 seconds|Animated hook text moves with hand/product, readable with sound off, not a static title.|Open every reel with moving hook text + product in frame.|https://www.instagram.com/reel/Dd6w8TYO7tf/|1,219,767 plays", "Editing tools|Ready to use|12 effects breakdown|Masking hook, wipe to hero, layer+sound wave, clone, flash, silhouette overlay, lyric pop, slow-mo breather, handheld, inverted shot, logo closer.|Use 2-3 effects per edit maximum, inside the video.|https://www.instagram.com/reel/Deb-VcJRpxp/|2,261,020 plays", "Editing tools|Ready to use|Viral caption formulas|Bait-switch hooks: contrast pair, film this, wtf is [item], happiness only costs X, type of six-pack I want = food box.|Adapt clean: wtf is matcha cookie reveal; six-pack = box of 6; price only if verified.|https://www.instagram.com/reel/Dfpv30zBp0s/|1,458,585 plays", "Editing tools|Ready to use|Lighting styles cheat sheet (34)|High/low key, Rembrandt, butterfly, split, loop, chiaroscuro, silhouette, rim, hard/soft, golden/blue hour, window, practical, dappled, flat, neon and more. Alison correction: apply inside edits to edit better, NOT which-are-you showcase videos.|Name exact 2-3 styles in AI prompts and grades: hero golden hour+dappled, clean window+soft, pop flat+neon, moody low key+rim.|https://www.instagram.com/reel/DhSEb_Uo4en/|1,049,278 plays", "Editing tools|Ready to use|24 relight setups + extra styles|Spotlight, backlight, flashlight, screen light, projector, side light, fluorescent, incandescent, filtered stripes, noir.|Borrow looks for shots inside edits. Higgsfield/Muse Video 2 is paid, do not sign up without Alison approval.|https://www.instagram.com/reel/DhYg8kpof-z/|2,072 plays", "Editing tools|Ready to use|20 camera angles|Eye/low/high/bird/worm, over shoulder, close/extreme close, medium, full, wide, Dutch, POV, tracking, dolly in/out, orbit, crane, drone.|Vary angle per shot: extreme close break, bird eye box, POV hand, dolly hero, orbit gift box.|https://www.instagram.com/reel/DhWFrmnIPkO/|26,247 plays", "Editing tools|Ready to use|Director looks + Kelvin|Pastel symmetry, dark green low key, red/green neon rain, warm diner. Kelvin: 2600K warm, 4000K neutral-warm, 5500K daylight, 9000K blue; match white balance.|Describe look in commercial prompts, do not name living directors in ads. SpillT warm bakery 3200-4000K, clean 5500K.|https://www.instagram.com/reel/DhWFLdPob24/|5,466 plays", "Art direction|Needs pick|Dasha: original tea character system|Recurring original Singapore tea figures, expression-led, palette-locked, one persimmon accent. Learn grammar, never copy her characters/style.|Alison approves character direction first, then bots build.|https://www.instagram.com/dovbenkodasha|46,989 followers at check", "Art direction|Needs pick|Dasha: familiar then strange|Real cookie anchor with one incongruity: cookie moon over HDB, steam cat, tin as kopitiam table.|One wrong detail per post, cheeky not scary.|https://www.instagram.com/dovbenkodasha|", "Art direction|Ready to use|Dasha: show the craft|Sketch to colour study to final to subtle loop; hand to AI elements to hand refine.|Show process in carousel/reel, keep layers/prompts as authorship evidence.|https://www.instagram.com/dovbenkodasha|", "Art direction|Needs pick|Dasha: Cookie Moon storyboard|9s collage tea-sprite reel, real cookie moon, flavour steam labels, exact logo end. Draft storyboard only.|Needs Alison pick + filming top-down cookie/steam/tin shots.|https://www.instagram.com/dovbenkodasha|", "Art direction|Ready to use|Dasha: localise kitsch|Kopitiam cups, teh tarik pull, HDB void deck, MRT, angbao, lanterns, rain/lightning as original SpillT world.|Use Singapore rituals made strange, no other IP.|https://www.instagram.com/dovbenkodasha|", "Concepts A-P|Needs pick|Concept A: Group-chat role = your tea|Carousel game: 5 persona slides, last slide tag yours/bestie.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs pick|Concept B: Rank our own 5 teas|Tier list with one spicy demotion, did we rank right?|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs filming|Concept C: What if peach oolong was a cookie?|Drink frame to cookie cut to break-apart to steeping proof.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs filming|Concept D: Proof-first pop-up|Sold-out tray/receipt/customer hands first, bake second. Real proof only, never staged.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs filming|Concept E: Exact-count bake diary|[Real count] cookies. 1 swim coach. 2 hands. Finished boxes first.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs filming|Concept F: Pick your tea 1-2-3|Three teas steeped, cookie withheld, winner bakes next.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Parked|Concept G: Christmas closed to CNY vote|Closed proof then which tea gets CNY slot. CNY parked, cookies in R&D.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Parked|Concept H: Team Classic vs Team New Tea|CNY visiting vote, classic vs new tea groups. CNY parked/R&D.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs pick|Concept I: Guess the two teas|Broken cookie, two teas one cookie guess pair. Test bake only if Alison wants.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs pick|Concept J: Morning tea vs afternoon tea|Split frame Earl Grey morning, Peach Oolong afternoon, claim your side.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs filming|Concept K: Send this to your bes-tea|Hero cookie, send/tag bes-tea, Earl Grey or Matcha for them.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Parked|Concept L: Five days of tea|One tea per day series, final vote. CNY version parked.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Parked|Concept M: Who are you bringing this to?|Visiting gift box, tag that person. CNY parked/R&D.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Parked|Concept N: Not pineapple tart|Cookie fills frame, not pineapple tart, break shows tea flecks. CNY parked/R&D, wait next year.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Parked|Concept O: Which house are you visiting?|Carousel by recipient not flavour. CNY parked/R&D.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Concepts A-P|Needs pick|Concept P: Two teas, one cookie, you vote|Earl Grey vs Matcha vote, winner withheld. Vote-only unless test bake approved.|Alison picks first, then build through apps, Motherboard 3/3 before posting.||", "Pending drafts|Parked|CNY: Where did all your CNY money go?|Card-tap concept chosen, mock/storyboard done, all-new footage needed. CNY cookies under R&D, wait next year.|Park when CNY cookies ready; Alison films then.||", "Pending drafts|Draft pending|Baking v3 reel|8.3s silent IG master, tea in dough, five flavours, exact logo, which tea/tag bes-tea.|Alison: add to Motherboard for approvals or revise. Apply text+SFX/lighting inside edit.||", "Pending drafts|Needs pick|Your last tea of 2026|Thu 31 Dec flavour vote reel+carousel from existing footage, tell us before midnight.|Build only after Alison approval; no price/delivery/halal claims.||", "Pending drafts|Draft pending|Logo mockups|Paper debossed, steel etched, packaging and tone mockups, exact logo composited, never redrawn.|Direction pick + 3/3 before any live card.||", "Pending drafts|Draft pending|Merch mockups|Tee, hoodie, tote, cup, plate mockups only, not for sale, no prices.|Direction pick + 3/3 before any live card.||", "Pending drafts|Draft pending|Original-kind first reel|POV group chat baking excuse reel, exact logo, music version Alison liked.|Alison approval before replacing baking card; move old to Drafts, delete nothing.||", "Pending drafts|Draft pending|Which-is-you grids|Where can I find you spilling the tea grids, real footage must match titles, exact logo.|Revise through bots with real Drive footage before approval.||"],
     hooks: ["Tea's in the dough. The rest is between us.",'PULL TO SPILL','Good gossip deserves better cookies.',"Don't eat this alone.",'This cookie starts as a cup of tea.','We steep it before we bake it.','Five flavours. One box. Who are you sharing with?','SpillT lets you in.'] },
   results: { entries: ['18 Dec · Logo launch carousel | 12 likes · 13 comments | Strongest comments of the first posts — reveal posts get people talking.','19 Dec · Five-flavours reel | 394 plays · 9 likes · 3 comments | Plays are about 3.5× our 114 followers — reels travel beyond followers.','20 Dec · Christmas orders wrapped carousel | 10 likes · 0 comments | ','18 Dec · Pop-up | Sold out | Kera\'s pop-up sold out — post the thank-you while it\'s fresh.'] },
   brand: { intro: 'SpillT — spelling locked. Small-batch tea-infused cookies, tea steeped in the dough, never decoration.',
@@ -3178,7 +3197,7 @@ function showTab(tab, opts) {
     var section = $(id);
     if (section) section.hidden = id !== tab;
   });
-  var navTab = ['plan', 'create', 'ideas', 'results', 'brand'].indexOf(tab) !== -1 ? 'more' : tab;
+  var navTab = ['plan', 'create', 'results', 'brand'].indexOf(tab) !== -1 ? 'more' : tab;
   document.querySelectorAll('nav a[data-tab]').forEach(function (link) {
     link.classList.toggle('active', link.getAttribute('data-tab') === navTab);
   });
@@ -5539,6 +5558,7 @@ function renderSiteContent() {
     tile.appendChild(el('p', null, (parts.slice(1).join('|') || '').trim()));
     tiles.appendChild(tile);
   });
+  renderIdeasLibrary(ideas.library || []);
   listInto('ideas-bank', ideas.idea_bank);
   pillsInto('ideas-hooks', ideas.hooks);
 
@@ -5564,6 +5584,55 @@ function renderSiteContent() {
     $('brand-channels').appendChild(document.createTextNode(line));
   });
   renderSiteEditors();
+}
+var ideasLibraryCache = [];
+function renderIdeasLibrary(list) {
+  ideasLibraryCache = list || [];
+  var box = $('ideas-library'); if (!box) return;
+  var groups = [], statuses = [];
+  ideasLibraryCache.forEach(function (line) {
+    var p = String(line).split('|');
+    if (p[0] && groups.indexOf(p[0].trim()) === -1) groups.push(p[0].trim());
+    if (p[1] && statuses.indexOf(p[1].trim()) === -1) statuses.push(p[1].trim());
+  });
+  [['ideas-group', groups], ['ideas-status', statuses]].forEach(function (pair) {
+    var sel = $(pair[0]); if (!sel) return;
+    var keep = sel.value;
+    while (sel.options.length > 1) sel.remove(1);
+    pair[1].forEach(function (v) { var o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); });
+    sel.value = keep;
+    if (!sel.dataset.bound) { sel.dataset.bound = '1'; sel.addEventListener('change', function () { renderIdeasLibrary(ideasLibraryCache); }); }
+  });
+  var search = $('ideas-search');
+  if (search && !search.dataset.bound) { search.dataset.bound = '1'; search.addEventListener('input', function () { renderIdeasLibrary(ideasLibraryCache); }); }
+  var q = search ? search.value.trim().toLowerCase() : '';
+  var g = $('ideas-group') ? $('ideas-group').value : '';
+  var st = $('ideas-status') ? $('ideas-status').value : '';
+  clear(box); var shown = 0;
+  ideasLibraryCache.forEach(function (line) {
+    var p = String(line).split('|').map(function (x) { return x.trim(); });
+    if (g && p[0] !== g) return;
+    if (st && p[1] !== st) return;
+    if (q && String(line).toLowerCase().indexOf(q) === -1) return;
+    shown++;
+    var card = el('article', 'idea-card');
+    var meta = el('div', 'idea-meta');
+    meta.appendChild(el('span', 'idea-chip', p[0] || 'Ideas'));
+    meta.appendChild(el('span', 'idea-chip status', p[1] || 'Needs pick'));
+    card.appendChild(meta);
+    card.appendChild(el('h3', null, p[2] || 'Idea'));
+    if (p[3]) card.appendChild(el('p', null, p[3]));
+    if (p[4]) card.appendChild(el('p', 'idea-apply', 'Use it: ' + p[4]));
+    if (p[6]) card.appendChild(el('p', 'small', 'Reference check: ' + p[6]));
+    if (p[5] && /^https:\/\//.test(p[5])) {
+      var a = el('a', 'idea-ref', 'Open reference'); a.href = p[5]; a.target = '_blank'; a.rel = 'noopener';
+      card.appendChild(a);
+    }
+    box.appendChild(card);
+  });
+  var count = $('ideas-count');
+  if (count) count.textContent = shown + ' of ' + ideasLibraryCache.length + ' ideas shown.';
+  if (!shown) box.appendChild(el('p', 'small', 'No ideas match. Clear search/filter to see all.'));
 }
 function linesOf(text) {
   return String(text || '').split('\n').map(function (x) { return x.trim(); })
@@ -5596,7 +5665,7 @@ function siteEditorForm(key, title, fields, build) {
   form.appendChild(el('p', 'small', 'One item per line for lists. Save and everyone sees it — no need to ask Alfie.'));
   var inputs = {};
   fields.forEach(function (f) {
-    var input = f.area ? areaInput(f.value, 4000) : textInput(f.value, 500);
+    var input = f.area ? areaInput(f.value, f.max || 4000) : textInput(f.value, 500);
     inputs[f.name] = input;
     form.appendChild(field(f.label, input));
   });
@@ -5653,10 +5722,11 @@ function renderSiteEditors() {
     { name: 'strategy', label: 'Content strategy line', value: ideas.strategy, area: true },
     { name: 'tiles', label: 'Strategy tiles (Title | note, one per line)', value: (ideas.tiles || []).join('\n'), area: true },
     { name: 'idea_bank', label: 'Idea bank (one per line)', value: (ideas.idea_bank || []).join('\n'), area: true },
+    { name: 'library', label: 'Ideas library (Group | Status | Title | Explanation | Use it | Reference link | Metrics, one per line)', value: (ideas.library || []).join('\n'), area: true, max: 40000 },
     { name: 'hooks', label: 'Hook Lab lines (one per line)', value: (ideas.hooks || []).join('\n'), area: true }
   ], function (i) {
     return { strategy: i.strategy.value.trim(), tiles: linesOf(i.tiles.value),
-      idea_bank: linesOf(i.idea_bank.value), hooks: linesOf(i.hooks.value) };
+      idea_bank: linesOf(i.idea_bank.value), library: linesOf(i.library.value), hooks: linesOf(i.hooks.value) };
   }));
   mount('edit-results', siteEditorForm('results', 'Results', [
     { name: 'entries', label: 'Results (Date · title | numbers | note, one per line)', value: (results.entries || []).join('\n'), area: true }
