@@ -5598,6 +5598,7 @@ function telegramFunctionErrorText(data, fallback) {
       ' — the bot likely needs to be an admin of @spillt_thetea with Post messages permission';
   }
   if (code === 'posting_not_found') return 'this posting was not found — refresh the page and try again';
+  if (code === 'posting_lookup_failed') return 'the bot could not read this posting from the database' + (detail ? ' (“' + detail + '”)' : '') + ' — tell Alfie, the posting itself is still here';
   if (code === 'draft_not_ready') return 'this is still a draft — mark it ready first';
   if (code === 'held_do_not_send') return 'this posting is held (Undo — don\'t send) — tap Resume sending first';
   return (code || fallback || 'unknown error') + (detail ? ': ' + detail : '');

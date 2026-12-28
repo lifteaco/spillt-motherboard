@@ -84,9 +84,41 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
-    const { data: posting, error } = await admin
-      .from("telegram_postings").select("*").eq("id", posting_id).single();
-    if (error || !posting) return json({ error: "posting_not_found" }, 404);
+    // Fallback client carrying the signed-in editor's JWT. 28 Dec 2026:
+    // Alison's tap returned posting_not_found for a posting that exists
+    // and is readable with the publishable key, so the service-role
+    // query itself was erroring (bad/missing key or stale deployed
+    // code) and every query error was reported as "not found". Editor
+    // RLS policies allow telegram editors to read/update postings, so
+    // retry through the editor's own token before giving up, and
+    // return the real database error detail instead of hiding it.
+    const editorClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY") ||
+        Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!,
+      { global: { headers: { Authorization: `Bearer ${jwt}` } } },
+    );
+    let db = admin;
+    let { data: posting, error } = await db
+      .from("telegram_postings").select("*").eq("id", posting_id).maybeSingle();
+    if (error || !posting) {
+      const retry = await editorClient
+        .from("telegram_postings").select("*").eq("id", posting_id).maybeSingle();
+      if (retry.data) {
+        posting = retry.data;
+        error = null;
+        db = editorClient;
+      } else if (retry.error && !error) {
+        error = retry.error;
+      }
+    }
+    if (error) {
+      return json({
+        error: "posting_lookup_failed",
+        detail: `${error.code || ""} ${error.message || error}`.trim(),
+      }, 502);
+    }
+    if (!posting) return json({ error: "posting_not_found" }, 404);
     const held = /\[tg-hold\]/.test(String(posting.title || ""));
     if (action === "delete") {
       const m = /\[tg-msg:(\d+)\]/.exec(String(posting.title || ""));
@@ -99,7 +131,7 @@ Deno.serve(async (req) => {
       if (!delBody.ok) return json({ error: "telegram_delete_failed", detail: delBody.description }, 502);
       const newTitle = String(posting.title || "").replace(/\s*\[tg-msg:\d+\]/g, "")
         .replace(/\s*\[tg-hold\]/g, "") + " [tg-hold]";
-      await admin.from("telegram_postings")
+      await db.from("telegram_postings")
         .update({ status: "draft", title: (newTitle.length > 160 ? newTitle.slice(0, 150) + " [tg-hold]" : newTitle) }).eq("id", posting_id);
       return json({ ok: true, deleted: true });
     }
@@ -115,11 +147,11 @@ Deno.serve(async (req) => {
     const cardMatch = /\[card:([^\]]+)\]\s*$/.exec(String(posting.title || ""));
     let cardSendMarker: string | null = null;
     if (cardMatch) {
-      const { data: card } = await admin
+      const { data: card } = await db
         .from("content_items").select("date_label").eq("id", cardMatch[1]).maybeSingle();
       const m = /\[tg-send:([^\]]+)\]/.exec(String(card?.date_label || ""));
       cardSendMarker = m ? m[1] : null;
-      const { data: votes } = await admin
+      const { data: votes } = await db
         .from("approval_votes").select("*")
         .eq("item", cardMatch[1])
         .order("created_at", { ascending: false });
@@ -135,7 +167,7 @@ Deno.serve(async (req) => {
       // needs-changes/undo vote clears it. Votes themselves are untouched.
       let overrideActive = false;
       if (approved.length < Object.keys(TEAM_APPROVERS).length) {
-        const { data: markers } = await admin
+        const { data: markers } = await db
           .from("team_comments").select("*")
           .eq("topic", cardMatch[1])
           .order("created_at", { ascending: false }).limit(50);
@@ -208,7 +240,7 @@ Deno.serve(async (req) => {
     const newTitle = msgId
       ? String(posting.title || "").replace(/\s*\[tg-msg:\d+\]/g, "") + ` [tg-msg:${msgId}]`
       : posting.title;
-    await admin.from("telegram_postings")
+    await db.from("telegram_postings")
       .update({ status: "posted", title: (String(newTitle).length > 160 ? String(newTitle).slice(0, 160 - (` [tg-msg:${msgId}]`).length) + ` [tg-msg:${msgId}]` : String(newTitle)) }).eq("id", posting_id);
     return json({ ok: true, message_id: tgBody.result?.message_id });
   } catch (e) {
