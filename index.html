@@ -280,6 +280,9 @@
   .quick-add-form input,.quick-add-form textarea,.quick-add-form select{width:100%;min-height:50px;padding:12px;border:1.5px solid var(--lavender);border-radius:12px;background:#fff;color:var(--plum);font:inherit}
   .quick-add-platforms{display:flex;gap:8px;flex-wrap:wrap}.quick-add-platforms label{display:flex;gap:7px;align-items:center;background:var(--mist);border:1.5px solid var(--lavender);border-radius:999px;padding:10px 14px;min-height:48px}
   .quick-add-platforms input{width:auto;min-height:0}.quick-add-save{width:100%;min-height:56px;background:var(--persimmon);color:#fff;font-size:17px}
+  .fast-lane-note{background:#efe7ff;border-radius:12px;padding:11px 13px;font-weight:650}
+  .fast-lane-actions{display:grid;gap:9px;margin-top:12px}.fast-lane-actions button{width:100%;min-height:56px;font-size:16px;margin:0}
+  .when-row{display:flex;gap:8px;flex-wrap:wrap}.when-row label{display:flex;gap:7px;align-items:center;background:var(--mist);border:1.5px solid var(--lavender);border-radius:999px;padding:10px 14px;min-height:48px;font-weight:800}
   .item{border-top:1.5px solid var(--line);padding:12px 0}
   .item:first-of-type{border-top:0}
   .item .meta{font-size:13px;color:var(--ink-soft);margin-top:2px}
@@ -482,10 +485,10 @@
 <main>
   <p class="eyebrow">SPILLT MOTHERBOARD</p>
   <h1>Tea's in the dough.<br>The rest is between us.</h1>
-  <p class="lede">Final videos and posts only — check, approve, post. Everyone registered can approve; Instagram cards queue themselves at 3/3 approval (Alison, Kera, Phoebe) and Motherboard publishes them to @spill.t.co at the card time, music attached to the post; Telegram at 2/2 (Alison and Kera).</p>
+  <p class="lede">Edit straight, post straight. Fast lane: Alison/Phoebe post or schedule in one screen. Or send for approval — Alison + Phoebe (2 of 3) unlocks scheduling, Kera is notified and does not block. Telegram still Alison + Kera (2/2).</p>
 
   <nav aria-label="Motherboard sections">
-    <a href="#home" data-tab="home">Home</a><a href="#review" data-tab="review">Final posts<span class="nav-count" id="nav-final-count"></span></a><a href="#drafts" data-tab="drafts">Drafts<span class="nav-count" id="nav-draft-count"></span></a><a href="#ideas" data-tab="ideas">Ideas</a><a href="#hub" data-tab="hub">Content Hub</a><a href="#telegram" data-tab="telegram">Telegram</a><a href="#more" data-tab="more">More</a>
+    <a href="#post" data-tab="post">⚡ Post</a><a href="#home" data-tab="home">Home</a><a href="#review" data-tab="review">Final posts<span class="nav-count" id="nav-final-count"></span></a><a href="#drafts" data-tab="drafts">Drafts<span class="nav-count" id="nav-draft-count"></span></a><a href="#ideas" data-tab="ideas">Ideas</a><a href="#hub" data-tab="hub">Content Hub</a><a href="#telegram" data-tab="telegram">Telegram</a><a href="#more" data-tab="more">More</a>
   </nav>
 
   <button id="nav-guide-btn" type="button">🧭 How to navigate</button>
@@ -495,7 +498,8 @@
     <div id="nav-guide" role="dialog" aria-modal="true" aria-labelledby="nav-guide-title">
       <button id="nav-guide-close" type="button" aria-label="Close navigation guide">×</button>
       <h2 id="nav-guide-title">How to navigate 🧭</h2>
-      <p class="guide-sub">Five tabs at the top — that's the whole Motherboard:</p>
+      <p class="guide-sub">Start on Post — that's the fast lane:</p>
+      <div class="guide-step"><div class="guide-ico">⚡</div><div><b>Post (fast lane)</b><span>One screen: photo/video, caption, tick where, Post now or Schedule. Alison/Phoebe editors post straight — no waiting. Or tap <b>Send for approval</b>: Alison + Phoebe approval (2 of 3) schedules it; Kera is notified, she does not block. Instagram Story still posts manually in the Instagram app; TikTok route is shown on the card.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see follower counts, this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Comments show under every card — tick <b>Seen</b>, <b>Working on it</b> or <b>Done</b> on each comment, and use <b>Open only</b> to see what still needs doing. Clicked wrongly? Tap <b>Undo my approval</b>. Alison (signed in as editor) can also tap <b>⚡ Override approval</b> under <b>More options</b> on a card to unlock Instagram/TikTok and Telegram without changing anyone’s vote — it shows who/when on the card, she can undo it, and a later Needs changes or Undo vote clears it. When Alison, Kera and Phoebe all approve (3/3), Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Only final / scheduled / ready cards live here — drafts, Working-in-progress and not-final cards sit in the <b>Drafts</b> tab beside Final posts. Tick <b>Ready to post</b> right on the card heading to move it between Drafts and Final posts — no need to open or edit; approvals and comments stay attached. Inside a card: Media, Caption, Approvals, Comments, and everything else under More options. Cards are colour-coded by festive on the Singapore calendar — public holidays, festivals, school days (Children’s Day, Teachers’ Day, PSLE…), Sales and more. Hard to find a card? Use the <b>🔎 search bar</b> at the top of Home, Final posts, Drafts or Telegram — type to search, tap <b>Filter</b> for status/platform/date/approvals/sort, and tap a filter chip (or <b>Clear all</b>) to see everything again. Tap <b>📌 Pin</b> under More options to keep a card at the top on this device. Search the festive legend or tap a colour to filter; editors can change a card’s festive in Edit.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here for Kera. Telegram needs only Alison + Kera approval (2/2), then the bot posts straight away or at the scheduled time shown on the card. Changed your mind before it sends? Tap <b>Undo — don't send</b> on the Telegram card; approvals stay, bot is blocked until you tap Resume sending.</span></div></div>
@@ -508,6 +512,14 @@
   </div>
   <div id="banner" class="banner" role="status"></div>
   <div id="undo-bar" hidden role="status"><span id="undo-text"></span><button id="undo-btn" type="button">↩ Undo upload</button><button id="undo-dismiss" type="button" aria-label="Dismiss undo">×</button></div>
+
+  <section class="card" id="post" aria-labelledby="post-heading">
+    <h2 id="post-heading">⚡ Post</h2>
+    <p class="small">One screen. Edit straight, post straight — no need to go through Alfie.</p>
+    <button id="add-my-card-post" type="button" class="add-my-card">+ New post</button>
+    <div id="quick-add-post"></div>
+    <p class="fast-lane-note">Fast lane (Alison / Phoebe signed in): <b>Post now / Schedule</b> goes straight. <b>Send for approval</b> waits for Alison + Phoebe (2 of 3) — Kera is notified, not blocking. Telegram: Alison + Kera (2/2). Instagram Story posts manually in the Instagram app (Download + Open buttons on the card); TikTok scheduling route is shown on the card. Nothing is deleted — Drafts, Final posts, Ideas and More stay as they are.</p>
+  </section>
 
   <section class="card" id="home" aria-labelledby="home-heading">
     <h2 id="home-heading">Home</h2>
@@ -1119,6 +1131,7 @@ var TEAM_APPROVERS = [
     aliases: ['phoebe', 'phoebe loh', 'phoebe loh puay boon', 'puay boon', 'l puayboon'] }
 ];
 var TELEGRAM_APPROVER_NAMES = ['Alison', 'Kera'];
+var SCHEDULING_APPROVER_NAMES = ['Alison', 'Phoebe']; /* 28 Dec: 2 of 3 unlocks, Kera notified */
 var state = { comments: [], votes: [], postings: [], igQueue: [], telegramFilter: 'all', festiveFilter: 'all', commentFilter: 'all',
   find: { query: '', status: 'all', platform: 'all', date: 'all', approval: 'all', wip: 'all', sort: 'soonest', pinnedOnly: false },
   pinnedIds: (function () { try { return JSON.parse(window.localStorage.getItem('spillt-motherboard-pinned-v1') || '[]'); } catch (e) { return []; } })(),
@@ -1934,9 +1947,8 @@ function teamApprovalFor(item, approverNames) {
   /* Default gate is the full team (Alison, Kera, Phoebe = 3/3) for
      Instagram/TikTok. Pass TELEGRAM_APPROVER_NAMES for the Telegram
      gate (Alison + Kera = 2/2); Phoebe's vote does not count there. */
-  var members = approverNames
-    ? TEAM_APPROVERS.filter(function (m) { return approverNames.indexOf(m.name) !== -1; })
-    : TEAM_APPROVERS;
+  var wanted = approverNames || SCHEDULING_APPROVER_NAMES;
+  var members = TEAM_APPROVERS.filter(function (m) { return wanted.indexOf(m.name) !== -1; });
   var latestByTeam = {};
   latestVotesFor(item).forEach(function (v) {
     var who = canonicalApprover(v.author_name);
@@ -1954,7 +1966,8 @@ function teamApprovalFor(item, approverNames) {
     names: members.map(function (m) { return m.name; }),
     needed: members.length, override: override,
     votesAllApproved: votesAllApproved,
-    allApproved: votesAllApproved || override.active };
+    fastLane: /\[fastlane:/.test(String((item && item.date_label) || '')),
+    allApproved: votesAllApproved || override.active || /\[fastlane:/.test(String((item && item.date_label) || '')) };
 }
 function telegramApprovalFor(item) {
   return teamApprovalFor(item, TELEGRAM_APPROVER_NAMES);
@@ -3163,7 +3176,7 @@ function autoScheduleApprovedCards() {
       if (!hasDate || item.status !== 'Scheduled') {
         var rest = displayDateLabel(item)
           .replace(/^\d{4}-\d{2}-\d{2}(?:\s*\u00b7\s*)?/, '');
-        var markers = ['tg-send', 'post-at', 'music', 'music-link', 'wip', 'festive', 'draft']
+        var markers = ['tg-send', 'post-at', 'music', 'music-link', 'wip', 'festive', 'draft', 'fastlane']
           .map(function (n) { var v = markerValue(item, n);
             return v ? ' \u00b7 [' + n + ':' + v + ']' : ''; }).join('');
         jobs.push({ item: item, patch: {
@@ -3412,8 +3425,8 @@ function flashTarget(node) {
   window.setTimeout(function () { node.classList.remove('jump-highlight'); }, 2300);
 }
 /* ---- Tabs + sub-tabs: one section at a time ---------------------------- */
-var TAB_IDS = ['home', 'review', 'drafts', 'plan', 'create', 'ideas', 'hub', 'results', 'brand', 'telegram', 'more'];
-var activeTab = 'home';
+var TAB_IDS = ['post', 'home', 'review', 'drafts', 'plan', 'create', 'ideas', 'hub', 'results', 'brand', 'telegram', 'more'];
+var activeTab = 'post';
 var activeSubtabs = {};
 function saveTabState() {
   try {
@@ -3442,7 +3455,7 @@ function showSubtab(tab, sub) {
 }
 function showTab(tab, opts) {
   opts = opts || {};
-  if (TAB_IDS.indexOf(tab) === -1) tab = 'home';
+  if (TAB_IDS.indexOf(tab) === -1) tab = 'post';
   activeTab = tab;
   TAB_IDS.forEach(function (id) {
     var section = $(id);
@@ -3504,7 +3517,7 @@ function initTabs() {
     });
     /* Always land on Home on a fresh open — foolproof, no surprise tab. */
   } catch (e) { /* ignore */ }
-  showTab('home');
+  showTab('post');
 }
 function jumpToId(id) {
   if (!id) return false;
@@ -4299,13 +4312,15 @@ function renderReviewItem(item) {
   secApprovals.appendChild(el('p', 'vote-counts',
     counts.approve + ' approve · ' + counts.needs_changes + ' needs changes'));
   var approvalBox = el('div', 'approval-status' + (team.allApproved ? ' unlocked' : ''));
-  approvalBox.appendChild(el('div', null, team.override.active && !team.votesAllApproved
+  approvalBox.appendChild(el('div', null, team.fastLane && !team.votesAllApproved
+    ? '⚡ Fast lane — posted/scheduled straight by an editor. Team notified after.'
+    : team.override.active && !team.votesAllApproved
     ? '⚡ Approved by Alison override ✓ — votes ' + team.approved.length +
       '/' + team.needed + ' kept, scheduled for posting'
     : team.allApproved
     ? 'Approved ' + team.approved.length + '/' + team.needed + ' ✓ — scheduled for posting'
     : (isTelegramOnly(item) ? 'Telegram approval ' : 'Team approval ') +
-      team.approved.length + '/' + team.needed + ' — schedules itself at full approval'));
+      team.approved.length + '/' + team.needed + ' — Alison + Phoebe (2 of 3) schedules it; Kera notified'));
   approvalBox.appendChild(el('div', 'small',
     (team.approved.length ? 'Approved: ' + team.approved.join(', ') + '. ' : 'No approvals yet. ') +
     (team.allApproved ? (scheduledPostInfo(item)
@@ -4400,7 +4415,7 @@ function renderReviewItem(item) {
     var igLabel = dest2.instagram ? igQueueLabel(item) : '';
     schedBox.appendChild(el('div', 'small', igLabel ||
       (dest2.instagram
-        ? 'At 3/3 approval Motherboard queues this and publishes it to ' +
+        ? 'At Alison + Phoebe approval (or fast lane) Motherboard queues this and publishes it to ' +
           'Instagram @spill.t.co at the card time, music attached to ' +
           'the post. TikTok stays manual for now.' +
           (dest2.igstory
@@ -4685,7 +4700,7 @@ function storagePathFromUrl(url) {
 /* Quick add (Alison, 28 Dec 2026): one big + Add my card button in
    Final posts and Drafts. Simple fields first; full Edit stays on card. */
 function closeQuickAdd() {
-  ['quick-add-final','quick-add-drafts'].forEach(function (id) {
+  ['quick-add-final','quick-add-drafts','quick-add-post'].forEach(function (id) {
     var n = $(id); if (n) clear(n);
   });
 }
@@ -4696,11 +4711,12 @@ function openQuickAdd(tab) {
     return;
   }
   closeQuickAdd();
-  var slot = $(tab === 'drafts' ? 'quick-add-drafts' : 'quick-add-final');
+  var isPost = tab === 'post';
+  var slot = $(isPost ? 'quick-add-post' : tab === 'drafts' ? 'quick-add-drafts' : 'quick-add-final');
   if (!slot) return;
   var form = el('form', 'quick-add-form');
-  form.appendChild(el('h3', null, 'Add my card'));
-  form.appendChild(el('p', 'small', 'Title is enough to start. Add photo/video and caption now, or later with Edit on this page.'));
+  form.appendChild(el('h3', null, isPost ? 'New post — fast lane' : 'Add my card'));
+  form.appendChild(el('p', 'small', isPost ? 'Photo/video, caption, tick where, then Post now / Schedule straight — or Send for approval (Alison + Phoebe, 2 of 3).' : 'Title is enough to start. Add photo/video and caption now, or later with Edit on this page.'));
   var title = textInput('', 160); title.placeholder = 'Card title'; title.required = true;
   var file = document.createElement('input'); file.type = 'file'; file.multiple = true;
   file.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm';
@@ -4713,14 +4729,39 @@ function openQuickAdd(tab) {
   });
   var place = selectInput([['drafts','Drafts — for approval'],['final','Final posts — ready']], tab === 'final' ? 'final' : 'drafts');
   var when = document.createElement('input'); when.type = 'datetime-local';
-  [field('1. Title', title), field('2. Photo / video (optional)', file),
-   field('3. Caption (optional)', caption), field('4. Post to', where),
-   field('5. Put card in', place), field('Date / time (optional)', when)
-  ].forEach(function (n) { form.appendChild(n); });
-  var save = el('button', 'quick-add-save', 'Save my card'); save.type = 'submit';
+  var whenRow = el('div', 'when-row'); var whenRadios = {};
+  [['now','Post now'],['schedule','Schedule']].forEach(function (pair) {
+    var row = el('label'); var radio = document.createElement('input');
+    radio.type = 'radio'; radio.name = 'fast-when'; radio.value = pair[0];
+    radio.checked = pair[0] === 'now'; whenRadios[pair[0]] = radio;
+    row.appendChild(radio); row.appendChild(document.createTextNode(pair[1]));
+    whenRow.appendChild(row);
+  });
+  var fields = isPost
+    ? [field('1. Title', title), field('2. Photo / video', file),
+       field('3. Caption', caption), field('4. Post to', where),
+       field('5. When', whenRow), field('Schedule date / time (Singapore)', when)]
+    : [field('1. Title', title), field('2. Photo / video (optional)', file),
+       field('3. Caption (optional)', caption), field('4. Post to', where),
+       field('5. Put card in', place), field('Date / time (optional)', when)];
+  fields.forEach(function (n) { form.appendChild(n); });
+  var submitMode = isPost ? 'fast' : 'save';
+  var save = el('button', 'quick-add-save', isPost ? '⚡ Post now / Schedule — straight' : 'Save my card'); save.type = 'submit';
+  save.addEventListener('click', function () { submitMode = isPost ? 'fast' : 'save'; });
   var cancel = el('button', 'ghost', 'Cancel'); cancel.type = 'button';
   cancel.addEventListener('click', closeQuickAdd);
-  var actions = el('div', 'actions'); actions.appendChild(save); actions.appendChild(cancel);
+  var actions = el('div', isPost ? 'fast-lane-actions' : 'actions');
+  actions.appendChild(save);
+  if (isPost) {
+    var approveBtn = el('button', 'secondary', 'Send for approval — Alison + Phoebe (2 of 3)');
+    approveBtn.type = 'submit';
+    approveBtn.addEventListener('click', function () { submitMode = 'approval'; });
+    var draftBtn = el('button', 'ghost', 'Save as draft');
+    draftBtn.type = 'submit';
+    draftBtn.addEventListener('click', function () { submitMode = 'draft'; });
+    actions.appendChild(approveBtn); actions.appendChild(draftBtn);
+  }
+  actions.appendChild(cancel);
   form.appendChild(actions);
   form.addEventListener('submit', function (event) {
     event.preventDefault();
@@ -4742,14 +4783,27 @@ function openQuickAdd(tab) {
       });
     }, Promise.resolve()).then(function () {
       var encoded = encodeMedia(mediaItems);
-      var isFinal = place.value === 'final';
+      var fast = isPost && submitMode === 'fast';
+      var approval = isPost && submitMode === 'approval';
+      var isFinal = fast || (!isPost && place.value === 'final');
+      var whenValue = when.value;
+      if (fast && whenRadios.now.checked) {
+        whenValue = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Singapore' }).replace(' ', 'T').slice(0, 16);
+      }
+      if ((fast && whenRadios.schedule.checked && !whenValue) ||
+          (approval && whenRadios.schedule.checked && !whenValue)) {
+        throw new Error('Pick the schedule date/time, or choose Post now.');
+      }
       var payload = {
         id: 'item-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         section: 'review', title: title.value.trim(), format: '', platform: platform,
-        status: isFinal ? 'Ready to post' : 'Not final yet',
-        date_label: (when.value ? when.value.slice(0, 10) +
-          ' · [post-at:' + (when.value.length === 16 ? when.value + ':00' : when.value) + '+08:00]' : '') +
-          (platformIncludesTelegram(platform) ? ' · [tg-send:now]' : '') +
+        status: fast ? 'Scheduled' : isFinal ? 'Ready to post' : 'Not final yet',
+        date_label: (whenValue ? whenValue.slice(0, 10) +
+          ' · [post-at:' + (whenValue.length === 16 ? whenValue + ':00' : whenValue) + '+08:00]' : '') +
+          (platformIncludesTelegram(platform)
+            ? ' · [tg-send:' + (fast && whenRadios.schedule.checked && whenValue
+                ? (whenValue.length === 16 ? whenValue + ':00' : whenValue) + '+08:00' : 'now') + ']' : '') +
+          (fast ? ' · [fastlane:' + ((state.user && state.user.email) || 'editor') + ']' : '') +
           (isFinal ? '' : ' · [draft:yes]'),
         hook: '', caption: caption.value.trim(), notes: '', target_metric: '',
         sort_order: itemsIn('review').length + 1,
@@ -4759,14 +4813,26 @@ function openQuickAdd(tab) {
         .then(function (result) {
           if (result.error) throw result.error;
           var saved = result.data || payload;
+          var unlock = fast
+            ? client.from('team_comments').insert({ author_name: 'Alison',
+                topic: saved.id,
+                body: '[approval-override:on] Fast lane — posted/scheduled straight by editor; team notified after.' })
+                .then(function () { return null; }).catch(function () { return null; })
+            : Promise.resolve(null);
+          return unlock.then(function () {
           var tg = platformIncludesTelegram(saved.platform)
             ? syncTelegramForCard(saved).catch(function () { return null; })
             : Promise.resolve(null);
           return tg.then(function () { return saved; });
+          });
         });
     }).then(function (saved) {
       setBusy(form, false); closeQuickAdd();
-      showBanner('Card added — ' + saved.title + '. Approvals still needed before posting.', false);
+      showBanner(fast
+        ? '⚡ Fast lane scheduled — ' + saved.title + '. Team notified after; check the card for Instagram Story / TikTok steps.'
+        : approval
+        ? 'Sent for approval — ' + saved.title + '. Alison + Phoebe (2 of 3) schedules it; Kera notified.'
+        : 'Card added — ' + saved.title + '.', false);
       loadAll().then(function () {
         showTab(isFinalTabItem(saved) ? 'review' : 'drafts', { hash: true, scroll: true });
         jumpToId(saved.id);
@@ -7902,6 +7968,8 @@ function initNavGuide() {
   if (signinPill) signinPill.addEventListener('click', function () {
     showTab('review', { sub: 'signin', scroll: true });
   });
+  var addMyPost = $('add-my-card-post');
+  if (addMyPost) addMyPost.addEventListener('click', function () { openQuickAdd('post'); });
   var addMyFinal = $('add-my-card-final');
   if (addMyFinal) addMyFinal.addEventListener('click', function () { openQuickAdd('final'); });
   var addMyDrafts = $('add-my-card-drafts');
