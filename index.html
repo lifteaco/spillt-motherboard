@@ -102,6 +102,7 @@
   .cal-num{font-size:12px;font-weight:800}
   .cal-chip{display:block;width:100%;margin:3px 0 0;padding:3px 4px;border-radius:6px;background:var(--lavender);color:var(--plum);font-size:10px;line-height:1.25;text-align:left;overflow:hidden}
   .cal-chip.platform-instagram{background:#7B2CBF;color:#fff}
+  .cal-chip.platform-igstory{background:linear-gradient(90deg,#F77737,#E1306C);color:#fff}
   .cal-chip.platform-tiktok{background:#111;color:#fff}
   .cal-chip.platform-telegram{background:#229ED9;color:#fff}
   .cal-chip.platform-both{background:linear-gradient(90deg,#7B2CBF 50%,#111 50%);color:#fff}
@@ -111,6 +112,7 @@
   .cal-legend span{display:inline-flex;align-items:center;gap:6px}
   .cal-dot{width:14px;height:14px;border-radius:4px;display:inline-block}
   .cal-dot.platform-instagram{background:#7B2CBF}
+  .cal-dot.platform-igstory{background:linear-gradient(90deg,#F77737,#E1306C)}
   .cal-dot.platform-tiktok{background:#111}
   .cal-dot.platform-telegram{background:#229ED9}
   .cal-dot.platform-both{background:linear-gradient(90deg,#7B2CBF 50%,#111 50%)}
@@ -529,7 +531,7 @@
       <div class="find-drawer" data-find-drawer hidden>
       <div class="find-grid">
         <label>Status<select data-find="status"><option value="all">All status</option><option value="ready">Ready to post</option><option value="notfinal">Not final yet</option><option value="scheduled">Scheduled</option><option value="posted">Posted</option><option value="idea">Idea / draft</option></select></label>
-        <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
+        <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="igstory">Instagram Story</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
         <label>Date<select data-find="date"><option value="all">All dates</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="week">Next 7 days</option><option value="upcoming">Upcoming</option><option value="nodate">No date</option><option value="past">Past</option></select></label>
         <label>Approvals<select data-find="approval"><option value="all">All approvals</option><option value="approved">Approved ✓</option><option value="waiting">Waiting approval</option><option value="changes">Needs changes</option><option value="override">Alison override</option></select></label>
         <label>Working in progress<select data-find="wip"><option value="all">WIP: all</option><option value="wip">WIP only</option><option value="notwip">Not WIP</option></select></label>
@@ -565,6 +567,7 @@
     <div class="festive-bar" data-festive-bar></div>
     <div class="cal-legend" aria-label="Platform colours">
       <span><i class="cal-dot platform-instagram"></i>Instagram</span>
+      <span><i class="cal-dot platform-igstory"></i>Instagram Story</span>
       <span><i class="cal-dot platform-tiktok"></i>TikTok</span>
       <span><i class="cal-dot platform-both"></i>Instagram + TikTok</span>
       <span><i class="cal-dot platform-telegram"></i>Telegram</span>
@@ -603,7 +606,7 @@
       <div class="find-drawer" data-find-drawer hidden>
       <div class="find-grid">
         <label>Status<select data-find="status"><option value="all">All status</option><option value="ready">Ready to post</option><option value="notfinal">Not final yet</option><option value="scheduled">Scheduled</option><option value="posted">Posted</option><option value="idea">Idea / draft</option></select></label>
-        <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
+        <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="igstory">Instagram Story</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
         <label>Date<select data-find="date"><option value="all">All dates</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="week">Next 7 days</option><option value="upcoming">Upcoming</option><option value="nodate">No date</option><option value="past">Past</option></select></label>
         <label>Approvals<select data-find="approval"><option value="all">All approvals</option><option value="approved">Approved ✓</option><option value="waiting">Waiting approval</option><option value="changes">Needs changes</option><option value="override">Alison override</option></select></label>
         <label>Working in progress<select data-find="wip"><option value="all">WIP: all</option><option value="wip">WIP only</option><option value="notwip">Not WIP</option></select></label>
@@ -672,7 +675,7 @@
       <div class="find-drawer" data-find-drawer hidden>
       <div class="find-grid">
         <label>Status<select data-find="status"><option value="all">All status</option><option value="ready">Ready to post</option><option value="notfinal">Not final yet</option><option value="scheduled">Scheduled</option><option value="posted">Posted</option><option value="idea">Idea / draft</option></select></label>
-        <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
+        <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="igstory">Instagram Story</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
         <label>Date<select data-find="date"><option value="all">All dates</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="week">Next 7 days</option><option value="upcoming">Upcoming</option><option value="nodate">No date</option><option value="past">Past</option></select></label>
         <label>Approvals<select data-find="approval"><option value="all">All approvals</option><option value="approved">Approved ✓</option><option value="waiting">Waiting approval</option><option value="changes">Needs changes</option><option value="override">Alison override</option></select></label>
         <label>Working in progress<select data-find="wip"><option value="all">WIP: all</option><option value="wip">WIP only</option><option value="notwip">Not WIP</option></select></label>
@@ -1002,7 +1005,7 @@
       <div class="find-drawer" data-find-drawer hidden>
       <div class="find-grid">
         <label>Status<select data-find="status"><option value="all">All status</option><option value="ready">Ready to post</option><option value="notfinal">Not final yet</option><option value="scheduled">Scheduled</option><option value="posted">Posted</option><option value="idea">Idea / draft</option></select></label>
-        <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
+        <label>Platform<select data-find="platform"><option value="all">All platforms</option><option value="instagram">Instagram</option><option value="igstory">Instagram Story</option><option value="tiktok">TikTok</option><option value="telegram">Telegram</option></select></label>
         <label>Date<select data-find="date"><option value="all">All dates</option><option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="week">Next 7 days</option><option value="upcoming">Upcoming</option><option value="nodate">No date</option><option value="past">Past</option></select></label>
         <label>Approvals<select data-find="approval"><option value="all">All approvals</option><option value="approved">Approved ✓</option><option value="waiting">Waiting approval</option><option value="changes">Needs changes</option><option value="override">Alison override</option></select></label>
         <label>Working in progress<select data-find="wip"><option value="all">WIP: all</option><option value="wip">WIP only</option><option value="notwip">Not WIP</option></select></label>
@@ -1204,7 +1207,7 @@ function builtinItems() {
 var SEEDED_CARDS = [
   { id: 'pitch-flavour-story-2026-12-28', section: 'review',
     title: 'Pitch flavour \u2014 Story (hand stamp)', format: 'Story',
-    platform: 'Instagram', status: 'Idea',
+    platform: 'Instagram Story', status: 'Idea',
     date_label: '2026-12-28 \u00b7 Pitch flavour today \u00b7 [draft:yes]',
     hook: 'My flavour pitch is\u2026', caption: 'My flavour pitch is\u2026',
     notes: 'Story question sticker: My flavour pitch is\u2026 Viewers type their flavour pitch in the sticker. Phoebe directed story + post today 28 Dec. Approvals needed Alison + Kera + Phoebe 3/3 before posting. Nothing post until 3/3.',
@@ -1958,7 +1961,7 @@ function telegramApprovalFor(item) {
 }
 function isTelegramOnly(item) {
   var dest = platformDestinations(item && item.platform);
-  return dest.telegram && !dest.instagram && !dest.tiktok && !dest.other;
+  return dest.telegram && !dest.instagram && !dest.igstory && !dest.tiktok && !dest.other;
 }
 function schedulingApprovalFor(item) {
   /* Telegram-only cards schedule on Alison + Kera (2/2). Anything going
@@ -1989,8 +1992,14 @@ function itemForRef(ref) {
 function platformDestinations(platform) {
   var text = String(platform || '');
   var lower = text.toLowerCase();
+  /* Instagram Story is its own destination (Alison, 28 Dec 2026):
+     ticking it must not count as an Instagram feed post/reel. */
+  var igstory = /instagram stor(?:y|ies)|\big stor(?:y|ies)\b/.test(lower);
+  var withoutStory = lower.replace(/instagram stor(?:y|ies)/g, '')
+    .replace(/\big stor(?:y|ies)\b/g, '');
   var dest = {
-    instagram: lower.indexOf('instagram') !== -1 && lower.indexOf('instagram stories') === -1,
+    instagram: withoutStory.indexOf('instagram') !== -1,
+    igstory: igstory,
     tiktok: lower.indexOf('tiktok') !== -1 || lower.indexOf('tik tok') !== -1,
     telegram: lower.indexOf('telegram') !== -1,
     other: ''
@@ -1998,10 +2007,15 @@ function platformDestinations(platform) {
   var others = text.split(/[+&,/]/).map(function (part) { return part.trim(); })
     .filter(function (part) {
       var l = part.toLowerCase();
-      return part && l !== 'instagram' && l !== 'tiktok' && l !== 'tik tok' && l !== 'telegram';
+      return part && l !== 'instagram' && l !== 'instagram story' &&
+        l !== 'instagram stories' && l !== 'ig story' && l !== 'ig stories' &&
+        l !== 'tiktok' && l !== 'tik tok' && l !== 'telegram';
     });
   dest.other = others.join(' + ');
   return dest;
+}
+function platformIncludesIgStory(platform) {
+  return platformDestinations(platform).igstory;
 }
 function platformIncludesTelegram(platform) {
   return platformDestinations(platform).telegram;
@@ -2702,7 +2716,7 @@ function findSortPostings(list) {
 var FIND_CHIP_LABELS = {
   status: { ready: 'Ready to post', notfinal: 'Not final yet',
     scheduled: 'Scheduled', posted: 'Posted', idea: 'Idea / draft' },
-  platform: { instagram: 'Instagram', tiktok: 'TikTok', telegram: 'Telegram' },
+  platform: { instagram: 'Instagram', igstory: 'Instagram Story', tiktok: 'TikTok', telegram: 'Telegram' },
   date: { today: 'Today', tomorrow: 'Tomorrow', week: 'Next 7 days',
     upcoming: 'Upcoming', nodate: 'No date', past: 'Past' },
   approval: { approved: 'Approved ✓', waiting: 'Waiting approval',
@@ -2999,7 +3013,7 @@ function initFindBars() {
    (not connected; Open TikTok button only). */
 function isIgTikTok(item) {
   var dest = platformDestinations(item && item.platform);
-  return !!(dest.instagram || dest.tiktok);
+  return !!(dest.instagram || dest.igstory || dest.tiktok);
 }
 function markerValue(item, name) {
   var m = new RegExp('\\[' + name + ':([^\\]]+)\\]')
@@ -4316,6 +4330,23 @@ function renderReviewItem(item) {
       igBtn.textContent = 'Open Instagram';
       appRow.appendChild(igBtn);
     }
+    if (dest2.igstory) {
+      var storyBtn = document.createElement('a');
+      storyBtn.className = 'app-link'; storyBtn.target = '_blank';
+      storyBtn.rel = 'noopener';
+      storyBtn.href = 'https://www.instagram.com/spill.t.co/';
+      storyBtn.textContent = 'Open Instagram Story';
+      appRow.appendChild(storyBtn);
+      var storyMedia = mediaList(item)[0];
+      if (storyMedia) {
+        var dlBtn = document.createElement('a');
+        dlBtn.className = 'app-link'; dlBtn.target = '_blank';
+        dlBtn.rel = 'noopener'; dlBtn.href = storyMedia.url;
+        dlBtn.setAttribute('download', '');
+        dlBtn.textContent = 'Download story media';
+        appRow.appendChild(dlBtn);
+      }
+    }
     if (dest2.tiktok) {
       var ttBtn = document.createElement('a');
       ttBtn.className = 'app-link tiktok'; ttBtn.target = '_blank';
@@ -4344,8 +4375,19 @@ function renderReviewItem(item) {
       (dest2.instagram
         ? 'At 3/3 approval Motherboard queues this and publishes it to ' +
           'Instagram @spill.t.co at the card time, music attached to ' +
-          'the post. TikTok stays manual for now.'
-        : 'TikTok stays manual for now — open TikTok to post.')));
+          'the post. TikTok stays manual for now.' +
+          (dest2.igstory
+            ? ' Instagram Story is separate: download the story media, ' +
+              'open Instagram and post it to the Story at the card time, ' +
+              'adding any question sticker from the card notes.'
+            : '')
+        : dest2.igstory
+          ? 'Instagram Story: at 3/3 approval (Alison, Kera and Phoebe) ' +
+            'this is ready to post to the @spill.t.co Story at the card ' +
+            'time — download the story media, open Instagram, post to ' +
+            'Story and add any question sticker from the card notes. ' +
+            'It does not go to the Instagram feed.'
+          : 'TikTok stays manual for now — open TikTok to post.')));
     secApprovals.appendChild(schedBox);
   }
   if (platformIncludesTelegram(item.platform)) {
@@ -4637,7 +4679,7 @@ function openQuickAdd(tab) {
   file.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm';
   var caption = areaInput('', 2000); caption.placeholder = 'Caption (optional)';
   var where = el('div', 'quick-add-platforms'); var checks = {};
-  [['Instagram', true], ['TikTok', true], ['Telegram', false]].forEach(function (pair) {
+  [['Instagram', true], ['Instagram Story', false], ['TikTok', true], ['Telegram', false]].forEach(function (pair) {
     var row = el('label'); var box = document.createElement('input');
     box.type = 'checkbox'; box.checked = pair[1]; checks[pair[0]] = box;
     row.appendChild(box); row.appendChild(document.createTextNode(pair[0])); where.appendChild(row);
@@ -4662,7 +4704,7 @@ function openQuickAdd(tab) {
       showBanner('One file is over 50 MB — please use a smaller one.', true); return;
     }
     var platform = Object.keys(checks).filter(function (k) { return checks[k].checked; }).join(' + ');
-    if (!platform) { showBanner('Tick Instagram, TikTok or Telegram.', true); return; }
+    if (!platform) { showBanner('Tick Instagram, Instagram Story, TikTok or Telegram.', true); return; }
     setBusy(form, true);
     var mediaItems = [];
     files.reduce(function (chain, f) {
@@ -4723,7 +4765,9 @@ function renderItemEditForm(item) {
   var destinations = platformDestinations(item.platform);
   var destinationBox = el('div', 'destination-box');
   var destinationChecks = {};
-  [['instagram', 'Instagram'], ['tiktok', 'TikTok'],
+  [['instagram', 'Instagram (feed post / reel)'],
+   ['igstory', 'Instagram Story'],
+   ['tiktok', 'TikTok'],
    ['telegram', 'Telegram — also add to Telegram tab for Kera']].forEach(function (pair) {
     var row = el('label', 'check-row');
     var box = document.createElement('input');
@@ -4735,13 +4779,14 @@ function renderItemEditForm(item) {
     destinationBox.appendChild(row);
   });
   var platformOther = textInput(destinations.other, 80);
-  platformOther.placeholder = 'Other destination (optional), e.g. Instagram Stories';
+  platformOther.placeholder = 'Other destination (optional)';
   destinationBox.appendChild(platformOther);
   destinationBox.appendChild(el('p', 'small',
-    'Tick Telegram and this card appears in the Telegram tab too, ready for Kera\u2019s bot once Alison and Kera approve it (2/2). Set Telegram send timing on this card below \u2014 the bot reads it from the card.'));
+    'Instagram Story is separate from the Instagram feed — tick it for Story-only cards. Story cards need Alison, Kera and Phoebe (3/3) like Instagram/TikTok. Tick Telegram and this card appears in the Telegram tab too, ready for Kera\u2019s bot once Alison and Kera approve it (2/2). Set Telegram send timing on this card below \u2014 the bot reads it from the card.'));
   function chosenPlatform() {
     var picked = [];
     if (destinationChecks.instagram.checked) picked.push('Instagram');
+    if (destinationChecks.igstory.checked) picked.push('Instagram Story');
     if (destinationChecks.tiktok.checked) picked.push('TikTok');
     if (destinationChecks.telegram.checked) picked.push('Telegram');
     if (platformOther.value.trim()) picked.push(platformOther.value.trim());
@@ -4857,7 +4902,7 @@ function renderItemEditForm(item) {
       'No date set = next day 10:00 SGT after the final approval.' +
       (isTelegramOnly(item) ? ' Telegram needs only Alison and Kera (2/2).' : ''));
   [field('Title', title), field('Section', section), field('Format', format),
-   field('Where should this be posted?', destinationBox), field('Telegram send timing (bot reads this from the card)', sendBox), field('Status', status), field('Festive colour (Singapore calendar)', festiveChoice), wipRow, draftRow, field('Planned Instagram/TikTok posting date/time (Singapore time)', scheduledDate), scheduleNote, field('Music — track + artist (edit in the app straight from the card)', musicName), field('Music link (optional)', musicLinkInput), field('Date note (optional)', dateLabel),
+   field('Where should this be posted?', destinationBox), field('Telegram send timing (bot reads this from the card)', sendBox), field('Status', status), field('Festive colour (Singapore calendar)', festiveChoice), wipRow, draftRow, field('Planned Instagram / Instagram Story / TikTok posting date/time (Singapore time)', scheduledDate), scheduleNote, field('Music — track + artist (edit in the app straight from the card)', musicName), field('Music link (optional)', musicLinkInput), field('Date note (optional)', dateLabel),
    field('Hook', hook), field('Caption', caption), field('Notes', notes),
    field('Targets metric', target), field('Sort order', sortOrder),
    field('Photos/reels in this post (sequence order)', mediaManager),
@@ -5238,13 +5283,12 @@ function calendarEntries(unfiltered) {
   return entries;
 }
 function platformClass(platform) {
-  var text = String(platform || '').toLowerCase();
-  var ig = text.indexOf('instagram') !== -1;
-  var tt = text.indexOf('tiktok') !== -1;
-  if (ig && tt) return 'platform-both';
-  if (ig) return 'platform-instagram';
-  if (tt) return 'platform-tiktok';
-  if (text.indexOf('telegram') !== -1) return 'platform-telegram';
+  var dest = platformDestinations(platform);
+  if (dest.instagram && dest.tiktok) return 'platform-both';
+  if (dest.igstory && !dest.instagram && !dest.tiktok) return 'platform-igstory';
+  if (dest.instagram) return 'platform-instagram';
+  if (dest.tiktok) return 'platform-tiktok';
+  if (dest.telegram) return 'platform-telegram';
   return 'platform-other';
 }
 function fmtCalDate(date) {
