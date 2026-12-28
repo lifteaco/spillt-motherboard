@@ -2058,10 +2058,19 @@ function telegramSendInfo(posting) {
   return { mode: 'now', at: null };
 }
 function fmtSendAt(at) {
+  /* Simple scheduling format (Alison, 28 Dec 2026): Mon 28 Dec · 10:00 SGT.
+     Year is kept when it is not the current Singapore year, so no
+     information is hidden. */
   try {
-    return at.toLocaleString('en-GB', { timeZone: 'Asia/Singapore',
-      day: 'numeric', month: 'short', year: 'numeric',
-      hour: '2-digit', minute: '2-digit', hour12: false }) + ' SGT';
+    var sgNow = new Date().toLocaleString('en-GB',
+      { timeZone: 'Asia/Singapore', year: 'numeric' });
+    var date = at.toLocaleString('en-GB', { timeZone: 'Asia/Singapore',
+      weekday: 'short', day: 'numeric', month: 'short' });
+    var year = at.toLocaleString('en-GB', { timeZone: 'Asia/Singapore',
+      year: 'numeric' });
+    var time = at.toLocaleString('en-GB', { timeZone: 'Asia/Singapore',
+      hour: '2-digit', minute: '2-digit', hour12: false });
+    return date + (year !== sgNow ? ' ' + year : '') + ' \u00b7 ' + time + ' SGT';
   } catch (e) { return at.toISOString(); }
 }
 function telegramSendLabel(posting) {
@@ -2419,10 +2428,32 @@ function saveOpenCards() {
   try { window.localStorage.setItem('spillt-motherboard-open-v1',
     JSON.stringify(state.openCardIds)); } catch (e) { /* ignore */ }
 }
+function isDraftTabCardId(id) {
+  var item = null;
+  allItems().forEach(function (i) { if (i.id === id) item = i; });
+  return !!(item && item.section === 'review' && !isFinalTabItem(item));
+}
 function setCardOpen(id, open, rerender) {
   var i = state.openCardIds.indexOf(id);
   if (open && i === -1) state.openCardIds.push(id);
   if (!open && i !== -1) state.openCardIds.splice(i, 1);
+  /* Drafts accordion (Alison, 28 Dec 2026): opening one draft card
+     expands it and minimises the other draft cards. Nothing is
+     deleted or hidden for good \u2014 minimised cards still show title,
+     date, platform, approvals, open comments and Ready to post, and
+     one tap reopens them. Final posts and Telegram are untouched. */
+  if (open && isDraftTabCardId(id)) {
+    state.openCardIds = state.openCardIds.filter(function (otherId) {
+      return otherId === id || !isDraftTabCardId(otherId);
+    });
+    document.querySelectorAll('#draft-list .card').forEach(function (node) {
+      if (node.id && node.id !== id) {
+        node.classList.add('card-collapsed');
+        var b = node.querySelector('.card-toggle');
+        if (b) { b.textContent = 'Open \u25bc'; b.setAttribute('aria-expanded', 'false'); }
+      }
+    });
+  }
   saveOpenCards();
   var node = $(id);
   if (node) {
@@ -4302,17 +4333,13 @@ function renderReviewItem(item) {
     var music = musicInfo(item);
     var schedBox = el('div', sched ? 'scheduled-box' : 'approval-status');
     schedBox.appendChild(el('div', null, sched
-      ? '\uD83D\uDCC5 Scheduled for posting — ' + fmtSendAt(sched.at)
+      ? '\uD83D\uDCC5 ' + fmtSendAt(sched.at) + ' \u00b7 Scheduled'
       : planned
-        ? 'Planned posting — ' + fmtSendAt(planned) +
-          ' (schedules itself at 3/3 approval)'
-        : 'No planned posting date yet — at 3/3 approval it schedules ' +
-          'itself for next day 10:00 SGT. Editors can set the date/time ' +
-          'and music in Edit on this page.'));
+        ? '\uD83D\uDCC5 ' + fmtSendAt(planned) + ' \u00b7 Planned \u2014 schedules at 3/3'
+        : '\uD83D\uDCC5 No date yet \u2014 at 3/3 it schedules next day 10:00 SGT. ' +
+          'Set date/time and music in Edit on this page.'));
     schedBox.appendChild(el('div', 'small',
-      '\uD83C\uDFB5 Music: ' + (music.name ||
-        'not set yet — add the track in Edit on this page, then edit it ' +
-        'straight in the app')));
+      '\uD83C\uDFB5 ' + (music.name || 'Music not set \u2014 add it in Edit on this page')));
     if (music.link) {
       var musicLink = document.createElement('a');
       musicLink.href = music.link; musicLink.target = '_blank';
@@ -5137,6 +5164,18 @@ function moveCardTab(item, toDrafts, button) {
     });
 }
 function renderReview() {
+  if (!state.draftsAccordionInit) {
+    state.draftsAccordionInit = true;
+    var openDrafts = state.openCardIds.filter(isDraftTabCardId);
+    if (openDrafts.length > 1) {
+      var keep = state.editingItemId && openDrafts.indexOf(state.editingItemId) !== -1
+        ? state.editingItemId : openDrafts[openDrafts.length - 1];
+      state.openCardIds = state.openCardIds.filter(function (id) {
+        return id === keep || !isDraftTabCardId(id);
+      });
+      saveOpenCards();
+    }
+  }
   renderFestiveBars();
   var drafts = captureDrafts();
   var reviewList = $('review-list');
