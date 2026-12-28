@@ -5562,6 +5562,46 @@ function updatePosting(posting, changes, button) {
       renderUpdates();
     });
 }
+/* Call the post-to-telegram Edge Function with the signed-in editor's
+   token sent explicitly, and surface the function's real error code +
+   detail. supabase-js otherwise hides non-2xx bodies behind the generic
+   "Edge Function returned a non-2xx status code" message (28 Dec 2026
+   test tap), which tells Alison nothing about what to fix. */
+function invokeTelegramFunction(body) {
+  return client.auth.getSession().then(function (sessionResult) {
+    var session = sessionResult && sessionResult.data ? sessionResult.data.session : null;
+    if (!session || !session.access_token) {
+      return { data: { error: 'editors_only' }, error: null };
+    }
+    return client.functions.invoke('post-to-telegram', {
+      body: body,
+      headers: { Authorization: 'Bearer ' + session.access_token }
+    });
+  }).then(function (result) {
+    if (!result.error || (result.data && result.data.error)) return result;
+    var ctx = result.error.context;
+    if (ctx && typeof ctx.clone === 'function') {
+      return ctx.clone().json().then(function (parsed) {
+        return { data: parsed, error: result.error };
+      }).catch(function () { return result; });
+    }
+    return result;
+  });
+}
+function telegramFunctionErrorText(data, fallback) {
+  var code = data && data.error;
+  var detail = data && data.detail ? String(data.detail) : '';
+  if (code === 'editors_only') return 'the bot did not see you as a signed-in editor — sign out, sign back in with your editor email, then tap Auto-post again';
+  if (code === 'bot_not_configured') return 'the Telegram bot token is missing in Supabase — tell Alfie';
+  if (code === 'telegram_failed' || code === 'telegram_delete_failed') {
+    return 'Telegram refused the bot' + (detail ? ' (“' + detail + '”)' : '') +
+      ' — the bot likely needs to be an admin of @spillt_thetea with Post messages permission';
+  }
+  if (code === 'posting_not_found') return 'this posting was not found — refresh the page and try again';
+  if (code === 'draft_not_ready') return 'this is still a draft — mark it ready first';
+  if (code === 'held_do_not_send') return 'this posting is held (Undo — don\'t send) — tap Resume sending first';
+  return (code || fallback || 'unknown error') + (detail ? ': ' + detail : '');
+}
 function renderTelegramEditForm(p) {
   var form = el('form', 'edit-form');
   form.appendChild(el('h4', null, 'Edit Telegram posting'));
@@ -5836,7 +5876,7 @@ function renderTelegram() {
             : 'Post straight away') + ')')) return;
         autoBtn.disabled = true;
         autoBtn.textContent = 'Posting…';
-        client.functions.invoke('post-to-telegram', { body: { posting_id: p.id } })
+        invokeTelegramFunction({ posting_id: p.id })
           .then(function (result) {
             autoBtn.disabled = false;
             autoBtn.textContent = 'Auto-post to Telegram';
@@ -5848,8 +5888,9 @@ function renderTelegram() {
                   ? 'Scheduled: the bot will not send this before its scheduled date/time on the card.'
                 : code === 'already_posted'
                   ? 'Already posted to Telegram.'
-                  : 'Auto-post did not go through — use Copy + Open Telegram for now, or tell Alfie. (' +
-                    (code || (result.error && result.error.message) || 'unknown error') + ')', true);
+                  : 'Auto-post did not go through: ' +
+                    telegramFunctionErrorText(result.data, result.error && result.error.message) +
+                    '. Use Copy + Open Telegram for now, or tell Alfie.', true);
               return;
             }
             showBanner('Posted to Telegram.', false);
@@ -5918,11 +5959,12 @@ function renderTelegram() {
         if (!telegramMessageId(p)) { window.alert('This was sent before Motherboard saved the Telegram message id, so the bot cannot delete it from here. Delete it manually in Telegram (long-press the message). New sends save the id, so Undo sent will work for them.'); return; }
         if (!window.confirm('Delete \u201c' + displayTelegramTitle(p) + '\u201d from Telegram and return it to held draft?')) return;
         delSentBtn.disabled = true; delSentBtn.textContent = 'Deleting\u2026';
-        client.functions.invoke('post-to-telegram', { body: { posting_id: p.id, action: 'delete' } })
+        invokeTelegramFunction({ posting_id: p.id, action: 'delete' })
           .then(function (result) {
             delSentBtn.disabled = false;
             if (result.error || (result.data && result.data.error)) {
-              showBanner('Delete from Telegram did not go through: ' + ((result.data && result.data.error) || (result.error && result.error.message) || 'unknown'), true); return;
+              showBanner('Delete from Telegram did not go through: ' +
+                telegramFunctionErrorText(result.data, result.error && result.error.message), true); return;
             }
             showBanner('Deleted from Telegram \u2014 back to held draft, approvals kept.', false); loadAll();
           });

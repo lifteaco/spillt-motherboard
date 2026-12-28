@@ -62,12 +62,18 @@ Deno.serve(async (req) => {
     const chatId = Deno.env.get("TELEGRAM_CHAT_ID") || "@spillt_thetea";
     if (!token) return json({ error: "bot_not_configured" }, 503);
 
+    // Pass the caller's JWT explicitly: with the new publishable key on
+    // the page, relying on the Authorization header alone can leave
+    // getUser() with no user, so signed-in editors got editors_only.
+    const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const authClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: req.headers.get("Authorization") || "" } } },
+      Deno.env.get("SUPABASE_ANON_KEY") ||
+        Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!,
     );
-    const { data: userData } = await authClient.auth.getUser();
+    const { data: userData } = jwt
+      ? await authClient.auth.getUser(jwt)
+      : { data: { user: null } };
     const email = (userData?.user?.email || "").toLowerCase();
     if (!TELEGRAM_EDITORS.includes(email)) return json({ error: "editors_only" }, 403);
 
@@ -196,7 +202,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify(payload),
     });
     const tgBody = await tg.json();
-    if (!tgBody.ok) return json({ error: "telegram_failed", detail: tgBody.description }, 502);
+    if (!tgBody.ok) return json({ error: "telegram_failed", detail: tgBody.description, telegram_error_code: tgBody.error_code }, 502);
 
     const msgId = tgBody.result?.message_id;
     const newTitle = msgId
