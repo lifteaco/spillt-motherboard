@@ -1,8 +1,7 @@
 // SpillT Motherboard — direct Instagram auto-publish.
 // Deploy in Supabase Edge Functions as "publish-to-instagram".
 //
-// Alison's rule (23 Dec 2026): once Alison + Kera + Phoebe have all
-// approved an Instagram card (3/3), Motherboard itself queues it and
+// Alison's rule (23 Dec 2026): once Alison + Phoebe have approved (2 of 3, Kera notified) or fast lane, Motherboard itself queues it and
 // publishes at the card time to @spill.t.co. Music named on the card is
 // attached to the post via Meta's Instagram Audio API (Facebook Login
 // route only) — never baked into the video, and never silently dropped:
@@ -198,7 +197,7 @@ Deno.serve(async (req) => {
         break;
       }
       return {
-        allApproved: approved.length === 3 || overrideActive,
+        allApproved: (approved.includes('Alison') && approved.includes('Phoebe')) || overrideActive || /\[fastlane:/.test(String(item.date_label || '')),
         approved,
         finalApprovalAt,
       };
