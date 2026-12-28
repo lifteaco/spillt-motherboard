@@ -77,7 +77,13 @@ Deno.serve(async (req) => {
     const email = (userData?.user?.email || "").toLowerCase();
     if (!TELEGRAM_EDITORS.includes(email)) return json({ error: "editors_only" }, 403);
 
-    const { posting_id, action } = await req.json();
+    // Accept every name the page has ever sent for the posting id:
+    // 28 Dec 2026 the deployed function expected "post_id" while the
+    // page sent "posting_id", so Alison's tap failed with
+    // "post_id required" even though the posting exists.
+    const body = await req.json();
+    const posting_id = body.posting_id || body.post_id || body.id;
+    const action = body.action;
     if (!posting_id) return json({ error: "posting_id_required" }, 400);
 
     const admin = createClient(
