@@ -1196,7 +1196,48 @@ function builtinItems() {
   return REVIEW_ITEMS.map(function (i, n) { return normalizeBuiltin(i, 'review', n); })
     .concat(TEMPLATE_ITEMS.map(function (i, n) { return normalizeBuiltin(i, 'create', n); }));
 }
-state.items = builtinItems();
+/* Pitch-flavour cards (Alison + Phoebe, 28 Dec 2026): media is already
+   uploaded, but card insert is editor-only, so these two cards are seeded
+   here and merged into the live list until an editor save creates their
+   database rows (edit / Ready / WIP saves upsert the full card). They sit
+   in Drafts at 0/3; nothing posts until Alison + Kera + Phoebe approve. */
+var SEEDED_CARDS = [
+  { id: 'pitch-flavour-story-2026-12-28', section: 'review',
+    title: 'Pitch flavour \u2014 Story (hand stamp)', format: 'Story',
+    platform: 'Instagram', status: 'Idea',
+    date_label: '2026-12-28 \u00b7 Pitch flavour today \u00b7 [draft:yes]',
+    hook: 'My flavour pitch is\u2026', caption: 'My flavour pitch is\u2026',
+    notes: 'Story question sticker: My flavour pitch is\u2026 Viewers type their flavour pitch in the sticker. Phoebe directed story + post today 28 Dec. Approvals needed Alison + Kera + Phoebe 3/3 before posting. Nothing post until 3/3.',
+    target_metric: 'Comments',
+    media_url: 'https://bcqhdrqtvwpdbzfeysqv.supabase.co/storage/v1/object/public/team-uploads/content/1798433554025-pitch-story-hand-stamp.mp4',
+    media_type: 'video', sort_order: 10 },
+  { id: 'pitch-flavour-reel-2026-12-28', section: 'review',
+    title: 'Pitch flavour \u2014 Reel (CNY lion)', format: 'Reel',
+    platform: 'Instagram + TikTok', status: 'Idea',
+    date_label: '2026-12-28 \u00b7 Pitch flavour today \u00b7 [draft:yes]',
+    hook: 'Salty Earl and Chocognito are staying. What should join them?',
+    caption: "Salty Earl and Chocognito are staying. What should join them? Pitch us a flavour for 2027. Puns welcome. We'll read every single one. CNY waitlist: link in bio.",
+    notes: 'Phoebe caption verbatim. Before posting confirm CNY waitlist link is actually in bio (not verified). Approvals needed Alison + Kera + Phoebe 3/3 before posting. Nothing post until 3/3; verify live after posting, do not trust Posted card alone.',
+    target_metric: 'Comments',
+    media_url: 'https://bcqhdrqtvwpdbzfeysqv.supabase.co/storage/v1/object/public/team-uploads/content/1798433557466-pitch-reel-cny-lion.mp4',
+    media_type: 'video', sort_order: 11 }
+];
+function mergeSeededCards(items) {
+  var ids = {};
+  (items || []).forEach(function (i) { ids[i.id] = true; });
+  return (items || []).concat(SEEDED_CARDS.filter(function (c) {
+    return !ids[c.id];
+  }).map(function (c) { return Object.assign({}, c); }));
+}
+function cardPayload(item, patch) {
+  var src = Object.assign({}, item || {}, patch || {});
+  var out = {};
+  ['id', 'section', 'title', 'format', 'platform', 'status', 'date_label',
+   'hook', 'caption', 'notes', 'target_metric', 'media_url', 'media_type',
+   'sort_order'].forEach(function (k) { out[k] = src[k]; });
+  return out;
+}
+state.items = mergeSeededCards(builtinItems());
 function allItems() { return state.items || []; }
 function itemsIn(section) {
   return allItems().filter(function (i) { return i.section === section; })
@@ -4123,8 +4164,9 @@ function renderReviewItem(item) {
     if (!requireClient()) { wipBox.checked = !want; return; }
     wipBox.disabled = true;
     var newLabel = withWipMarker(item.date_label, want);
-    client.from('content_items').update({ date_label: newLabel })
-      .eq('id', item.id).select().single()
+    client.from('content_items')
+      .upsert(cardPayload(item, { date_label: newLabel }))
+      .select().single()
       .then(function (result) {
         wipBox.disabled = false;
         if (result.error) {
@@ -5030,7 +5072,9 @@ function moveCardTab(item, toDrafts, button) {
     : { status: (isIgTikTok(item) && teamApprovalFor(item).allApproved)
           ? 'Scheduled' : 'Ready to post',
         date_label: withWipMarker(withDraftMarker(item.date_label, false), false) };
-  client.from('content_items').update(patch).eq('id', item.id).select().single()
+  /* Upsert, not update: seeded cards (e.g. pitch flavour) have no
+     database row until an editor first saves them. */
+  client.from('content_items').upsert(cardPayload(item, patch)).select().single()
     .then(function (result) {
       if (button) button.disabled = false;
       if (result.error) { revert(); showBanner(editorError(result.error), true); return; }
@@ -7548,11 +7592,11 @@ function loadAll() {
     }
     if (results[3].status === 'fulfilled' && !results[3].value.error &&
         results[3].value.data && results[3].value.data.length) {
-      state.items = results[3].value.data.map(normalizeCardData);
+      state.items = mergeSeededCards(results[3].value.data.map(normalizeCardData));
       state.itemsFromDb = true;
       $('items-source-note').textContent = 'Cards are live from the dashboard database — editor changes show for everyone.';
     } else {
-      state.items = builtinItems();
+      state.items = mergeSeededCards(builtinItems());
       state.itemsFromDb = false;
       $('items-source-note').textContent = 'Showing built-in cards. Editing setup is not live yet — Alfie needs to finish the one-time database setup, then editors can change everything here.';
     }
