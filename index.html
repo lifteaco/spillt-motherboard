@@ -5596,6 +5596,13 @@ function invokeTelegramFunction(body) {
       }).catch(function () { return result; });
     }
     return result;
+  }).catch(function (err) {
+    /* 29 Dec 2026 silent tap: a rejected session/invoke promise had no
+       catch, so Alison tapped Auto-post and the screen showed nothing.
+       Every failure must come back as a result the banner can show. */
+    return { data: { error: 'network_failed',
+      detail: err && err.message ? err.message : String(err || 'request failed') },
+      error: err || new Error('request failed') };
   });
 }
 function telegramFunctionErrorText(data, fallback) {
@@ -5612,6 +5619,8 @@ function telegramFunctionErrorText(data, fallback) {
   if (code === 'posting_lookup_failed') return 'the bot could not read this posting from the database' + (detail ? ' (“' + detail + '”)' : '') + ' — tell Alfie, the posting itself is still here';
   if (code === 'draft_not_ready') return 'this is still a draft — mark it ready first';
   if (code === 'held_do_not_send') return 'this posting is held (Undo — don\'t send) — tap Resume sending first';
+  if (code === 'network_failed') return 'the request never reached the bot' + (detail ? ' (“' + detail + '”)' : '') + ' — check the Telegram channel first, then tap Auto-post again only if it is not there';
+  if (code === 'sent_but_status_update_failed_do_not_retry') return 'it WAS sent to Telegram but Motherboard could not mark it posted — do NOT tap again, tell Alfie';
   return (code || fallback || 'unknown error') + (detail ? ': ' + detail : '');
 }
 function renderTelegramEditForm(p) {
@@ -5882,14 +5891,28 @@ function renderTelegram() {
           hasMedia: !!p.attachment_path, status: p.status });
         if (qc.fails.length) { window.alert('QC — fix before auto-posting:\n\n' + qcSummary(qc)); return; }
         if (!qcGateMedia(qc, 'Auto-post', 'telegram:' + p.id, attachmentUrl(p),
-          (p.attachment_type || '').indexOf('video/') === 0)) return;
+          (p.attachment_type || '').indexOf('video/') === 0)) {
+          showBanner('Auto-post cancelled at QC — nothing was sent to Telegram.', true); return;
+        }
         if (!window.confirm('Auto-post “' + displayTelegramTitle(p) + '” to Telegram now? (' +
           (sendInfo.mode === 'scheduled' ? 'Scheduled for ' + fmtSendAt(sendInfo.at) + ', due now'
-            : 'Post straight away') + ')')) return;
+            : 'Post straight away') + ')')) {
+          showBanner('Auto-post cancelled — nothing was sent to Telegram.', true); return;
+        }
         autoBtn.disabled = true;
         autoBtn.textContent = 'Posting…';
+        showBanner('Sending to Telegram… wait for the result banner, do not tap again.', false);
+        var tgTimedOut = false;
+        var tgTimeout = window.setTimeout(function () {
+          tgTimedOut = true;
+          autoBtn.disabled = false;
+          autoBtn.textContent = 'Auto-post to Telegram';
+          showBanner('Auto-post is taking too long and the result is unknown — check t.me/spillt_thetea first. Only tap Auto-post again if the message is NOT there.', true);
+        }, 30000);
         invokeTelegramFunction({ posting_id: p.id })
           .then(function (result) {
+            window.clearTimeout(tgTimeout);
+            if (tgTimedOut) return;
             autoBtn.disabled = false;
             autoBtn.textContent = 'Auto-post to Telegram';
             if (result.error || (result.data && result.data.error)) {
@@ -5905,8 +5928,20 @@ function renderTelegram() {
                     '. Use Copy + Open Telegram for now, or tell Alfie.', true);
               return;
             }
-            showBanner('Posted to Telegram.', false);
+            if (!result.data || !(result.data.ok || result.data.message_id || result.data.posted)) {
+              showBanner('Auto-post result unknown — the bot sent no confirmation. Check t.me/spillt_thetea first; only tap again if the message is NOT there.', true);
+              loadAll();
+              return;
+            }
+            showBanner('Posted to Telegram ✓ — check t.me/spillt_thetea to see it.', false);
             loadAll();
+          }).catch(function (err) {
+            window.clearTimeout(tgTimeout);
+            autoBtn.disabled = false;
+            autoBtn.textContent = 'Auto-post to Telegram';
+            showBanner('Auto-post did not go through: ' +
+              (err && err.message ? err.message : 'request failed') +
+              ' — check the Telegram channel before tapping again.', true);
           });
       });
       actions.appendChild(autoBtn);
