@@ -501,6 +501,7 @@
   @media(min-width:700px){main{max-width:860px;padding:36px 32px 130px}nav{width:min(860px,100%)}.more-grid{grid-template-columns:1fr 1fr}}
   @media(min-width:1024px){main{max-width:1080px}nav{width:min(1080px,100%);border-radius:24px 24px 0 0}h1{font-size:42px}}
   @media(max-width:520px){main{padding:22px 16px 118px}.card{padding:22px 18px;border-radius:24px}.card h2{font-size:28px}nav a{font-size:14px}}
+  .move-back-drafts{min-height:52px;border-radius:16px;font-weight:900}
 </style>
 </head>
 <body>
@@ -2605,6 +2606,22 @@ function readyCheckbox(item) {
   }
   return label;
 }
+function moveBackToDraftsButton(item) {
+  if (!item || item.section !== 'review' || !isFinalTabItem(item) || /posted/i.test(item.status || '')) return null;
+  var btn = el('button', 'secondary move-back-drafts', '\u21a9 Move back to Drafts');
+  btn.type = 'button';
+  btn.title = 'Same as unticking Ready to post — approvals and comments stay attached';
+  btn.addEventListener('click', function (event) {
+    event.stopPropagation();
+    if (!state.isEditor || !state.itemsFromDb) {
+      showBanner('Sign in as an editor first (sign-in pill at the top), then move this card back to Drafts.', true);
+      return;
+    }
+    moveCardTab(item, true, btn);
+  });
+  return btn;
+}
+
 function findNorm(text) {
   return String(text || '').toLowerCase().normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9#]+/g, ' ').trim();
@@ -4660,7 +4677,7 @@ function renderReviewItem(item) {
     if (item.section === 'review' && state.itemsFromDb) {
       var inFinal = isFinalTabItem(item);
       var moveBtn = el('button', 'secondary',
-        inFinal ? 'Move to Drafts' : 'Move to Final posts');
+        inFinal ? '\u21a9 Move back to Drafts' : 'Move to Final posts');
       moveBtn.type = 'button';
       moveBtn.title = 'Approvals and comments stay attached when the card moves';
       moveBtn.addEventListener('click', function () {
@@ -4683,7 +4700,8 @@ function renderReviewItem(item) {
       (summaryTeam.allApproved ? ' \u2713' : '')),
     openComments ? el('span', 'pill', openComments +
       (openComments === 1 ? ' open comment' : ' open comments')) : null,
-    readyCheckbox(item)
+    readyCheckbox(item),
+    moveBackToDraftsButton(item)
   ]);
 }
 
