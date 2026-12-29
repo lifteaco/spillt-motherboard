@@ -625,6 +625,9 @@
   button.cal-day.today.selected{box-shadow:inset 0 0 0 2px var(--persimmon)}
   .cal-markers{display:flex;justify-content:center;gap:2px;min-height:18px;margin-top:3px;flex-wrap:wrap}
   .cal-marker{font-size:12px;line-height:1;font-weight:900}
+  button.cal-day.has-posted{background:#e9f6ec;border-color:#9fd3ae}
+  .cal-marker.posted{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 3px;border-radius:999px;background:#1d7a3a;color:#fff!important;font-size:13px}
+  .cal-row-posted{flex:none;background:#1d7a3a;color:#fff;border-radius:999px;padding:3px 9px;font-size:13px;font-weight:800}
   .cal-marker.platform-instagram{color:#7B2CBF}.cal-marker.platform-igstory{color:#E1306C}
   .cal-marker.platform-tiktok{color:#111}.cal-marker.platform-telegram{color:#229ED9}
   .cal-marker.platform-both{color:#7B2CBF}.cal-marker.platform-other{color:var(--muted)}
@@ -5611,6 +5614,11 @@ function calendarEntries(unfiltered) {
       ? new Date(sgtDatePart(schedInfo.at) + 'T00:00:00')
       : (planned ? new Date(sgtDatePart(planned) + 'T00:00:00')
         : (parsed ? parsed.date : null));
+    /* Posted with no planned date still marks the calendar, on the
+       day it was last saved as posted (History date). */
+    if (!entryDate && posted && (item.updated_at || item.created_at)) {
+      entryDate = new Date(sgtDatePart(new Date(item.updated_at || item.created_at)) + 'T00:00:00');
+    }
     entries.push({ title: item.title, date: entryDate, posted: posted,
       exact: (schedInfo || planned) ? true : (parsed ? parsed.exact : false),
       kind: posted ? 'posted' : (isFinalTabItem(item) ? 'final' : 'notfinal'),
@@ -5622,11 +5630,12 @@ function calendarEntries(unfiltered) {
   state.postings.forEach(function (posting) {
     if (!unfiltered && !findMatchesPosting(posting)) return;
     var date = null;
-    if (posting.posting_date) {
+    /* Posted Telegram marks the actual sent day, not the planned day. */
+    if (posting.status === 'posted' && (posting.updated_at || posting.created_at)) {
+      date = new Date(sgtDatePart(new Date(posting.updated_at || posting.created_at)) + 'T00:00:00');
+    } else if (posting.posting_date) {
       var parts = posting.posting_date.split('-');
       date = new Date(+parts[0], +parts[1] - 1, +parts[2]);
-    } else if (posting.status === 'posted' && (posting.updated_at || posting.created_at)) {
-      date = new Date(sgtDatePart(new Date(posting.updated_at || posting.created_at)) + 'T00:00:00');
     }
     entries.push({ title: displayTelegramTitle(posting), date: date, exact: !!date,
       posted: posting.status === 'posted', kind: posting.status === 'posted' ? 'posted' : 'telegram',
@@ -5710,17 +5719,24 @@ function renderCalendar() {
     (function (dayNum) {
       var cellDate = new Date(first.getFullYear(), first.getMonth(), dayNum);
       var dayEntries = entries.filter(function (e) { return sameDay(e.date, cellDate); });
+      var postedCount = dayEntries.filter(function (e) { return e.posted; }).length;
       var cell = el('button', 'cal-day' +
         (sameDay(cellDate, today) ? ' today' : '') +
         (sameDay(cellDate, calendarSelected) ? ' selected' : '') +
-        (dayEntries.length ? ' has-items' : ''));
+        (dayEntries.length ? ' has-items' : '') +
+        (postedCount ? ' has-posted' : ''));
       cell.type = 'button';
       cell.setAttribute('aria-label', fmtCalDate(cellDate) +
+        (postedCount ? ' — ' + postedCount + ' posted' : '') +
         (dayEntries.length ? ' — ' + dayEntries.length + ' post' + (dayEntries.length > 1 ? 's' : '') : ''));
       cell.appendChild(el('div', 'cal-num', String(dayNum)));
       var markers = el('div', 'cal-markers');
-      dayEntries.slice(0, 4).forEach(function (entry) {
-        var marker = el('span', 'cal-marker ' + platformClass(entry.platform),
+      /* Posted ticks first so a posted day always shows its ✓. */
+      dayEntries.slice().sort(function (a, b) {
+        return (b.posted ? 1 : 0) - (a.posted ? 1 : 0);
+      }).slice(0, 4).forEach(function (entry) {
+        var marker = el('span', 'cal-marker ' + platformClass(entry.platform) +
+          (entry.posted ? ' posted' : ''),
           entry.posted ? '\u2713' : '\u25CF');
         marker.title = entry.label + ' — ' + entry.title;
         markers.appendChild(marker);
@@ -5747,8 +5763,10 @@ function renderCalendar() {
   selectedEntries.forEach(function (entry) {
     var row = el('button', 'cal-day-row');
     row.type = 'button';
-    row.appendChild(el('span', 'cal-marker ' + platformClass(entry.platform),
+    row.appendChild(el('span', 'cal-marker ' + platformClass(entry.platform) +
+      (entry.posted ? ' posted' : ''),
       entry.posted ? '\u2713' : '\u25CF'));
+    if (entry.posted) row.appendChild(el('span', 'cal-row-posted', 'Posted'));
     row.appendChild(el('span', 'cal-row-title', entry.title));
     row.appendChild(el('span', 'cal-open', 'Open \u203A'));
     row.title = entry.label;
