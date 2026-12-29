@@ -57,6 +57,53 @@ function keyFromEnv(jsonName: string, legacyName: string): string {
   }
   return Deno.env.get(legacyName) || "";
 }
+// Public channel username. 29 Dec 2026 Alison's tap failed with
+// "Bad Request: chat not found" even though Lena bot was added as
+// admin 28 Dec: the TELEGRAM_CHAT_ID secret restored that day may
+// hold a stale/wrong id (or a group id, not this channel). A public
+// @username resolves without a numeric id, so on chat-not-found we
+// retry once against the channel username before giving up.
+const PUBLIC_CHANNEL = "@spillt_thetea";
+async function telegramCall(
+  token: string,
+  method: string,
+  payload: Record<string, unknown>,
+): Promise<any> {
+  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return await res.json();
+}
+function isChatNotFound(body: any): boolean {
+  return !body?.ok &&
+    /chat not found/i.test(String(body?.description || ""));
+}
+// Send/delete to the configured chat first; if Telegram says the
+// chat does not exist and it was not already the public channel,
+// retry once with @spillt_thetea. Never retries other errors, so a
+// real send is never duplicated.
+async function telegramCallWithChannelFallback(
+  token: string,
+  method: string,
+  chatId: string,
+  payload: Record<string, unknown>,
+): Promise<any> {
+  const first = await telegramCall(token, method, { ...payload, chat_id: chatId });
+  if (!isChatNotFound(first) || chatId === PUBLIC_CHANNEL) return first;
+  const retry = await telegramCall(
+    token, method, { ...payload, chat_id: PUBLIC_CHANNEL });
+  if (retry.ok) return retry;
+  return {
+    ...retry,
+    description:
+      `${retry.description || "telegram error"} ` +
+      `(configured chat id also failed: ${first.description || "chat not found"}; ` +
+      `check the bot is an admin of the ${PUBLIC_CHANNEL} channel itself, ` +
+      `not only a group, with Post messages permission)`,
+  };
+}
 function canonicalApprover(authorName: string): string | null {
   const norm = String(authorName || "").toLowerCase()
     .replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
@@ -75,7 +122,8 @@ Deno.serve(async (req) => {
     });
   try {
     const token = Deno.env.get("TELEGRAM_BOT_TOKEN");
-    const chatId = Deno.env.get("TELEGRAM_CHAT_ID") || "@spillt_thetea";
+    const chatId = (Deno.env.get("TELEGRAM_CHAT_ID") || "").trim() ||
+      PUBLIC_CHANNEL;
     if (!token) return json({ error: "bot_not_configured" }, 503);
 
     // Pass the caller's JWT explicitly: with the new publishable key on
@@ -147,11 +195,8 @@ Deno.serve(async (req) => {
     if (action === "delete") {
       const m = /\[tg-msg:(\d+)\]/.exec(String(posting.title || ""));
       if (!m) return json({ error: "no_message_id_saved" }, 409);
-      const del = await fetch(`https://api.telegram.org/bot${token}/deleteMessage`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: chatId, message_id: Number(m[1]) }),
-      });
-      const delBody = await del.json();
+      const delBody = await telegramCallWithChannelFallback(
+        token, "deleteMessage", chatId, { message_id: Number(m[1]) });
       if (!delBody.ok) return json({ error: "telegram_delete_failed", detail: delBody.description }, 502);
       const newTitle = String(posting.title || "").replace(/\s*\[tg-msg:\d+\]/g, "")
         .replace(/\s*\[tg-hold\]/g, "") + " [tg-hold]";
@@ -242,23 +287,19 @@ Deno.serve(async (req) => {
       : "");
     const type = posting.attachment_type || "";
     let method = "sendMessage";
-    let payload: Record<string, unknown> = { chat_id: chatId, text };
+    let payload: Record<string, unknown> = { text };
     if (url && type.startsWith("image/")) {
       method = "sendPhoto";
-      payload = { chat_id: chatId, photo: url, caption: text.slice(0, 1024) };
+      payload = { photo: url, caption: text.slice(0, 1024) };
     } else if (url && type.startsWith("video/")) {
       method = "sendVideo";
-      payload = { chat_id: chatId, video: url, caption: text.slice(0, 1024) };
+      payload = { video: url, caption: text.slice(0, 1024) };
     } else if (url) {
       method = "sendDocument";
-      payload = { chat_id: chatId, document: url, caption: text.slice(0, 1024) };
+      payload = { document: url, caption: text.slice(0, 1024) };
     }
-    const tg = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const tgBody = await tg.json();
+    const tgBody = await telegramCallWithChannelFallback(
+      token, method, chatId, payload);
     if (!tgBody.ok) return json({ error: "telegram_failed", detail: tgBody.description, telegram_error_code: tgBody.error_code }, 502);
 
     const msgId = tgBody.result?.message_id;

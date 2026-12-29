@@ -5612,7 +5612,7 @@ function telegramFunctionErrorText(data, fallback) {
   if (code === 'bot_not_configured') return 'the Telegram bot token is missing in Supabase — tell Alfie';
   if (code === 'telegram_failed' || code === 'telegram_delete_failed') {
     return 'Telegram refused the bot' + (detail ? ' (“' + detail + '”)' : '') +
-      ' — the bot likely needs to be an admin of @spillt_thetea with Post messages permission';
+      ' — the bot likely needs to be an admin of the @spillt_thetea channel itself (not only a group) with Post messages permission';
   }
   if (code === 'posting_not_found') return 'this posting was not found — refresh the page and try again';
   if (code === 'posting_id_required' || code === 'post_id required' || code === 'post_id_required') return 'the bot did not receive which posting to send — refresh the page (hard refresh) and tap Auto-post again';
