@@ -1449,6 +1449,90 @@ function cachedItems() {
     return Array.isArray(rows) && rows.length ? rows : null;
   } catch (e) { return null; }
 }
+var PENDING_CARDS_KEY = 'spillt-motherboard-pending-cards-v1';
+function pendingCards() {
+  try {
+    var rows = JSON.parse(window.localStorage.getItem(PENDING_CARDS_KEY) || '[]');
+    if (!Array.isArray(rows)) return [];
+    var cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    return rows.filter(function (r) { return r && r.card && r.card.id && r.at > cutoff; });
+  } catch (e) { return []; }
+}
+function storePendingCards(rows) {
+  try { window.localStorage.setItem(PENDING_CARDS_KEY, JSON.stringify(rows || [])); } catch (e) {}
+}
+function rememberPendingCard(card) {
+  if (!card || !card.id) return;
+  var rows = pendingCards().filter(function (r) { return r.card.id !== card.id; });
+  rows.push({ at: Date.now(), card: cardPayload(card) });
+  storePendingCards(rows);
+}
+function forgetPendingCard(id) {
+  storePendingCards(pendingCards().filter(function (r) { return r.card.id !== id; }));
+}
+/* New cards must never vanish on reload: merge locally-remembered new
+   cards into whatever list loads. Once the database list contains the
+   card, the database copy wins and the local reminder is dropped. */
+function mergePendingCards(items, fromDb) {
+  var ids = {};
+  var merged = (items || []).slice();
+  merged.forEach(function (i) { ids[i.id] = true; });
+  var keep = [];
+  pendingCards().forEach(function (r) {
+    if (ids[r.card.id]) {
+      if (!fromDb) keep.push(r);
+    } else {
+      merged.push(Object.assign({}, r.card));
+      keep.push(r);
+    }
+  });
+  storePendingCards(keep);
+  return merged;
+}
+function keepCardOnPage(card) {
+  if (!card || !card.id) return null;
+  var clean = normalizeCardData(cardPayload(card));
+  rememberPendingCard(clean);
+  var found = false;
+  state.items = (state.items || []).map(function (i) {
+    if (i.id === clean.id) { found = true; return clean; }
+    return i;
+  });
+  if (!found) state.items.push(clean);
+  cacheItems(state.items);
+  try { renderReview(); } catch (e) {}
+  return clean;
+}
+function removeCardFromPage(id) {
+  forgetPendingCard(id);
+  state.items = (state.items || []).filter(function (i) { return i.id !== id; });
+  cacheItems(state.items);
+  try { renderReview(); } catch (e) {}
+}
+/* Verify the saved card really is in the database; retry a few times.
+   If it cannot be verified, keep it on the page and say so plainly. */
+function verifyCardInDb(card, attempt) {
+  attempt = attempt || 0;
+  if (!client || !card || !card.id) return Promise.resolve(false);
+  return client.from('content_items').select('id').eq('id', card.id).single()
+    .then(function (result) {
+      if (!result.error && result.data && result.data.id === card.id) {
+        forgetPendingCard(card.id);
+        return true;
+      }
+      throw result.error || new Error('card not found in database yet');
+    })
+    .catch(function () {
+      if (attempt < 3) {
+        return new Promise(function (resolve) {
+          setTimeout(function () { resolve(verifyCardInDb(card, attempt + 1)); }, 1200);
+        });
+      }
+      keepCardOnPage(card);
+      showBanner('Card is on this page, but saving could not be verified yet \u2014 do not re-add it. Refresh signed in; if it is still missing for the team, tell Alfie: ' + card.title, true);
+      return false;
+    });
+}
 function cardPayload(item, patch) {
   var src = Object.assign({}, item || {}, patch || {});
   var out = {};
@@ -1457,7 +1541,7 @@ function cardPayload(item, patch) {
    'sort_order'].forEach(function (k) { out[k] = src[k]; });
   return out;
 }
-state.items = mergeSeededCards(builtinItems());
+state.items = mergePendingCards(mergeSeededCards(cachedItems() || builtinItems()), false);
 function allItems() { return state.items || []; }
 function itemsIn(section) {
   return allItems().filter(function (i) { return i.section === section; })
@@ -5056,10 +5140,12 @@ function openQuickAdd(tab) {
         sort_order: itemsIn('review').length + 1,
         media_url: encoded.media_url, media_type: encoded.media_type
       };
+      keepCardOnPage(payload);
       return client.from('content_items').insert(payload).select().single()
         .then(function (result) {
-          if (result.error) throw result.error;
+          if (result.error) { removeCardFromPage(payload.id); throw result.error; }
           var saved = result.data || payload;
+          keepCardOnPage(saved);
           var unlock = fast
             ? client.from('team_comments').insert({ author_name: 'Alison',
                 topic: saved.id,
@@ -5080,9 +5166,10 @@ function openQuickAdd(tab) {
         : approval
         ? 'Sent for approval — ' + saved.title + '. Alison + Phoebe (2 of 3) schedules it; Kera notified.'
         : 'Card added — ' + saved.title + '.', false);
-      if (!itemById(saved.id)) { state.items.push(normalizeCardData(saved)); cacheItems(state.items); }
-      renderReview();
+      keepCardOnPage(saved);
+      verifyCardInDb(saved);
       loadAll().then(function () {
+        keepCardOnPage(saved);
         showTab(isFinalTabItem(saved) ? 'review' : 'drafts', { hash: true, scroll: true });
         jumpToId(saved.id);
       });
@@ -5263,6 +5350,7 @@ function renderItemEditForm(item) {
       client.from('content_items').delete().eq('id', item.id).then(function (result) {
         delBtn.disabled = false;
         if (result.error) { showBanner(editorError(result.error), true); return; }
+        forgetPendingCard(item.id);
         state.editingItemId = null;
         removeTelegramForCard(item).catch(function () { return false; })
           .then(function (removed) {
@@ -5345,14 +5433,18 @@ function renderItemEditForm(item) {
       });
     }, Promise.resolve());
     uploadStep.then(function () {
+      if (isNew) keepCardOnPage(payload);
       return client.from('content_items').upsert(payload).select().single();
     }).then(function (result) {
       if (result.error) {
+        if (isNew) removeCardFromPage(payload.id);
         setBusy(form, false);
         showBanner(editorError(result.error), true);
         return null;
       }
       var savedItem = result.data || payload;
+      keepCardOnPage(savedItem);
+      verifyCardInDb(savedItem);
       var telegramStep = platformIncludesTelegram(savedItem.platform)
         ? syncTelegramForCard(savedItem).then(function () { return 'added'; })
         : removeTelegramForCard(savedItem).then(function (removed) {
@@ -5377,9 +5469,14 @@ function renderItemEditForm(item) {
             prevUrl: item.media_url || '', prevType: item.media_type || '',
             newUrl: payload.media_url, path: uploadedPath,
             label: 'Photo/reel uploaded to “' + payload.title + '”. Wrong one?' });
-          loadAll();
+          loadAll().then(function () {
+            keepCardOnPage(savedItem);
+            showTab(isFinalTabItem(savedItem) ? 'review' : 'drafts', { hash: true, scroll: true });
+            jumpToId(savedItem.id);
+          });
         });
     }).catch(function (err) {
+      if (isNew) removeCardFromPage(payload.id);
       setBusy(form, false);
       showBanner(editorError(err), true);
     });
@@ -7650,7 +7747,14 @@ function alfieSubmitFile(info, dest) {
       sort_order: 99
     }).select().single().then(function (result) {
       if (result.error) return fallback(result.error);
-      loadAll();
+      var savedCard = result.data || { id: newCardId, section: 'review', title: baseTitle,
+        format: isVideo ? 'Reel' : 'Post', platform: 'Instagram + TikTok', status: 'Idea',
+        date_label: 'Submitted via Ask Alfie', hook: '', caption: '',
+        notes: 'Submitted via Ask Alfie by ' + who + '.', target_metric: '',
+        media_url: info.url, media_type: isVideo ? 'video' : (isImage ? 'image' : ''), sort_order: 99 };
+      keepCardOnPage(savedCard);
+      verifyCardInDb(savedCard);
+      loadAll().then(function () { keepCardOnPage(savedCard); });
       dest.type = 'card'; dest.id = newCardId; dest.title = baseTitle;
       return { ok: true, where: 'Uploaded straight to Motherboard \u2713 \u2014 new final-post card, this is #1. More selected files will be added to the same card in sequence.',
         undo: { kind: 'new-card', cardId: newCardId, path: info.path,
@@ -8180,20 +8284,21 @@ function loadAll() {
     }
     if (results[3].status === 'fulfilled' && !results[3].value.error &&
         results[3].value.data && results[3].value.data.length) {
-      state.items = mergeSeededCards(results[3].value.data.map(normalizeCardData));
+      state.items = mergePendingCards(mergeSeededCards(results[3].value.data.map(normalizeCardData)), true);
       cacheItems(state.items);
       state.itemsFromDb = true;
       $('items-source-note').textContent = 'Cards are live from the dashboard database — editor changes show for everyone.';
-    } else if (state.itemsFromDb && state.items && state.items.length) {
+    } else if (state.items && state.items.length && (state.itemsFromDb || cachedItems() || pendingCards().length)) {
+      state.items = mergePendingCards(state.items, false);
       /* Reload failed: keep the real cards already on screen instead of
          swapping in sample cards (new cards looked like they vanished). */
       $('items-source-note').textContent = 'Cards could not refresh just now — showing the last loaded cards.';
     } else if (cachedItems()) {
-      state.items = mergeSeededCards(cachedItems());
+      state.items = mergePendingCards(mergeSeededCards(cachedItems()), false);
       state.itemsFromDb = false;
       $('items-source-note').textContent = 'Showing last loaded cards — live refresh could not connect just now.';
     } else {
-      state.items = mergeSeededCards(builtinItems());
+      state.items = mergePendingCards(mergeSeededCards(builtinItems()), false);
       state.itemsFromDb = false;
       $('items-source-note').textContent = 'Showing built-in cards. Editing setup is not live yet — Alfie needs to finish the one-time database setup, then editors can change everything here.';
     }
