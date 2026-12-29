@@ -569,6 +569,11 @@
   .card-collapsed .card-toggle{padding:8px 12px;min-height:40px;font-size:13px}
   .card-collapsed .wip-corner,.card-collapsed .pin-btn,.card-collapsed .festive-badge{display:none}
   .festival-chip-row{order:0;margin:2px 0 10px}
+  .wip-badge{display:inline-flex;align-items:center;gap:5px;background:var(--persimmon);color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:900;white-space:nowrap}
+  .wip-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--cream);border:1px solid var(--line);border-radius:20px;padding:14px 18px;margin:0 0 10px;font-size:18px;font-weight:750;cursor:pointer}
+  .wip-row .wip-title{flex:1;min-width:0}
+  #home [data-subtab-panel="home:wip"]{order:4;background:var(--cream);border:1px solid var(--line);border-radius:32px;padding:30px;margin:0 0 24px;box-shadow:0 14px 34px rgba(30,22,49,.06)}
+  #home [data-subtab-panel="home:focus"]{order:5}#home [data-subtab-panel="home:needs"]{order:6}#home [data-subtab-panel="home:updates"]{order:7}#home [data-subtab-panel="home:edit"]{order:8}
   .festival-chip-row .festive-badge{margin:0}
   .card-body{display:flex;flex-direction:column}
   .card-body>.more-options{order:1}.card-body>.card-section:nth-child(3){order:2}
@@ -646,7 +651,7 @@
   <section class="card" id="home" aria-labelledby="home-heading">
     <h2 id="home-heading">Calendar</h2>
     <p class="home-sub" id="home-subtitle">Here's the month, today, and what needs notice.</p>
-    <div class="subtabs" role="tablist" aria-label="home sub-sections"><button type="button" data-subtab-btn="home:calendar">Calendar</button><button type="button" data-subtab-btn="home:focus">Today & focus</button><button type="button" data-subtab-btn="home:needs">Needs notice</button><button type="button" data-subtab-btn="home:updates">Updates</button><button type="button" data-subtab-btn="home:edit" class="editor-only">Edit</button></div>
+    <div class="subtabs" role="tablist" aria-label="home sub-sections"><button type="button" data-subtab-btn="home:calendar">Calendar</button><button type="button" data-subtab-btn="home:wip">🛠 WIP <span id="wip-count"></span></button><button type="button" data-subtab-btn="home:focus">Today & focus</button><button type="button" data-subtab-btn="home:needs">Needs notice</button><button type="button" data-subtab-btn="home:updates">Updates</button><button type="button" data-subtab-btn="home:edit" class="editor-only">Edit</button></div>
     <div class="subtab-panel" data-subtab-panel="home:calendar" hidden>
             <div id="calendar-months"></div>
     <div id="calendar-upcoming"></div>
@@ -661,6 +666,10 @@
     </div>
     <h3>Posting calendar</h3>
     <p class="small">Scheduled final posts and Telegram postings. Tap any item to jump to it. Instagram/TikTok cards schedule themselves the moment Alison, Kera and Phoebe have all approved (3/3) — at the planned date/time on the card, or next day 10:00 SGT if none was set. Editors can set the planned date/time and music in “Edit on this page” any time before approval. Telegram-only postings need Alison and Kera (2/2).</p>
+    </div>
+    <div class="subtab-panel" data-subtab-panel="home:wip" hidden>
+    <h3>Work in progress <span id="wip-count-heading"></span></h3>
+    <div id="wip-list"></div>
     </div>
     <div class="subtab-panel" data-subtab-panel="home:focus">
     <div class="find-bar" data-find-bar="home">
@@ -3101,7 +3110,24 @@ function updateFindCountsAndResults() {
   if (dc) dc.textContent = String(draftItems.length);
   renderHomeJumps();
 }
+function renderWipSection() {
+  var box = $('wip-list'); if (!box) return;
+  var wipItems = allItems().filter(isWorkingInProgress);
+  var label = wipItems.length ? '(' + wipItems.length + ')' : '';
+  if ($('wip-count')) $('wip-count').textContent = label;
+  if ($('wip-count-heading')) $('wip-count-heading').textContent = label;
+  clear(box);
+  if (!wipItems.length) { box.appendChild(el('p', 'empty', 'Nothing in progress.')); return; }
+  wipItems.forEach(function (item) {
+    var row = el('button', 'wip-row'); row.type = 'button';
+    row.appendChild(el('span', 'wip-title', item.title));
+    row.appendChild(el('span', 'wip-badge', '\u25CF WIP'));
+    row.addEventListener('click', function () { jumpToId(item.id); });
+    box.appendChild(row);
+  });
+}
 function renderHomeJumps() {
+  renderWipSection();
   var upcoming = $('home-upcoming-jumps');
   var pinnedWrap = $('home-pinned-wrap');
   var pinnedBox = $('home-pinned-jumps');
@@ -4391,6 +4417,7 @@ function renderReviewItem(item) {
         }
         item.date_label = (result.data && result.data.date_label) || newLabel;
         wipLabel.classList.toggle('on', want);
+        renderReview(); renderTelegram();
         showBanner(want
           ? '\u201C' + item.title + '\u201D marked Working in progress \u2014 everyone sees it.'
           : '\u201C' + item.title + '\u201D is no longer Working in progress.', false);
@@ -4807,6 +4834,7 @@ function renderReviewItem(item) {
   var moveBackNode = moveBackToDraftsButton(item); if (moveBackNode) finalActions.appendChild(moveBackNode);
   card.appendChild(finalActions);
   return makeCollapsible(card, item.id, [
+    wipOn ? el('span', 'wip-badge', '\u25CF WIP') : null,
     el('span', 'card-date', summaryAt ? fmtSendAt(summaryAt) : (displayDateLabel(item) || ''))
   ]);
 }
@@ -6215,6 +6243,7 @@ function renderTelegram() {
     var tgSummaryAt = sendInfo.mode === 'scheduled' ? sendInfo.at
       : p.posting_date ? new Date(p.posting_date + 'T09:00:00+08:00') : null;
     makeCollapsible(item, 'telegram-' + p.id, [
+      linkedCard && isWorkingInProgress(linkedCard) ? el('span', 'wip-badge', '\u25CF WIP') : null,
       el('span', 'card-date', tgSummaryAt ? fmtSendAt(tgSummaryAt) : '')
     ]);
     list.appendChild(item);
