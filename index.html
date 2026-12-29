@@ -582,6 +582,27 @@
   #review .festive-bar,#drafts .festive-bar{order:9}
   #review [data-subtab-panel="review:cards"]{order:5}
   #drafts #draft-list{order:5}#drafts #add-my-card-drafts{order:4}
+
+  /* v16 v14 theme, fewer words, one section at a time */
+  :root{--plum:#1E1631;--butter:#FAF1DD;--cream:#FFFDF8;--lavender:#C9B6F5;--mist:#F6F3FC;--persimmon:#FF6A3D;--muted:#756E86;--line:#EFE6F7}
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--butter);color:var(--plum)}
+  main{max-width:520px;margin:0 auto;padding:0 24px 160px}
+  @media(min-width:700px){main{max-width:820px;padding:0 36px 160px}}
+  @media(min-width:1024px){main{max-width:1080px}}
+  h2{font-size:42px!important;line-height:1.08;letter-spacing:-.02em;font-weight:900}
+  .card{background:var(--cream);border:1px solid var(--line);border-radius:32px;box-shadow:0 14px 34px rgba(30,22,49,.06)}
+  section.card>.small,section.card>.sub:not(.final-sub),#home-subtitle{display:none!important}
+  .card-body p.small,.card-body .approval-status .small,.card-body .empty{display:none!important}
+  .card-body>.card-section,.card-body>.comments-under{margin:0;border-top:1px solid var(--line);padding:0}
+  .card-body>.card-section>h4,.card-body>.comments-under>h4{margin:0;padding:18px 4px;min-height:56px;display:flex;align-items:center;gap:10px;font-size:17px;font-weight:900;letter-spacing:0;text-transform:none;color:var(--plum);cursor:pointer}
+  .card-body>.card-section>h4::before,.card-body>.comments-under>h4::before{content:'\2713';color:#2E9E6B;font-weight:900}
+  .card-body>.card-section>h4::after,.card-body>.comments-under>h4::after{content:'\25B8';margin-left:auto;color:var(--muted)}
+  .card-body>.card-section:not(.sec-closed)>h4::after,.card-body>.comments-under:not(.sec-closed)>h4::after{content:'\25BE'}
+  .sec-closed>*:not(h4){display:none!important}
+  .card-body input[type=checkbox]{width:26px;height:26px;accent-color:#2E9E6B}
+  .more-options>summary{padding:18px 4px;font-size:17px}
+  .more-options>summary::before{content:'\2713 ';color:#2E9E6B}
+  button{font-family:inherit}
 </style>
 </head>
 <body>
@@ -8213,6 +8234,25 @@ function initNavGuide() {
 (function(){var d=new Date();var h=document.getElementById('home-heading');var sub=document.getElementById('home-subtitle');
 if(h)h.textContent=d.toLocaleDateString('en-SG',{month:'long'});
 if(sub)sub.textContent=d.toLocaleDateString('en-SG',{weekday:'short',day:'numeric',month:'short'})+' \u00b7 here\'s the month, today, and what needs notice.';})();
+</script>
+
+<script>
+(function(){
+ function prep(){document.querySelectorAll('.card-body>.card-section,.card-body>.comments-under').forEach(function(e){if(!e.dataset.secPrep){e.dataset.secPrep='1';e.classList.add('sec-closed');}});}
+ document.addEventListener('click',function(ev){
+  var h=ev.target.closest&&ev.target.closest('.card-body>.card-section>h4,.card-body>.comments-under>h4');
+  if(!h)return;var sec=h.parentElement,body=sec.parentElement,was=sec.classList.contains('sec-closed');
+  body.querySelectorAll(':scope>.card-section,:scope>.comments-under').forEach(function(e){e.classList.add('sec-closed');});
+  var more=body.querySelector(':scope>.more-options');if(more)more.open=false;
+  if(was)sec.classList.remove('sec-closed');
+ });
+ document.addEventListener('click',function(ev){
+  var sum=ev.target.closest&&ev.target.closest('.card-body>.more-options>summary');
+  if(!sum)return;var body=sum.parentElement.parentElement;
+  body.querySelectorAll(':scope>.card-section,:scope>.comments-under').forEach(function(e){e.classList.add('sec-closed');});
+ });
+ prep();new MutationObserver(prep).observe(document.body,{childList:true,subtree:true});
+})();
 </script>
 </body>
 </html>
