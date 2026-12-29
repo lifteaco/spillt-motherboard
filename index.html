@@ -610,6 +610,7 @@
   .more-options>summary{padding:18px 4px;font-size:17px}
   .more-options>summary::before{content:'\2713 ';color:#2E9E6B}
   button{font-family:inherit}
+  .history-tg-row{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;margin:0 0 12px;min-height:56px;align-items:center}
 </style>
 </head>
 <body>
@@ -1176,6 +1177,13 @@
     </div>
   </section>
 
+  <section class="card" id="history" aria-labelledby="history-heading" hidden>
+    <h2 id="history-heading">History</h2>
+    <p class="small">Posted. Tap a title to review again.</p>
+    <div id="history-list"></div>
+    <div id="history-telegram"></div>
+  </section>
+
   <section class="card" id="more" aria-labelledby="more-heading" hidden>
     <h2 id="more-heading">More</h2>
     
@@ -1198,6 +1206,7 @@
       <button type="button" data-go-tab="telegram">✈️ Telegram<span>Alison + Kera approve here</span></button>
       <button type="button" data-go-tab="plan">Plan<span>Posting order</span></button>
       <button type="button" data-go-tab="create">Create<span>Templates, checklist, simple video editor</span></button>
+      <button type="button" data-go-tab="history">🕘 History<span>Posted — tap to review again</span></button>
       <button type="button" data-go-tab="results">Results<span>Followers and past post numbers</span></button>
       <button type="button" data-go-tab="brand">Brand kit<span>Original logo, colours, fonts, flavours, voice</span></button>
       <button type="button" id="more-guide">🧭 Guide<span>How the Motherboard works</span></button>
@@ -3061,9 +3070,9 @@ function updateFindCountsAndResults() {
     return festiveMatches(festiveKeyForItem(item)) && findMatchesItem(item);
   });
   var finalItems = reviewItems.filter(isFinalTabItem);
-  var draftItems = reviewItems.filter(function (i) { return !isFinalTabItem(i); });
+  var draftItems = reviewItems.filter(function (i) { return !isFinalTabItem(i) && !isPostedItem(i); });
   var shownFinal = shownReview.filter(isFinalTabItem);
-  var shownDrafts = shownReview.filter(function (i) { return !isFinalTabItem(i); });
+  var shownDrafts = shownReview.filter(function (i) { return !isFinalTabItem(i) && !isPostedItem(i); });
   var shownTg = state.postings.filter(function (p) {
     return festiveMatches(festiveKeyForPosting(p)) && findMatchesPosting(p) &&
       (state.telegramFilter === 'all' ||
@@ -3603,7 +3612,7 @@ function flashTarget(node) {
   window.setTimeout(function () { node.classList.remove('jump-highlight'); }, 2300);
 }
 /* ---- Tabs + sub-tabs: one section at a time ---------------------------- */
-var TAB_IDS = ['post', 'home', 'review', 'drafts', 'plan', 'create', 'ideas', 'hub', 'results', 'brand', 'telegram', 'more'];
+var TAB_IDS = ['post', 'home', 'review', 'drafts', 'plan', 'create', 'ideas', 'hub', 'results', 'brand', 'telegram', 'history', 'more'];
 var activeTab = 'post';
 var activeSubtabs = {};
 function saveTabState() {
@@ -4810,7 +4819,7 @@ function renderReviewItem(item) {
       renderReview();
     });
     editActions.appendChild(editBtn);
-    if (item.section === 'review' && state.itemsFromDb) {
+    if (item.section === 'review' && state.itemsFromDb && !isPostedItem(item)) {
       var inFinal = isFinalTabItem(item);
       var moveBtn = el('button', 'secondary',
         inFinal ? '\u21a9 Move back to Drafts' : 'Move to Final posts');
@@ -5369,10 +5378,13 @@ function withDraftMarker(dateLabel, on) {
     .replace(/\s*\[draft:[^\]]+\]\s*/g, ' ').trim();
   return on ? (base ? base + ' \u00b7 [draft:yes]' : '[draft:yes]') : base;
 }
+function isPostedItem(item) {
+  return !!(item && item.section === 'review' && /posted/i.test(item.status || ''));
+}
 function isFinalTabItem(item) {
   if (!item || item.section !== 'review') return false;
+  if (isPostedItem(item)) return false;
   if (isDraftCard(item)) return false;
-  if (/posted/i.test(item.status || '')) return true;
   if (!isFinalItem(item)) return false;
   if (isWorkingInProgress(item) && !scheduledPostInfo(item) &&
       String(item.status || '') !== 'Scheduled') return false;
@@ -5416,6 +5428,20 @@ function moveCardTab(item, toDrafts, button) {
       showBanner(editorError(err), true);
     });
 }
+function renderHistoryTelegram() {
+  var box = $('history-telegram'); if (!box) return;
+  clear(box);
+  var posted = (state.postings || []).filter(function (p) { return p.status === 'posted'; });
+  if (!posted.length) return;
+  box.appendChild(el('h3', null, 'Telegram posted'));
+  posted.forEach(function (p) {
+    var row = el('button', 'history-tg-row'); row.type = 'button';
+    row.appendChild(el('span', null, displayTelegramTitle(p)));
+    row.appendChild(el('span', null, 'Open \u203a'));
+    row.addEventListener('click', function () { jumpToId('telegram-' + p.id); });
+    box.appendChild(row);
+  });
+}
 function renderReview() {
   if (!state.draftsAccordionInit) {
     state.draftsAccordionInit = true;
@@ -5432,19 +5458,22 @@ function renderReview() {
   renderFestiveBars();
   var drafts = captureDrafts();
   var reviewList = $('review-list');
+  var historyList = $('history-list');
   var notFinalList = $('draft-list');
   var templateList = $('template-list');
   clear(reviewList);
+  if (historyList) clear(historyList);
   if (notFinalList) clear(notFinalList);
   clear(templateList);
   if (state.isEditor && state.editingItemId === '__new_review') {
     reviewList.appendChild(renderItemEditForm({ section: 'review', sort_order: itemsIn('review').length + 1 }));
   }
-  var readyCount = 0, notFinalCount = 0;
+  var readyCount = 0, notFinalCount = 0, historyCount = 0;
   findSortItems(itemsIn('review')).forEach(function (item) {
     if ((!festiveMatches(festiveKeyForItem(item)) || !findMatchesItem(item)) &&
         state.editingItemId !== item.id) return;
-    if (isFinalTabItem(item)) { readyCount++; reviewList.appendChild(renderReviewItem(item)); }
+    if (isPostedItem(item)) { historyCount++; if (historyList) historyList.appendChild(renderReviewItem(item)); }
+    else if (isFinalTabItem(item)) { readyCount++; reviewList.appendChild(renderReviewItem(item)); }
     else if (notFinalList) { notFinalCount++; notFinalList.appendChild(renderReviewItem(item)); }
   });
   if (!readyCount && state.editingItemId !== '__new_review') {
@@ -5457,6 +5486,10 @@ function renderReview() {
       ? 'No draft card matches your search/filters — tap Clear in Find a card above.'
       : 'No drafts — everything is final. Nice.'));
   }
+  if (historyList && !historyCount) {
+    historyList.appendChild(el('p', 'empty', 'Nothing posted yet.'));
+  }
+  renderHistoryTelegram();
   if (state.isEditor && state.editingItemId === '__new_create') {
     templateList.appendChild(renderItemEditForm({ section: 'create', sort_order: itemsIn('create').length + 1 }));
   }
@@ -5907,6 +5940,7 @@ function renderTelegramEditForm(p) {
   return form;
 }
 function renderTelegram() {
+  renderHistoryTelegram();
   renderNeedsReview();
   var list = $('telegram-list');
   clear(list);
