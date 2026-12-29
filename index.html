@@ -5649,6 +5649,7 @@ function fmtCalDate(date) {
 }
 var calendarView = null;
 var calendarSelected = null;
+var calendarDayTapped = false;
 function renderCalendar() {
   var dayBox = $('calendar-upcoming');
   var monthsBox = $('calendar-months');
@@ -5664,6 +5665,7 @@ function renderCalendar() {
     calendarView = new Date(calendarView.getFullYear(), calendarView.getMonth() + delta, 1);
     calendarSelected = (calendarView.getFullYear() === today.getFullYear() &&
       calendarView.getMonth() === today.getMonth()) ? today : calendarView;
+    calendarDayTapped = false;
     renderCalendar();
   }
   var prev = $('cal-prev'), next = $('cal-next'), todayBtn = $('cal-today');
@@ -5687,9 +5689,12 @@ function renderCalendar() {
       if (Math.abs(dx) > 55) moveMonth(dx < 0 ? 1 : -1);
     }, { passive: true });
   }
-  var entries = calendarEntries().filter(function (e) {
-    return e.date && festiveMatches(e.festive || 'regular');
-  });
+  var entries = [];
+  try {
+    entries = calendarEntries().filter(function (e) {
+      return e.date && festiveMatches(e.festive || 'regular');
+    });
+  } catch (e) { entries = []; }
   function sameDay(a, b) {
     return a && b && a.getFullYear() === b.getFullYear() &&
       a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -5723,6 +5728,7 @@ function renderCalendar() {
       cell.appendChild(markers);
       cell.addEventListener('click', function () {
         calendarSelected = cellDate;
+        calendarDayTapped = true;
         renderCalendar();
       });
       grid.appendChild(cell);
@@ -5730,6 +5736,9 @@ function renderCalendar() {
   }
   wrap.appendChild(grid);
   monthsBox.appendChild(wrap);
+  monthsBox.dataset.live = '1';
+  dayBox.hidden = !calendarDayTapped;
+  if (!calendarDayTapped) return;
   dayBox.appendChild(el('h4', null, fmtCalDate(calendarSelected)));
   var selectedEntries = entries.filter(function (e) { return sameDay(e.date, calendarSelected); });
   if (!selectedEntries.length) {
@@ -8078,6 +8087,7 @@ function initAskAlfie() {
 
 /* ---- Loading ------------------------------------------------------------ */
 function loadAll() {
+  try { renderCalendar(); } catch (e) { /* grid fallback below */ }
   renderReview();
   renderGeneral();
   renderSiteContent();
@@ -8353,6 +8363,7 @@ function initNavGuide() {
   var moreGuide = $('more-guide'); if (moreGuide) moreGuide.addEventListener('click', function () { var b=$('nav-guide-btn'); if(b) b.click(); });
   var moreGeneral = $('more-general');
   if (moreGeneral) moreGeneral.addEventListener('click', function () { jumpToId('general-comments'); });
+  try { renderCalendar(); } catch (e) { /* fallback script below */ }
   [initTabs, initFindBars, renderSiteContent, renderNeedsReview,
    initNavGuide, initVideoEditor, initUploadUndo, initAskAlfie,
    initAuth].forEach(function (fn) {
@@ -8367,7 +8378,35 @@ function initNavGuide() {
 <script>
 (function(){var d=new Date();var h=document.getElementById('home-heading');var sub=document.getElementById('home-subtitle');
 if(h&&!h.textContent.trim())h.textContent=d.toLocaleDateString('en-SG',{month:'long',year:'numeric'});
-if(sub)sub.textContent=d.toLocaleDateString('en-SG',{weekday:'short',day:'numeric',month:'short'})+' \u00b7 here\'s the month, today, and what needs notice.';})();
+if(sub)sub.textContent=d.toLocaleDateString('en-SG',{weekday:'short',day:'numeric',month:'short'})+' \u00b7 here\'s the month, today, and what needs notice.';
+/* Monthly grid fallback: render immediately, signed out / before data. */
+var view=new Date(d.getFullYear(),d.getMonth(),1);
+function build(){
+ var box=document.getElementById('calendar-months'); if(!box) return;
+ if(box.querySelector('.cal-grid')&&box.dataset.live==='1') return;
+ box.innerHTML='';
+ var wrap=document.createElement('div');wrap.className='cal-month';
+ var grid=document.createElement('div');grid.className='cal-grid';
+ ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(function(x){var e=document.createElement('div');e.className='cal-dow';e.textContent=x;grid.appendChild(e);});
+ var lead=(view.getDay()+6)%7;
+ for(var i=0;i<lead;i++){var em=document.createElement('div');em.className='cal-day empty';grid.appendChild(em);}
+ var days=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+ for(var day=1;day<=days;day++){
+  var cell=document.createElement('button');cell.type='button';
+  cell.className='cal-day'+(day===d.getDate()&&view.getMonth()===d.getMonth()&&view.getFullYear()===d.getFullYear()?' today':'');
+  var num=document.createElement('div');num.className='cal-num';num.textContent=String(day);cell.appendChild(num);
+  var mk=document.createElement('div');mk.className='cal-markers';cell.appendChild(mk);
+  grid.appendChild(cell);
+ }
+ wrap.appendChild(grid);box.appendChild(wrap);
+ if(h)h.textContent=view.toLocaleDateString('en-SG',{month:'long',year:'numeric'});
+}
+function bind(id,fn){var b=document.getElementById(id);if(b&&!b.onclick)b.onclick=fn;}
+bind('cal-prev',function(){view=new Date(view.getFullYear(),view.getMonth()-1,1);build();});
+bind('cal-next',function(){view=new Date(view.getFullYear(),view.getMonth()+1,1);build();});
+bind('cal-today',function(){view=new Date(d.getFullYear(),d.getMonth(),1);build();});
+build();
+})();
 </script>
 
 <script>
