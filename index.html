@@ -567,7 +567,9 @@
   .card-collapsed .card-summary{margin:0;flex:0 0 auto}
   .card-date{font-size:13px;color:var(--muted);white-space:nowrap}
   .card-collapsed .card-toggle{padding:8px 12px;min-height:40px;font-size:13px}
-  .card-collapsed .wip-corner,.card-collapsed .pin-btn{display:none}
+  .card-collapsed .wip-corner,.card-collapsed .pin-btn,.card-collapsed .festive-badge{display:none}
+  .festival-chip-row{order:0;margin:2px 0 10px}
+  .festival-chip-row .festive-badge{margin:0}
   .card-body{display:flex;flex-direction:column}
   .card-body>.more-options{order:1}.card-body>.card-section:nth-child(3){order:2}
   .card-body>.final-actions{order:3}.card-body>.card-section:nth-child(2){order:4}
@@ -922,6 +924,7 @@
       <input id="ideas-search" type="search" placeholder="Search ideas, e.g. lighting, CNY, hook" aria-label="Search ideas">
       <select id="ideas-group" aria-label="Filter ideas by group"><option value="">All groups</option></select>
       <select id="ideas-status" aria-label="Filter ideas by status"><option value="">All statuses</option></select>
+      <select id="ideas-festival" aria-label="Filter ideas by festival"><option value="">All festivals</option></select>
     </div>
     <p class="small" id="ideas-count"></p>
     <div id="ideas-library"></div>
@@ -2375,7 +2378,7 @@ var FESTIVE_DETECT = [
   ['pongal', /pongal/i],
   ['hari-haji', /hari raya haji|eid al-?adha|aidiladha|\bkorban\b/i],
   ['hari-puasa', /hari raya puasa|eid al-?fitr|aidilfitri|ramad[ha]n|\bpuasa\b|hari raya/i],
-  ['christmas', /christmas|\bxmas\b|\bsanta\b|jingle/i],
+  ['christmas', /christmas( eve| day)?|\bxmas\b|\bsanta\b|jingle/i],
   ['national', /national day|\bndp\b|9 august|aug(?:ust)? 9|singapore'?s birthday|majulah/i],
   ['deepavali', /deepavali|diwali|festival of lights/i],
   ['vesak', /vesak/i],
@@ -2385,11 +2388,11 @@ var FESTIVE_DETECT = [
   ['earth', /earth day|earth hour/i],
   ['womens', /international women'?s day|women'?s day|\biwd\b/i],
   ['april-fools', /april fools?/i],
-  ['valentine', /valentine/i],
-  ['mothers', /mother'?s day|mothers day|mum'?s day|mom'?s day/i],
-  ['fathers', /father'?s day|fathers day|dad'?s day/i],
+  ['valentine', /valentine'?s?( day)?/i],
+  ['mothers', /mother'?s day|mothers day|mum'?s day|mom'?s day|\bmothers\b/i],
+  ['fathers', /father'?s day|fathers day|dad'?s day|\bfathers\b/i],
   ['birthday', /birthday|\bbday\b/i],
-  ['newyear', /new year'?s eve|\bnye\b|new year/i]
+  ['newyear', /happy new year|\bhny\b|new year'?s eve|\bnye\b|new year/i]
 ];
 function festiveMeta(key) {
   for (var i = 0; i < FESTIVES.length; i++) {
@@ -2429,8 +2432,8 @@ function festiveBadge(key) {
   var meta = festiveMeta(key);
   var badge = el('span', 'festive-badge festive-' + key,
     meta.emoji + ' ' + meta.label);
-  badge.title = 'Festive: ' + meta.label +
-    ' (edit the card to change the colour)';
+  badge.title = 'Festival: ' + meta.label +
+    ' — auto from title/notes (CNY, Christmas, Hari Raya, HNY…). Edit card to change.';
   return badge;
 }
 function renderFestiveBars() {
@@ -4398,6 +4401,11 @@ function renderReviewItem(item) {
       });
   });
   card.appendChild(el('h3', null, item.title));
+  if (festiveKey !== 'regular') {
+    var festivalRow = el('div', 'festival-chip-row');
+    festivalRow.appendChild(festiveBadge(festiveKey));
+    card.appendChild(festivalRow);
+  }
   var secMedia = cardSection('Media');
   var secCaption = cardSection('Caption');
   var secApprovals = cardSection('Approvals');
@@ -4408,7 +4416,6 @@ function renderReviewItem(item) {
   if (referenceBox) secMedia.appendChild(referenceBox);
 
   var pills = el('div');
-  pills.appendChild(festiveBadge(festiveKey));
   pills.appendChild(el('span', 'pill', item.format));
   pills.appendChild(el('span', 'pill', item.platform));
   var finalLabel = /posted/i.test(item.status || '') ? 'Posted'
@@ -6358,17 +6365,25 @@ function renderIdeasLibrary(list) {
     sel.value = keep;
     if (!sel.dataset.bound) { sel.dataset.bound = '1'; sel.addEventListener('change', function () { renderIdeasLibrary(ideasLibraryCache); }); }
   });
+  var festSel = $('ideas-festival');
+  if (festSel && !festSel.dataset.bound) {
+    festSel.dataset.bound = '1';
+    FESTIVES.forEach(function (f) { var o = document.createElement('option'); o.value = f.key; o.textContent = f.emoji + ' ' + f.label; festSel.appendChild(o); });
+    festSel.addEventListener('change', function () { renderIdeasLibrary(ideasLibraryCache); });
+  }
   var search = $('ideas-search');
   if (search && !search.dataset.bound) { search.dataset.bound = '1'; search.addEventListener('input', function () { renderIdeasLibrary(ideasLibraryCache); }); }
   var q = search ? search.value.trim().toLowerCase() : '';
   var g = $('ideas-group') ? $('ideas-group').value : '';
   var st = $('ideas-status') ? $('ideas-status').value : '';
+  var fest = $('ideas-festival') ? $('ideas-festival').value : '';
   clear(box); var shown = 0;
   var visible = [];
   ideasLibraryCache.forEach(function (line) {
     var p = String(line).split('|').map(function (x) { return x.trim(); });
     if (g && p[0] !== g) return;
     if (st && p[1] !== st) return;
+    if (fest && detectFestiveKey(line) !== fest) return;
     if (q && String(line).toLowerCase().indexOf(q) === -1) return;
     visible.push(p);
   });
@@ -6388,6 +6403,8 @@ function renderIdeasLibrary(list) {
       var row = el('li', 'idea-row');
       row.appendChild(el('p', 'idea-meta', (p[0] || 'Ideas') + ' \u00b7 ' + (p[1] || 'Needs pick')));
       row.appendChild(el('h3', null, p[2] || 'Idea'));
+      var ideaFest = detectFestiveKey(line);
+      if (ideaFest !== 'regular') row.appendChild(festiveBadge(ideaFest));
       if (p[3]) appendIdeaText(row, p[3]);
       if (p[4]) row.appendChild(el('p', 'idea-apply', 'Use it: ' + p[4]));
       if (p[6]) row.appendChild(el('p', 'small', 'Reference check: ' + p[6]));
