@@ -552,6 +552,36 @@
   .subtabs button{background:transparent;border:1.5px solid #D9CBEF;border-radius:999px;padding:10px 18px;font-weight:700}
   .subtabs button.active{background:var(--plum);color:var(--butter)}
   button{border-radius:18px} input,select,textarea{border-radius:16px}
+
+  /* v15 title-only closed cards + v14 Final (Alison 29 Dec) */
+  .final-sub{font-size:19px;color:var(--muted);margin:0 0 14px}
+  #review .sop{margin:0 0 24px;padding:18px 22px 18px 44px;line-height:1.55;background:var(--cream)}
+  #review .sop li{margin:4px 0}
+  #review>.small,#drafts>.small{display:none}
+  #home .subtab-panel .small,#post .fast-lane-note{display:none}
+  .more-hero h1{font-size:24px}.more-grid button span{display:none}.more-grid button{padding:20px 24px}
+  .review-item,.telegram-item{margin:0 0 12px}
+  .card-collapsed{padding:14px 18px!important;border-radius:22px}
+  .card-collapsed .card-head{display:flex;align-items:center;gap:12px;padding:0}
+  .card-collapsed .card-head h3,.card-collapsed .card-head .title{font-size:19px;margin:0;flex:1;min-width:0}
+  .card-collapsed .card-summary{margin:0;flex:0 0 auto}
+  .card-date{font-size:13px;color:var(--muted);white-space:nowrap}
+  .card-collapsed .card-toggle{padding:8px 12px;min-height:40px;font-size:13px}
+  .card-collapsed .wip-corner,.card-collapsed .pin-btn{display:none}
+  .card-body{display:flex;flex-direction:column}
+  .card-body>.more-options{order:1}.card-body>.card-section:nth-child(3){order:2}
+  .card-body>.final-actions{order:3}.card-body>.card-section:nth-child(2){order:4}
+  .card-body>.card-section:nth-child(1){order:5}.card-body>.comments-under{order:6}
+  .final-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+  .final-actions .ready-check{flex:1 1 220px;margin:0}
+  .move-back-drafts{min-height:56px}
+  @media(max-width:520px){.card-date{display:none}.card-collapsed{padding:12px 16px!important}}
+
+  #review:not([hidden]),#drafts:not([hidden]){display:flex;flex-direction:column}
+  #review .find-bar,#drafts .find-bar{order:8;margin-top:20px;opacity:.92}
+  #review .festive-bar,#drafts .festive-bar{order:9}
+  #review [data-subtab-panel="review:cards"]{order:5}
+  #drafts #draft-list{order:5}#drafts #add-my-card-drafts{order:4}
 </style>
 </head>
 <body>
@@ -669,8 +699,8 @@
 
   <section class="card" id="review" aria-labelledby="review-heading">
     <h2 id="review-heading">Final</h2>
-    <div class="sop"><b>How Final works:</b> 1 Review/edit · 2 Upload updated file if needed · 3 Tick platforms + date/time · 4 Alison + Phoebe approve (2/2) · 5 One check — Post/schedule. Posting updates the Calendar.</div>
-    <p class="small">Cards show just title, date, platform and approvals — tap a card to open it. Tick <b>Ready to post</b> on a card to put it here; untick to send it back to <b>Drafts</b>. Cards are colour-coded by festive (Singapore calendar) — tap a colour below to filter.</p>
+    <p class="sub final-sub">How to post — the steps. One card open at a time — tap a card to open it, tap again to close.</p><ol class="sop"><li><b>Review / edit</b> the card</li><li><b>Upload updated file</b> if needed</li><li><b>Tick platforms + date/time</b></li><li><b>Alison + Phoebe approve</b> (2/2)</li><li><b>One check</b> — Post / schedule</li></ol>
+    <p class="small">Tap a card to open.</p>
     <div class="find-bar" data-find-bar="review">
       <div class="find-search-row">
         <input type="search" data-find="query" placeholder="🔎 Search cards…" aria-label="Search cards by title, caption, platform or festive">
@@ -739,7 +769,7 @@
 
   <section class="card" id="drafts" aria-labelledby="drafts-heading" hidden>
     <h2 id="drafts-heading">Drafts</h2>
-    <p class="small">Nothing here is final yet. When a card is done, just tick <b>Ready to post</b> on it — it moves to Final posts, approvals and comments stay attached. Tap a card to open Media / Caption / Approvals / Comments; edit, music and festive are under <b>More options</b>.</p>
+    <p class="small">Tap a card to open.</p>
     <div class="find-bar" data-find-bar="drafts">
       <div class="find-search-row">
         <input type="search" data-find="query" placeholder="🔎 Search cards…" aria-label="Search cards by title, caption, platform or festive">
@@ -1115,10 +1145,10 @@
 
   <section class="card" id="more" aria-labelledby="more-heading" hidden>
     <h2 id="more-heading">More</h2>
-    <p class="small">Everything else lives here, one tap away. Nothing removed.</p>
+    
     <div class="more-hero">  <p class="eyebrow">SPILLT MOTHERBOARD</p>
   <h1>Tea's in the dough.<br>The rest is between us.</h1>
-  <p class="lede">Edit straight, post straight. Fast lane: Alison/Phoebe post or schedule in one screen. Or send for approval — Alison + Phoebe (2 of 3) unlocks scheduling, Kera is notified and does not block. Telegram still Alison + Kera (2/2).</p>
+  <p class="lede">Edit straight, post straight.</p>
 </div>
     <div class="more-name">    <label for="name">Your name</label>
     <input id="name" type="text" maxlength="60" autocomplete="name" placeholder="e.g. Kera">
@@ -2563,7 +2593,7 @@ function setCardOpen(id, open, rerender) {
 function setAllCardsOpen(open) {
   var ids = allItems().map(function (i) { return i.id; })
     .concat(state.postings.map(function (p) { return 'telegram-' + p.id; }));
-  state.openCardIds = open ? ids : [];
+  state.openCardIds = open ? ids.slice(0,1) : [];
   saveOpenCards();
   renderReview(); renderTelegram();
 }
@@ -4744,15 +4774,12 @@ function renderReviewItem(item) {
   }).length;
   var summaryTeam = schedulingApprovalFor(item);
   var summaryAt = itemDateAt(item);
+  var finalActions = el('div', 'final-actions');
+  var readyNode = readyCheckbox(item); if (readyNode) finalActions.appendChild(readyNode);
+  var moveBackNode = moveBackToDraftsButton(item); if (moveBackNode) finalActions.appendChild(moveBackNode);
+  card.appendChild(finalActions);
   return makeCollapsible(card, item.id, [
-    el('span', 'pill', summaryAt ? fmtSendAt(summaryAt) : (displayDateLabel(item) || 'No date')),
-    el('span', 'pill', item.platform || ''),
-    el('span', 'pill', 'Approvals ' + summaryTeam.approved.length + '/' + summaryTeam.needed +
-      (summaryTeam.allApproved ? ' \u2713' : '')),
-    openComments ? el('span', 'pill', openComments +
-      (openComments === 1 ? ' open comment' : ' open comments')) : null,
-    readyCheckbox(item),
-    moveBackToDraftsButton(item)
+    el('span', 'card-date', summaryAt ? fmtSendAt(summaryAt) : (displayDateLabel(item) || ''))
   ]);
 }
 
@@ -6160,11 +6187,7 @@ function renderTelegram() {
     var tgSummaryAt = sendInfo.mode === 'scheduled' ? sendInfo.at
       : p.posting_date ? new Date(p.posting_date + 'T09:00:00+08:00') : null;
     makeCollapsible(item, 'telegram-' + p.id, [
-      el('span', 'pill', tgSummaryAt ? fmtSendAt(tgSummaryAt) : 'Post straight away'),
-      el('span', 'pill', 'Telegram'),
-      team ? el('span', 'pill', 'Approvals ' + team.approved.length + '/' + team.needed +
-        (team.allApproved ? ' \u2713' : '')) : null,
-      telegramHeld(p) ? el('span', 'pill', 'Held \u2014 will not send') : null
+      el('span', 'card-date', tgSummaryAt ? fmtSendAt(tgSummaryAt) : '')
     ]);
     list.appendChild(item);
   });
