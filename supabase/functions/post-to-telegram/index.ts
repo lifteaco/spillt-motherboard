@@ -3,8 +3,10 @@
 // Secrets needed (Supabase dashboard > Edge Functions > Secrets):
 //   TELEGRAM_BOT_TOKEN  (from BotFather — never put in the web page/repo)
 //   TELEGRAM_CHAT_ID    (@spillt_thetea or the numeric chat id)
-// SUPABASE_URL / SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY are
-// provided automatically by Supabase.
+// SUPABASE_URL plus SUPABASE_PUBLISHABLE_KEYS / SUPABASE_SECRET_KEYS
+// (JSON objects keyed by key name) are provided automatically by
+// Supabase; legacy SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY are
+// fallbacks only.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const cors = {
@@ -41,6 +43,20 @@ function sendInfoFrom(marker: string | null, postingDate: string | null) {
   }
   return { mode: "now", at: null as Date | null };
 }
+// New Supabase API keys arrive as JSON objects, e.g.
+// SUPABASE_SECRET_KEYS='{"default":"sb_secret_..."}'. Passing the raw
+// JSON string to createClient sends the whole object as the key.
+function keyFromEnv(jsonName: string, legacyName: string): string {
+  const raw = Deno.env.get(jsonName);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      const value = parsed?.default || Object.values(parsed || {})[0];
+      if (typeof value === "string" && value) return value;
+    } catch { /* fall through to legacy */ }
+  }
+  return Deno.env.get(legacyName) || "";
+}
 function canonicalApprover(authorName: string): string | null {
   const norm = String(authorName || "").toLowerCase()
     .replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
@@ -66,10 +82,11 @@ Deno.serve(async (req) => {
     // the page, relying on the Authorization header alone can leave
     // getUser() with no user, so signed-in editors got editors_only.
     const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const publishableKey = keyFromEnv(
+      "SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY");
     const authClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY") ||
-        Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!,
+      publishableKey,
     );
     const { data: userData } = jwt
       ? await authClient.auth.getUser(jwt)
@@ -86,34 +103,35 @@ Deno.serve(async (req) => {
     const action = body.action;
     if (!posting_id) return json({ error: "posting_id_required" }, 400);
 
-    const admin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
-    // Fallback client carrying the signed-in editor's JWT. 28 Dec 2026:
-    // Alison's tap returned posting_not_found for a posting that exists
-    // and is readable with the publishable key, so the service-role
-    // query itself was erroring (bad/missing key or stale deployed
-    // code) and every query error was reported as "not found". Editor
-    // RLS policies allow telegram editors to read/update postings, so
-    // retry through the editor's own token before giving up, and
-    // return the real database error detail instead of hiding it.
+    // Primary client carries the signed-in editor's JWT. Root cause of
+    // 28-29 Dec "permission denied for table telegram_postings": the
+    // setup SQL grants anon/authenticated (editors get update/delete
+    // via is_spillt_telegram_editor()) but never grants service_role.
+    // A secret/service-role key bypasses RLS, NOT table GRANTs, so the
+    // admin client is denied before policies are reached. The editor
+    // who tapped is already verified above and has every grant this
+    // function needs (read postings/votes/comments/cards, update
+    // posting status/title), so use their token first and keep the
+    // admin client only as a fallback.
     const editorClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY") ||
-        Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!,
+      publishableKey,
       { global: { headers: { Authorization: `Bearer ${jwt}` } } },
     );
-    let db = admin;
+    const admin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      keyFromEnv("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY"),
+    );
+    let db = editorClient;
     let { data: posting, error } = await db
       .from("telegram_postings").select("*").eq("id", posting_id).maybeSingle();
     if (error || !posting) {
-      const retry = await editorClient
+      const retry = await admin
         .from("telegram_postings").select("*").eq("id", posting_id).maybeSingle();
       if (retry.data) {
         posting = retry.data;
         error = null;
-        db = editorClient;
+        db = admin;
       } else if (retry.error && !error) {
         error = retry.error;
       }
@@ -137,8 +155,9 @@ Deno.serve(async (req) => {
       if (!delBody.ok) return json({ error: "telegram_delete_failed", detail: delBody.description }, 502);
       const newTitle = String(posting.title || "").replace(/\s*\[tg-msg:\d+\]/g, "")
         .replace(/\s*\[tg-hold\]/g, "") + " [tg-hold]";
-      await db.from("telegram_postings")
+      const { error: updErr } = await db.from("telegram_postings")
         .update({ status: "draft", title: (newTitle.length > 160 ? newTitle.slice(0, 150) + " [tg-hold]" : newTitle) }).eq("id", posting_id);
+      if (updErr) return json({ ok: true, deleted: true, warning: "deleted_but_status_update_failed", detail: updErr.message });
       return json({ ok: true, deleted: true });
     }
     if (held) return json({ error: "held_do_not_send" }, 409);
@@ -246,8 +265,11 @@ Deno.serve(async (req) => {
     const newTitle = msgId
       ? String(posting.title || "").replace(/\s*\[tg-msg:\d+\]/g, "") + ` [tg-msg:${msgId}]`
       : posting.title;
-    await db.from("telegram_postings")
+    const { error: updErr } = await db.from("telegram_postings")
       .update({ status: "posted", title: (String(newTitle).length > 160 ? String(newTitle).slice(0, 160 - (` [tg-msg:${msgId}]`).length) + ` [tg-msg:${msgId}]` : String(newTitle)) }).eq("id", posting_id);
+    // Message already sent: never report plain failure (invites a
+    // duplicate retry). Surface the warning with the message id.
+    if (updErr) return json({ ok: true, message_id: msgId, warning: "sent_but_status_update_failed_do_not_retry", detail: updErr.message });
     return json({ ok: true, message_id: tgBody.result?.message_id });
   } catch (e) {
     return json({ error: String(e) }, 500);
