@@ -1415,14 +1415,39 @@ var SEEDED_CARDS = [
     notes: 'Phoebe caption verbatim. Before posting confirm CNY waitlist link is actually in bio (not verified). Approvals needed Alison + Kera + Phoebe 3/3 before posting. Nothing post until 3/3; verify live after posting, do not trust Posted card alone.',
     target_metric: 'Comments',
     media_url: 'https://bcqhdrqtvwpdbzfeysqv.supabase.co/storage/v1/object/public/team-uploads/content/1798433557466-pitch-reel-cny-lion.mp4',
-    media_type: 'video', sort_order: 11 }
+    media_type: 'video', sort_order: 11 },
+  { id: 'item-my8un1yylari', section: 'review', title: 'Happy new year!',
+    format: 'Reel', platform: 'Instagram + Instagram Story + TikTok + Telegram',
+    status: 'Not final yet',
+    date_label: '2026-12-31 \u00b7 [post-at:2026-12-31T00:00:00+08:00] \u00b7 [tg-send:now] \u00b7 [draft:yes]',
+    hook: '', caption: "Cheers to the new year! It's 2027! New flavours, new us, and NEW YOU! Remember to start your new year resolutions going!",
+    notes: '', target_metric: '',
+    media_url: 'https://bcqhdrqtvwpdbzfeysqv.supabase.co/storage/v1/object/public/team-uploads/content/1798557465144-spillt-hny-2027-improved.mp4',
+    media_type: 'video', sort_order: 12 }
 ];
 function mergeSeededCards(items) {
   var ids = {};
-  (items || []).forEach(function (i) { ids[i.id] = true; });
-  return (items || []).concat(SEEDED_CARDS.filter(function (c) {
+  var merged = (items || []).map(function (i) {
+    ids[i.id] = true;
+    var seed = SEEDED_CARDS.filter(function (c) { return c.id === i.id; })[0];
+    if (seed && !i.media_url && seed.media_url) {
+      return Object.assign({}, i, { media_url: seed.media_url, media_type: seed.media_type });
+    }
+    return i;
+  });
+  return merged.concat(SEEDED_CARDS.filter(function (c) {
     return !ids[c.id];
   }).map(function (c) { return Object.assign({}, c); }));
+}
+var ITEMS_CACHE_KEY = 'spillt-motherboard-items-cache-v1';
+function cacheItems(items) {
+  try { window.localStorage.setItem(ITEMS_CACHE_KEY, JSON.stringify(items || [])); } catch (e) {}
+}
+function cachedItems() {
+  try {
+    var rows = JSON.parse(window.localStorage.getItem(ITEMS_CACHE_KEY) || '[]');
+    return Array.isArray(rows) && rows.length ? rows : null;
+  } catch (e) { return null; }
 }
 function cardPayload(item, patch) {
   var src = Object.assign({}, item || {}, patch || {});
@@ -5055,6 +5080,8 @@ function openQuickAdd(tab) {
         : approval
         ? 'Sent for approval — ' + saved.title + '. Alison + Phoebe (2 of 3) schedules it; Kera notified.'
         : 'Card added — ' + saved.title + '.', false);
+      if (!itemById(saved.id)) { state.items.push(normalizeCardData(saved)); cacheItems(state.items); }
+      renderReview();
       loadAll().then(function () {
         showTab(isFinalTabItem(saved) ? 'review' : 'drafts', { hash: true, scroll: true });
         jumpToId(saved.id);
@@ -8121,8 +8148,16 @@ function loadAll() {
     .select('*').order('created_at', { ascending: false }).limit(300);
   var postingsReq = client.from('telegram_postings')
     .select('*').order('created_at', { ascending: false }).limit(100);
-  var itemsReq = client.from('content_items')
-    .select('*').order('section', { ascending: true }).order('sort_order', { ascending: true });
+  var fetchItems = function () {
+    return client.from('content_items')
+      .select('*').order('section', { ascending: true }).order('sort_order', { ascending: true });
+  };
+  var itemsReq = fetchItems().then(function (r) {
+    if (r && !r.error && r.data && r.data.length) return r;
+    return new Promise(function (resolve) {
+      setTimeout(function () { fetchItems().then(resolve, function () { resolve(r); }); }, 1500);
+    });
+  });
   var siteReq = client.from('site_content').select('*');
   var igQueueReq = client.from('instagram_publish_queue')
     .select('card_id,status,publish_at,music,ig_media_id,last_error')
@@ -8146,8 +8181,17 @@ function loadAll() {
     if (results[3].status === 'fulfilled' && !results[3].value.error &&
         results[3].value.data && results[3].value.data.length) {
       state.items = mergeSeededCards(results[3].value.data.map(normalizeCardData));
+      cacheItems(state.items);
       state.itemsFromDb = true;
       $('items-source-note').textContent = 'Cards are live from the dashboard database — editor changes show for everyone.';
+    } else if (state.itemsFromDb && state.items && state.items.length) {
+      /* Reload failed: keep the real cards already on screen instead of
+         swapping in sample cards (new cards looked like they vanished). */
+      $('items-source-note').textContent = 'Cards could not refresh just now — showing the last loaded cards.';
+    } else if (cachedItems()) {
+      state.items = mergeSeededCards(cachedItems());
+      state.itemsFromDb = false;
+      $('items-source-note').textContent = 'Showing last loaded cards — live refresh could not connect just now.';
     } else {
       state.items = mergeSeededCards(builtinItems());
       state.itemsFromDb = false;
