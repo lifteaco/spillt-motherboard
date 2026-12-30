@@ -5032,8 +5032,8 @@ function renderReviewItem(item) {
   });
   moreRow.appendChild(qcBtn);
   var cardFileId = 'card-file-' + String(item.id).replace(/[^A-Za-z0-9_-]/g, '-');
-  var cardUpload = el('label', 'card-upload', '\uD83D\uDCCE Add photos/reels');
-  cardUpload.setAttribute('for', cardFileId);
+  var cardUpload = el('button', 'card-upload', '\uD83D\uDCCE Add photos/reels');
+  cardUpload.type = 'button';
   cardUpload.title = 'Upload photo/video straight to this card';
   cardUpload.setAttribute('aria-label', 'Upload media to ' + item.title);
   var cardFile = document.createElement('input');
@@ -5041,7 +5041,7 @@ function renderReviewItem(item) {
   cardFile.type = 'file';
   cardFile.className = 'visually-hidden';
   cardFile.multiple = true;
-  cardFile.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,.jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm';
+  cardFile.accept = 'image/*,video/*,.jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm,.m4v';
   cardFile.addEventListener('change', function () {
     var files = cardFile.files ? Array.prototype.slice.call(cardFile.files) : [];
     cardFile.value = '';
@@ -5055,8 +5055,9 @@ function renderReviewItem(item) {
     alfieMsg('Adding to \u201C' + item.title + '\u201D in this sequence:\n' +
       files.map(function (f, i) { return (startSeq + i + 1) + '. ' + f.name; }).join('\n') +
       '\nUnlimited photos/reels per card, like Instagram. Wrong one? Tap Undo upload straight after.', false);
-    alfieSendFiles(files, '', { type: 'card', id: item.id, title: item.title });
+    alfieSendFiles(files, '', { type: 'card', id: item.id, title: item.title, card: cardPayload(item) });
   });
+  cardUpload.addEventListener('click', function () { cardFile.click(); });
   var mediaActions = el('div', 'actions');
   mediaActions.appendChild(cardUpload);
   mediaActions.appendChild(cardFile);
@@ -7736,12 +7737,14 @@ function alfieLogHelp(question) {
   }).catch(function () { return false; });
 }
 function alfieInferType(file) {
-  if (file.type) return file.type;
   var ext = String(file.name || '').toLowerCase().split('.').pop();
   var map = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
-    webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4',
+    webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4', m4v: 'video/mp4',
     mov: 'video/quicktime', webm: 'video/webm', pdf: 'application/pdf' };
-  return map[ext] || '';
+  if (map[ext]) return map[ext];
+  if (file.type && file.type.indexOf('video/') === 0) return 'video/mp4';
+  if (file.type && file.type.indexOf('image/') === 0) return 'image/jpeg';
+  return file.type || '';
 }
 function alfieUploadInbox(file, typeOverride) {
   var path = 'alfie-inbox/' + Date.now() + '-' + safeFileName(file.name || 'attachment');
@@ -7956,7 +7959,27 @@ function alfieSubmitFile(info, dest) {
   if (dest.type === 'card' && state.isEditor) {
     return client.from('content_items').select('media_url,media_type')
       .eq('id', dest.id).single().then(function (before) {
-        if (before.error) return fallback(before.error);
+        if (before.error || !before.data) {
+          /* Card may exist only on this phone (pending local card, e.g.
+             Thank you) — save the card itself first, with this media. */
+          if (!dest.card) return fallback(before.error || new Error('card not found'));
+          var seedList = mediaList(dest.card);
+          if (!seedList.some(function (m) { return m.url === info.url; })) {
+            seedList.push({ url: info.url, type: isVideo ? 'video' : (isImage ? 'image' : '') });
+          }
+          var seedEncoded = encodeMedia(seedList);
+          var seed = Object.assign({}, dest.card, seedEncoded);
+          return client.from('content_items').insert(seed).select().then(function (ins) {
+            if (ins.error) return fallback(ins.error);
+            forgetPendingCard(dest.id);
+            refreshAfterSave();
+            return { ok: true, where: 'Saved \u201C' + dest.title + '\u201D to the Motherboard and added as #' + seedList.length + ' \u2713',
+              undo: { kind: 'card-media', cardId: dest.id,
+                prevUrl: dest.card.media_url || '', prevType: dest.card.media_type || '',
+                newUrl: seedEncoded.media_url, path: info.path,
+                label: 'Photo/reel added to \u201C' + dest.title + '\u201D. Wrong one?' } };
+          });
+        }
         var list = mediaList(before.data);
         if (!list.some(function (m) { return m.url === info.url; })) {
           list.push({ url: info.url, type: isVideo ? 'video' : (isImage ? 'image' : '') });
@@ -8826,7 +8849,7 @@ build();
 
 <script>
 (function(){
- function prep(){document.querySelectorAll('.card-body>.card-section,.card-body>.comments-under').forEach(function(e){if(!e.dataset.secPrep){e.dataset.secPrep='1';e.classList.add('sec-closed');}});}
+ function prep(){document.querySelectorAll('.card-body>.card-section,.card-body>.comments-under').forEach(function(e){if(!e.dataset.secPrep){e.dataset.secPrep='1';var h=e.querySelector(':scope>h4');if(!h||h.textContent.trim()!=='Media')e.classList.add('sec-closed');}});}
  document.addEventListener('click',function(ev){
   var h=ev.target.closest&&ev.target.closest('.card-body>.card-section>h4,.card-body>.comments-under>h4');
   if(!h)return;var sec=h.parentElement,body=sec.parentElement,was=sec.classList.contains('sec-closed');
