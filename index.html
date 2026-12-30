@@ -272,6 +272,10 @@
   .approval-status .small{font-weight:600}
   .scheduled-box{border-radius:14px;padding:11px 13px;margin:10px 0;background:#dff0e4;border:2px solid #2e7d4f;color:var(--plum)}
   .scheduled-box .small{font-weight:600}
+  .poll-box{border-radius:14px;padding:11px 13px;margin:10px 0;background:#fff3ec;border:2px solid var(--persimmon);color:var(--plum)}
+  .poll-box .small{font-weight:600}
+  .poll-badge{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--persimmon);color:#fff;font-size:12px;font-weight:900}
+  .poll-options{margin:6px 0;padding-left:20px;font-weight:800}
   .app-link{display:inline-block;margin:6px 6px 0 0;padding:9px 13px;border-radius:999px;background:var(--plum);color:#fff!important;font-weight:800;text-decoration:none}
   .app-link.tiktok{background:#111}
   .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
@@ -665,7 +669,7 @@
       <button id="nav-guide-close" type="button" aria-label="Close navigation guide">×</button>
       <h2 id="nav-guide-title">How to navigate 🧭</h2>
       <p class="guide-sub">Start on Post — that's the fast lane:</p>
-      <div class="guide-step"><div class="guide-ico">⚡</div><div><b>Post (fast lane)</b><span>One screen: photo/video, caption, tick where, Post now or Schedule. Alison/Phoebe editors post straight — no waiting. Or tap <b>Send for approval</b>: Alison + Phoebe approval (2/2) schedules it — or liftea.co@gmail.com alone overrides. Instagram Story still posts manually in the Instagram app; TikTok route is shown on the card.</span></div></div>
+      <div class="guide-step"><div class="guide-ico">⚡</div><div><b>Post (fast lane)</b><span>One screen: photo/video, caption, tick where, Post now or Schedule. Alison/Phoebe editors post straight — no waiting. Or tap <b>Send for approval</b>: Alison + Phoebe approval (2/2) schedules it — or liftea.co@gmail.com alone overrides. Instagram Story still posts manually in the Instagram app; TikTok route is shown on the card. <b>Story poll:</b> tick Instagram Story, then Edit → Instagram Story poll — set question + options. Native poll reminds you at the card time to add the poll sticker in Instagram; it never auto-posts or flips to Posted until you tap “I posted the poll Story” on the card.</span></div></div>
       <div class="guide-step"><div class="guide-ico">🏠</div><div><b>Home</b><span>Start here. Put your name in, see follower counts, this week's focus, the posting calendar, what needs your review, and latest updates. Tap any item to jump straight to it.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✅</div><div><b>Final posts</b><span>Check each post/reel, comment, and tap <b>Approve</b>. Comments show under every card — tick <b>Seen</b>, <b>Working on it</b> or <b>Done</b> on each comment, and use <b>Open only</b> to see what still needs doing. Clicked wrongly? Tap <b>Undo my approval</b>. liftea.co@gmail.com overrides all approvals — approving with that account, or tapping <b>⚡ Override approval</b> under <b>More options</b> on a card unlocks every platform without changing anyone’s vote — it shows who/when on the card, she can undo it, and a later Needs changes or Undo vote clears it. When Alison + Phoebe approve (2/2), or liftea.co@gmail.com overrides,, Motherboard queues the Instagram post itself and publishes it at the card time with the named music attached. Undo an approval before then and the queue cancels. Only final / scheduled / ready cards live here — drafts, Working-in-progress and not-final cards sit in the <b>Drafts</b> tab beside Final posts. Tick <b>Ready to post</b> right on the card heading to move it between Drafts and Final posts — no need to open or edit; approvals and comments stay attached. Inside a card: Media, Caption, Approvals, Comments, and everything else under More options. Cards are colour-coded by festive on the Singapore calendar — public holidays, festivals, school days (Children’s Day, Teachers’ Day, PSLE…), Sales and more. Hard to find a card? Use the <b>🔎 search bar</b> at the top of Home, Final posts, Drafts or Telegram — type to search, tap <b>Filter</b> for status/platform/date/approvals/sort, and tap a filter chip (or <b>Clear all</b>) to see everything again. Tap <b>📌 Pin</b> under More options to keep a card at the top on this device. Search the festive legend or tap a colour to filter; editors can change a card’s festive in Edit.</span></div></div>
       <div class="guide-step"><div class="guide-ico">✈️</div><div><b>Telegram</b><span>Cards with Telegram ticked appear here. Telegram needs Alison + Phoebe approval (2/2) — same as every platform, then the bot posts straight away or at the scheduled time shown on the card. Changed your mind before it sends? Tap <b>Undo — don't send</b> on the Telegram card; approvals stay, bot is blocked until you tap Resume sending.</span></div></div>
@@ -2508,8 +2512,8 @@ function cardSendLabel(item) {
 }
 function displayDateLabel(item) {
   return String((item && item.date_label) || '')
-    .replace(/\s*\u00b7\s*\[(?:tg-send|post-at|music|music-link|wip|festive|draft):[^\]]+\]\s*/g, '')
-    .replace(/\s*\[(?:tg-send|post-at|music|music-link|wip|festive|draft):[^\]]+\]\s*/g, ' ').trim();
+    .replace(/\s*\u00b7\s*\[(?:tg-send|post-at|music|music-link|wip|festive|draft|poll-[a-z]+):[^\]]+\]\s*/g, '')
+    .replace(/\s*\[(?:tg-send|post-at|music|music-link|wip|festive|draft|poll-[a-z]+):[^\]]+\]\s*/g, ' ').trim();
 }
 
 /* Working in progress (Alison, 23 Dec 2026): a checkbox in the corner of
@@ -3494,6 +3498,55 @@ function musicInfo(item) {
   try { url = link ? decodeURIComponent(link) : ''; } catch (e) { url = link || ''; }
   return { name: name, link: url };
 }
+/* IG Story poll (Alison, 31 Dec 2026): Instagram's API cannot publish
+   poll stickers, so a native poll is manual-finish in the IG app.
+   Poll data lives on the card as [poll-*:] markers in date_label,
+   like [music:]. Native-poll cards must NOT auto-flip to Posted and
+   must NOT auto-publish a plain Story without the poll; Motherboard
+   reminds at the card time and an editor confirms once posted. */
+function pollDecode(raw) {
+  if (!raw) return '';
+  try { return decodeURIComponent(raw); } catch (e) { return raw; }
+}
+function pollInfo(item) {
+  var route = markerValue(item, 'poll-route') || '';
+  var question = pollDecode(markerValue(item, 'poll-q'));
+  var options = ['poll-a', 'poll-b', 'poll-c', 'poll-d']
+    .map(function (n) { return pollDecode(markerValue(item, n)); })
+    .filter(function (v) { return !!v; });
+  if (!route && question) route = 'native';
+  return { route: route, question: question, options: options,
+    placement: markerValue(item, 'poll-pos') || 'middle',
+    link: pollDecode(markerValue(item, 'poll-link')),
+    result: pollDecode(markerValue(item, 'poll-result')) };
+}
+function hasPoll(item) {
+  var poll = pollInfo(item);
+  return !!(poll.route && poll.question && poll.options.length >= 2 &&
+    platformDestinations(item && item.platform).igstory);
+}
+function hasNativePoll(item) {
+  return hasPoll(item) && pollInfo(item).route === 'native';
+}
+function pollRouteLabel(route) {
+  return route === 'native' ? 'Poll — manual finish in IG app'
+    : route === 'baked' ? 'Poll — baked-in reply vote (auto)'
+    : route === 'link' ? 'Poll — link sticker to external poll (auto)'
+    : '';
+}
+function pollDue(item) {
+  if (!hasNativePoll(item) || /posted/i.test(item.status || '')) return false;
+  if (!teamApprovalFor(item).allApproved) return false;
+  var at = plannedPostAt(item);
+  return !!(at && at.getTime() <= Date.now());
+}
+function pollReminderBanner() {
+  var due = allItems().filter(pollDue);
+  if (!due.length) return;
+  showBanner('\u23F0 Poll reminder — post now in the Instagram app: ' +
+    due.map(function (i) { return '\u201C' + i.title + '\u201D'; }).join(', ') +
+    '. Open the card for the poll wording, download the Story media, add the poll sticker, then tap \u201CI posted the poll Story\u201D on the card. It will not auto-post or flip to Posted by itself.', false);
+}
 function igQueueFor(item) {
   var found = null;
   (state.igQueue || []).forEach(function (q) {
@@ -3556,7 +3609,7 @@ function autoScheduleApprovedCards() {
       if (!hasDate || item.status !== 'Scheduled') {
         var rest = displayDateLabel(item)
           .replace(/^\d{4}-\d{2}-\d{2}(?:\s*\u00b7\s*)?/, '');
-        var markers = ['tg-send', 'post-at', 'music', 'music-link', 'wip', 'festive', 'draft', 'fastlane']
+        var markers = ['tg-send', 'post-at', 'music', 'music-link', 'wip', 'festive', 'draft', 'fastlane', 'poll-route', 'poll-q', 'poll-a', 'poll-b', 'poll-c', 'poll-d', 'poll-pos', 'poll-link', 'poll-result']
           .map(function (n) { var v = markerValue(item, n);
             return v ? ' \u00b7 [' + n + ':' + v + ']' : ''; }).join('');
         jobs.push({ item: item, patch: {
@@ -3609,6 +3662,7 @@ function autoPostedDueCards() {
     var at = new Date(marker);
     if (isNaN(at.getTime()) || at.getTime() > now) return;
     if (!teamApprovalFor(item).allApproved) return;
+    if (hasNativePoll(item)) return; /* poll Story is manual-finish; never auto-flip */
     jobs.push(item);
   });
   if (!jobs.length) return Promise.resolve();
@@ -5050,6 +5104,71 @@ function renderReviewItem(item) {
             'It does not go to the Instagram feed.'
           : 'TikTok stays manual for now — open TikTok to post.')));
     secApprovals.appendChild(schedBox);
+    if (hasPoll(item)) {
+      var poll = pollInfo(item);
+      var pollBox = el('div', 'poll-box');
+      pollBox.appendChild(el('span', 'poll-badge', pollRouteLabel(poll.route)));
+      pollBox.appendChild(el('p', null, '\uD83D\uDDF3\uFE0F ' + poll.question));
+      var pollList = el('ol', 'poll-options');
+      poll.options.forEach(function (opt) { pollList.appendChild(el('li', null, opt)); });
+      pollBox.appendChild(pollList);
+      pollBox.appendChild(el('p', 'small', 'Sticker placement: ' + poll.placement +
+        (poll.route === 'native'
+          ? '. Instagram cannot auto-post poll stickers — at the card time, download the Story media above, open Instagram, post to Story and add this poll sticker (about 30 seconds). This card will not flip to Posted by itself.'
+          : poll.route === 'baked'
+            ? '. Question is designed into the media; votes come back as DM replies (\u201CReply A or B\u201D).'
+            : '. Link sticker points to the external poll' + (poll.link ? ': ' + poll.link : '.'))));
+      if (pollDue(item)) {
+        pollBox.appendChild(el('p', null,
+          '\u23F0 Poll reminder — due now. Post it in the Instagram app, then confirm below.'));
+      }
+      if (poll.result) {
+        pollBox.appendChild(el('p', 'small', 'Poll result: ' + poll.result));
+      }
+      var pollCopyRow = el('div', 'actions');
+      [['Copy poll question', poll.question]].concat(
+        poll.options.map(function (opt, i) {
+          return ['Copy option ' + (i + 1), opt];
+        })).forEach(function (pair) {
+        var b = el('button', 'ghost', pair[0]); b.type = 'button';
+        b.addEventListener('click', function () {
+          function done() { showBanner(pair[0].replace('Copy', 'Copied') + ' — paste it in Instagram.', false); }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(pair[1]).then(done, function () {
+              window.prompt(pair[0] + ':', pair[1]);
+            });
+          } else { window.prompt(pair[0] + ':', pair[1]); }
+        });
+        pollCopyRow.appendChild(b);
+      });
+      pollBox.appendChild(pollCopyRow);
+      if (poll.route === 'native' && state.isEditor &&
+          !/posted/i.test(item.status || '') && team.allApproved) {
+        var pollDoneBtn = el('button', 'secondary',
+          '\u2713 I posted the poll Story — mark Posted');
+        pollDoneBtn.type = 'button';
+        pollDoneBtn.addEventListener('click', function () {
+          if (!requireClient()) return;
+          if (!window.confirm('Mark \u201C' + item.title +
+              '\u201D as Posted? Only tap this after the Story with the poll sticker is live on Instagram.')) return;
+          pollDoneBtn.disabled = true;
+          client.from('content_items')
+            .upsert(cardPayload(item, { status: 'Posted' }))
+            .select().single().then(function (result) {
+              pollDoneBtn.disabled = false;
+              if (result.error) { showBanner(editorError(result.error), true); return; }
+              Object.assign(item, result.data || { status: 'Posted' });
+              showBanner('Posted \u2713 — moved to History, calendar ticked. Alfie uploads the final file to LifTea Drive Social media posts. Add the poll result in Edit after 24 hours.', false);
+              renderReview(); renderCalendar(); renderUpdates();
+            }).catch(function (err) {
+              pollDoneBtn.disabled = false;
+              showBanner(editorError(err), true);
+            });
+        });
+        pollBox.appendChild(pollDoneBtn);
+      }
+      secApprovals.appendChild(pollBox);
+    }
   }
   if (platformIncludesTelegram(item.platform)) {
     var tgPosting = linkedPostingForItem(item);
@@ -5299,6 +5418,7 @@ function renderReviewItem(item) {
   card.appendChild(finalActions);
   return makeCollapsible(card, item.id, [
     wipOn ? el('span', 'wip-badge', '\u25CF WIP') : null,
+    hasPoll(item) ? el('span', 'poll-badge', pollRouteLabel(pollInfo(item).route)) : null,
     el('span', 'card-date', summaryAt ? fmtSendAt(summaryAt) : (displayDateLabel(item) || ''))
   ]);
 }
@@ -5588,6 +5708,44 @@ function renderItemEditForm(item) {
   musicName.placeholder = 'Track + artist, e.g. Espresso — Sabrina Carpenter';
   var musicLinkInput = textInput(music0.link, 500);
   musicLinkInput.placeholder = 'Music link (optional) — Instagram/TikTok audio page';
+  /* IG Story poll (Alison, 31 Dec 2026): shown when Instagram Story
+     is ticked. Native poll = manual finish in IG app + reminder,
+     never auto-flips to Posted. */
+  var poll0 = isNew ? { route: '', question: '', options: [], placement: 'middle', link: '', result: '' } : pollInfo(item);
+  var pollBoxEdit = el('div', 'destination-box');
+  var pollRoute = selectInput([
+    ['', 'No poll'],
+    ['native', 'Native poll — manual finish in IG app (recommended)'],
+    ['baked', 'Baked-in reply vote — auto (Reply A or B)'],
+    ['link', 'Link sticker to external poll — auto']], poll0.route || '');
+  var pollQuestion = textInput(poll0.question, 120);
+  pollQuestion.placeholder = 'Poll question, e.g. Earl Grey or Matcha?';
+  var pollOptionInputs = [0, 1, 2, 3].map(function (i) {
+    var inp = textInput(poll0.options[i] || '', 60);
+    inp.placeholder = 'Option ' + (i + 1) + (i < 2 ? ' (required for a poll)' : ' (optional)');
+    return inp;
+  });
+  var pollPlacement = selectInput([
+    ['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']], poll0.placement || 'middle');
+  var pollLink = textInput(poll0.link, 500);
+  pollLink.placeholder = 'External poll link (link route only)';
+  var pollResult = textInput(poll0.result, 160);
+  pollResult.placeholder = 'Poll result after 24 hours, e.g. Matcha 64% / Earl Grey 36%';
+  pollBoxEdit.appendChild(el('p', 'small',
+    'Instagram cannot auto-post poll stickers. Native poll: Motherboard reminds you at the card time with this wording; you add the poll sticker in the Instagram app, then tap \u201CI posted the poll Story\u201D on the card. It never flips to Posted by itself.'));
+  [field('Poll route', pollRoute), field('Poll question', pollQuestion)]
+    .concat(pollOptionInputs.map(function (inp, i) {
+      return field('Poll option ' + (i + 1), inp);
+    }))
+    .concat([field('Poll sticker placement', pollPlacement),
+      field('External poll link (optional)', pollLink),
+      field('Poll result (fill after 24 hours)', pollResult)])
+    .forEach(function (n) { pollBoxEdit.appendChild(n); });
+  function syncPollBoxVisibility() {
+    pollBoxEdit.style.display = destinationChecks.igstory.checked ? '' : 'none';
+  }
+  destinationChecks.igstory.addEventListener('change', syncPollBoxVisibility);
+  syncPollBoxVisibility();
   var dateLabel = textInput(displayDateLabel({ date_label:
     scheduledMatch ? scheduledMatch[2] : item.date_label }), 120);
   /* Telegram send timing on the card: post straight away vs scheduled.
@@ -5656,7 +5814,7 @@ function renderItemEditForm(item) {
       'No date set = next day 10:00 SGT after the final approval.' +
       (isTelegramOnly(item) ? ' Telegram needs Alison and Phoebe (2/2).' : ''));
   [field('Title', title), field('Section', section), field('Format', format),
-   field('Where should this be posted?', destinationBox), field('Telegram send timing (bot reads this from the card)', sendBox), field('Status', status), field('Festive colour (Singapore calendar)', festiveChoice), wipRow, draftRow, field('Planned Instagram / Instagram Story / TikTok posting date/time (Singapore time)', scheduledDate), scheduleNote, field('Music — track + artist (edit in the app straight from the card)', musicName), field('Music link (optional)', musicLinkInput), field('Date note (optional)', dateLabel),
+   field('Where should this be posted?', destinationBox), field('Telegram send timing (bot reads this from the card)', sendBox), field('Status', status), field('Festive colour (Singapore calendar)', festiveChoice), wipRow, draftRow, field('Planned Instagram / Instagram Story / TikTok posting date/time (Singapore time)', scheduledDate), scheduleNote, field('Music — track + artist (edit in the app straight from the card)', musicName), field('Music link (optional)', musicLinkInput), field('Instagram Story poll', pollBoxEdit), field('Date note (optional)', dateLabel),
    field('Hook', hook), field('Caption', caption), field('Notes', notes),
    field('Targets metric', target), field('Sort order', sortOrder),
    field('Photos/reels in this post (sequence order)', mediaManager),
@@ -5719,6 +5877,34 @@ function renderItemEditForm(item) {
        finish; the bot still gates on Alison + Phoebe (2/2) and the due
        time. The planned IG/TikTok date/time above can be set before
        approval; the card schedules itself at 2/2. */
+    var pollRouteValue = pollRoute.value;
+    var pollOptionsValue = pollOptionInputs.map(function (inp) { return inp.value.trim(); })
+      .filter(function (v) { return !!v; });
+    if (pollRouteValue && !destinationChecks.igstory.checked) {
+      setBusy(form, false);
+      showBanner('Tick Instagram Story above for a poll, or set Poll route to No poll.', true);
+      return;
+    }
+    if (pollRouteValue && (!pollQuestion.value.trim() || pollOptionsValue.length < 2)) {
+      setBusy(form, false);
+      showBanner('Poll needs a question and at least 2 options.', true);
+      return;
+    }
+    if (pollRouteValue === 'link' && !pollLink.value.trim()) {
+      setBusy(form, false);
+      showBanner('Link poll needs the external poll link.', true);
+      return;
+    }
+    var pollMarkers = pollRouteValue
+      ? ' \u00b7 [poll-route:' + pollRouteValue + ']' +
+        ' \u00b7 [poll-q:' + encodeURIComponent(pollQuestion.value.trim()) + ']' +
+        pollOptionsValue.map(function (opt, i) {
+          return ' \u00b7 [poll-' + 'abcd'[i] + ':' + encodeURIComponent(opt) + ']';
+        }).join('') +
+        ' \u00b7 [poll-pos:' + pollPlacement.value + ']' +
+        (pollLink.value.trim() ? ' \u00b7 [poll-link:' + encodeURIComponent(pollLink.value.trim()) + ']' : '') +
+        (pollResult.value.trim() ? ' \u00b7 [poll-result:' + encodeURIComponent(pollResult.value.trim()) + ']' : '')
+      : '';
     var tgSendMarker = sendMode === 'scheduled'
       ? '[tg-send:' + (sendAt.value.length === 16 ? sendAt.value + ':00' : sendAt.value) + '+08:00]'
       : '[tg-send:now]';
@@ -5734,7 +5920,7 @@ function renderItemEditForm(item) {
       section: section.value, title: title.value.trim(), format: format.value.trim(),
       platform: chosenPlatform(), status: status.value.trim(),
       date_label: (scheduledDate.value ? scheduledDate.value.slice(0, 10) + (dateLabel.value.trim() ? ' · ' + dateLabel.value.trim() : '') : dateLabel.value.trim()) +
-        postAtMarker + musicMarker + musicLinkMarker +
+        postAtMarker + musicMarker + musicLinkMarker + pollMarkers +
         (platformIncludesTelegram(chosenPlatform()) ? ' · ' + tgSendMarker : '') +
         (wipCheck.checked ? ' · [wip:yes]' : '') +
         (draftCheck.checked ? ' · [draft:yes]' : '') +
@@ -8695,7 +8881,7 @@ function loadAll() {
     try { renderSiteContent(); } catch (e) { /* ditto */ }
     try { renderUpdates(); } catch (e) { /* ditto */ }
     reconcileTelegramCards();
-    autoScheduleApprovedCards().then(function () { autoPostedDueCards(); });
+    autoScheduleApprovedCards().then(function () { autoPostedDueCards(); pollReminderBanner(); });
     if (anyError) {
       showBanner('Some sections could not load yet. Anything that did load is shown on this page.', true);
     }
