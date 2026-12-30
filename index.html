@@ -586,10 +586,18 @@
   @media(max-width:520px){.card-date{display:none}.card-collapsed{padding:12px 16px!important}}
 
   #review:not([hidden]),#drafts:not([hidden]){display:flex;flex-direction:column}
-  #review .find-bar,#drafts .find-bar{order:8;margin-top:20px;opacity:.92}
-  #review .festive-bar,#drafts .festive-bar{order:9}
-  #review [data-subtab-panel="review:cards"]{order:5}
-  #drafts #draft-list{order:5}#drafts #add-my-card-drafts{order:4}
+  /* Cards first (Alison phone, 30 Dec): Final/Drafts cards sit directly
+     under the heading, above SOP, search and festive filter, so a
+     badge count can never sit over an apparently empty tab. */
+  #review>h2,#drafts>h2{order:0}
+  #review [data-subtab-panel="review:cards"]{order:1}
+  #drafts #draft-list{order:1}
+  #review .subtabs{order:2}
+  #drafts #add-my-card-drafts{order:2}#drafts #quick-add-drafts{order:3}
+  #review .final-sub{order:3}#review .sop{order:4}
+  #review .find-bar,#drafts .find-bar{order:5;margin-top:20px;opacity:.92}
+  #review .festive-bar,#drafts .festive-bar{order:6}
+  #review [data-subtab-panel="review:general"]{order:7}
 
   /* v16 v14 theme, fewer words, one section at a time */
   :root{--plum:#1E1631;--butter:#FAF1DD;--cream:#FFFDF8;--lavender:#C9B6F5;--mist:#F6F3FC;--persimmon:#FF6A3D;--muted:#756E86;--line:#EFE6F7}
@@ -807,7 +815,6 @@
     </div>
     <div class="festive-bar" data-festive-bar></div>
     <div class="subtabs" role="tablist" aria-label="review sub-sections"><button type="button" data-subtab-btn="review:cards">Ready to post</button></div>
-    <div class="subtab-panel" data-subtab-panel="review:signin" hidden>
     <div class="subtab-panel" data-subtab-panel="review:cards">
     <button id="add-my-card-final" type="button" class="add-my-card">+ Add my card</button>
     <div id="quick-add-final"></div>
@@ -3913,6 +3920,7 @@ function initTabs() {
     activeSubtabs.ideas = 'all';
     activeSubtabs.hub = 'all';
     activeSubtabs.brand = 'deck';
+    activeSubtabs.review = 'cards'; /* sign-in lives on Home; never reopen Final on a stale panel */
     ['home', 'results'].forEach(function (tab) {
       if (activeSubtabs[tab] === 'edit') delete activeSubtabs[tab];
     });
@@ -5739,12 +5747,12 @@ function renderReview() {
   });
   if (!readyCount && state.editingItemId !== '__new_review') {
     reviewList.appendChild(el('p', 'empty', (findActive() || state.festiveFilter !== 'all')
-      ? 'No final post matches your search/filters — tap Clear in Find a card above to see everything.'
+      ? 'No final post matches your search/filters — tap Clear in search below to see everything.'
       : 'No final posts yet. Add a final post, or move a ready card over from Drafts.'));
   }
   if (notFinalList && !notFinalCount) {
     notFinalList.appendChild(el('p', 'empty', (findActive() || state.festiveFilter !== 'all')
-      ? 'No draft card matches your search/filters — tap Clear in Find a card above.'
+      ? 'No draft card matches your search/filters — tap Clear in search below.'
       : 'No drafts — everything is final. Nice.'));
   }
   if (historyList && !historyCount) {
