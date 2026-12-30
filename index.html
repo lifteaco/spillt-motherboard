@@ -2851,13 +2851,13 @@ function readyCheckbox(item) {
   if (!item || item.section !== 'review') return null;
   var posted = /posted/i.test(item.status || '');
   var on = posted || isFinalTabItem(item);
-  var canTick = !!(state.isEditor && state.itemsFromDb && !posted);
+  var canTick = !!(state.isEditor && !posted); /* itemsFromDb must not lock Alison out when signed-out data load fails (30 Dec) */
   var label = el('label', 'ready-check' + (on ? ' on' : '') +
     (canTick ? '' : ' locked'));
   var box = document.createElement('input');
   box.type = 'checkbox';
   box.checked = on;
-  box.disabled = !canTick;
+  box.disabled = posted;
   box.setAttribute('aria-label', 'Ready to post \u2014 ' + item.title);
   var text = el('span', null, posted ? 'Posted \u2713' : 'Ready to post');
   text.appendChild(el('span', 'ready-sub', posted
@@ -2873,14 +2873,15 @@ function readyCheckbox(item) {
     ? 'Tick = Ready to post in Final posts. Untick = back to Drafts. Approvals stay.'
     : 'Ready to post \u2014 editors tick this';
   box.addEventListener('change', function () {
+    if (!canTick) {
+      box.checked = on;
+      showBanner('Sign in as an editor first — taking you to sign-in on Calendar home. Then tick Ready to post.', true);
+      showTab('home', { hash: true, scroll: true });
+      return;
+    }
     moveCardTab(item, !box.checked, box);
   });
-  if (!canTick && !posted) {
-    label.addEventListener('click', function () {
-      showBanner('Sign in as an editor first (sign-in pill at the top), ' +
-        'then tick Ready to post.', true);
-    });
-  }
+  label.addEventListener('click', function (event) { event.stopPropagation(); });
   return label;
 }
 function moveBackToDraftsButton(item) {
@@ -2890,7 +2891,7 @@ function moveBackToDraftsButton(item) {
   btn.title = 'Same as unticking Ready to post — approvals and comments stay attached';
   btn.addEventListener('click', function (event) {
     event.stopPropagation();
-    if (!state.isEditor || !state.itemsFromDb) {
+    if (!state.isEditor) {
       showBanner('Sign in as an editor first (sign-in pill at the top), then move this card back to Drafts.', true);
       return;
     }
@@ -4552,11 +4553,11 @@ function renderReviewItem(item) {
   applyFestiveClass(card, festiveKey);
   var wipOn = isWorkingInProgress(item);
   var wipLabel = el('label', 'wip-corner' + (wipOn ? ' on' : '') +
-    (state.isEditor && state.itemsFromDb ? '' : ' locked'));
+    (state.isEditor ? '' : ' locked'));
   var wipBox = document.createElement('input');
   wipBox.type = 'checkbox';
   wipBox.checked = wipOn;
-  wipBox.disabled = !(state.isEditor && state.itemsFromDb);
+  wipBox.disabled = !state.isEditor;
   wipBox.setAttribute('aria-label',
     'Working in progress \u2014 ' + item.title);
   wipLabel.title = state.isEditor
