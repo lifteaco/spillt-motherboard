@@ -130,6 +130,7 @@
   .carousel-slide img,.carousel-slide video{width:100%;max-height:560px;object-fit:contain;display:block;margin:0;border-radius:0}
   .carousel-badge{position:absolute;top:10px;right:10px;background:rgba(30,22,49,.85);color:#fff;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800;z-index:2}
   .carousel-seq{position:absolute;top:10px;left:10px;background:var(--persimmon);color:#fff;border-radius:999px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-weight:900;z-index:2}
+  .media-item-actions{position:absolute;right:10px;bottom:10px;z-index:3;display:flex;gap:8px}.media-item-actions button{min-height:44px;padding:9px 14px;border-radius:999px;font-weight:900;box-shadow:0 6px 18px rgba(0,0,0,.28)}.media-item-actions .media-replace-btn{background:#fff;color:var(--plum)}
   .carousel-dots{text-align:center;font-size:18px;letter-spacing:4px;color:var(--muted);line-height:1}
   /* Tap-to-load Posted videos (Alison, 28 Dec 2026): cover only until tap,
      so opening the Motherboard does not re-download big Posted files
@@ -4599,6 +4600,84 @@ function encodeMedia(list) {
   if (list.length === 1) return { media_url: list[0].url, media_type: list[0].type || '' };
   return { media_url: JSON.stringify(list), media_type: list[0].type || 'image' };
 }
+/* Per-media Delete / Replace (Alison, 30 Dec 2026): editor only,
+   confirm first, acts on that one slide only (duplicate URLs: the
+   exact occurrence tapped). Removes/swaps it on the card in the
+   database; the old file stays in storage so nothing is lost and
+   other cards using it are untouched. Fresh media list is read
+   before writing so a stale page cannot overwrite newer media. */
+function updateCardMediaOccurrence(item, renderedMedia, idx, replacement) {
+  var target = renderedMedia[idx];
+  var occurrence = renderedMedia.slice(0, idx + 1)
+    .filter(function (m) { return m.url === target.url; }).length;
+  return client.from('content_items').select('*').eq('id', item.id).single()
+    .then(function (before) {
+      if (before.error) throw before.error;
+      var list = mediaList(before.data);
+      var seen = 0, at = -1;
+      list.forEach(function (m, i) {
+        if (m.url === target.url) { seen++; if (seen === occurrence) at = i; }
+      });
+      if (at === -1) throw new Error('That media has already changed on this card \u2014 refresh and try again.');
+      if (replacement) list[at] = replacement; else list.splice(at, 1);
+      var encoded = encodeMedia(list);
+      return client.from('content_items').update(encoded).eq('id', item.id)
+        .select().single().then(function (result) {
+          if (result.error) throw result.error;
+          if (!result.data) throw new Error('card not found');
+          return { saved: result.data, list: list };
+        });
+    });
+}
+function afterMediaChange(saved, message) {
+  if (state.editingItemId === saved.id) state.editingItemId = null;
+  keepCardOnPage(saved);
+  setCardOpen(saved.id, true, false);
+  var sync = platformIncludesTelegram(saved.platform)
+    ? syncTelegramForCard(saved).catch(function () { return null; })
+    : Promise.resolve(null);
+  return sync.then(function () {
+    showBanner(message, false);
+    refreshAfterSave();
+  });
+}
+function deleteMediaItem(item, renderedMedia, idx, btn) {
+  if (!state.isEditor) { showBanner('Sign in as an editor first (sign-in pill at the top), then tap Delete.', true); return; }
+  if (!client) { showBanner('Not connected \u2014 refresh signed in and try again.', true); return; }
+  if (!window.confirm('Delete media ' + (idx + 1) + ' of ' + renderedMedia.length +
+      ' from \u201c' + item.title + '\u201d? It comes off this card only; the file stays in storage.')) return;
+  btn.disabled = true;
+  updateCardMediaOccurrence(item, renderedMedia, idx, null)
+    .then(function (out) {
+      return afterMediaChange(out.saved, 'Media ' + (idx + 1) + ' deleted from \u201c' +
+        item.title + '\u201d \u2713 ' + out.list.length + ' left on the card.');
+    })
+    .catch(function (err) { btn.disabled = false; showBanner(editorError(err), true); });
+}
+function replaceMediaItem(item, renderedMedia, idx, btn) {
+  if (!state.isEditor) { showBanner('Sign in as an editor first (sign-in pill at the top), then tap Replace.', true); return; }
+  if (!client) { showBanner('Not connected \u2014 refresh signed in and try again.', true); return; }
+  var input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm';
+  input.addEventListener('change', function () {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    if (file.size > MAX_FILE_BYTES) { showBanner('That file is over 50 MB \u2014 please use a smaller one.', true); return; }
+    if (!window.confirm('Replace media ' + (idx + 1) + ' of ' + renderedMedia.length +
+        ' on \u201c' + item.title + '\u201d with \u201c' + file.name +
+        '\u201d? Same position in the post; the old file stays in storage.')) return;
+    btn.disabled = true;
+    uploadToBucket(file, 'content').then(function (up) {
+      return updateCardMediaOccurrence(item, renderedMedia, idx,
+        { url: up.url, type: file.type.indexOf('video/') === 0 ? 'video' : 'image' });
+    }).then(function (out) {
+      return afterMediaChange(out.saved, 'Media ' + (idx + 1) + ' replaced on \u201c' +
+        item.title + '\u201d \u2713');
+    }).catch(function (err) { btn.disabled = false; showBanner(editorError(err), true); });
+  });
+  input.click();
+}
 /* Posted videos: cover only, load original only when tapped.
    Stops every Motherboard open re-downloading big Posted files. */
 function tapToLoadVideo(url, title) {
@@ -4713,6 +4792,20 @@ function renderReviewItem(item) {
         var img = document.createElement('img');
         img.className = 'media'; img.src = m.url; img.alt = item.title + ' ' + (idx + 1) + ' of ' + media.length; img.loading = 'lazy';
         slide.appendChild(img);
+      }
+      if (state.isEditor) {
+        var mediaActions = el('div', 'media-item-actions');
+        var replaceBtn = el('button', 'media-replace-btn', '\u21c4 Replace');
+        replaceBtn.type = 'button';
+        replaceBtn.setAttribute('aria-label', 'Replace media ' + (idx + 1) + ' of ' + media.length);
+        replaceBtn.addEventListener('click', function () { replaceMediaItem(item, media, idx, replaceBtn); });
+        var deleteBtn = el('button', 'danger media-delete-btn', '\ud83d\uddd1 Delete');
+        deleteBtn.type = 'button';
+        deleteBtn.setAttribute('aria-label', 'Delete media ' + (idx + 1) + ' of ' + media.length);
+        deleteBtn.addEventListener('click', function () { deleteMediaItem(item, media, idx, deleteBtn); });
+        mediaActions.appendChild(replaceBtn);
+        mediaActions.appendChild(deleteBtn);
+        slide.appendChild(mediaActions);
       }
       track.appendChild(slide);
     });
@@ -5439,8 +5532,12 @@ function renderItemEditForm(item) {
       var down = el('button', 'ghost', '\u2193'); down.type = 'button'; down.title = 'Move later';
       down.disabled = idx === mediaItems.length - 1;
       down.addEventListener('click', function () { var t = mediaItems[idx + 1]; mediaItems[idx + 1] = mediaItems[idx]; mediaItems[idx] = t; renderMediaManager(); });
-      var remove = el('button', 'danger', 'Remove'); remove.type = 'button';
-      remove.addEventListener('click', function () { mediaItems.splice(idx, 1); renderMediaManager(); });
+      var remove = el('button', 'danger', '\ud83d\uddd1 Delete'); remove.type = 'button';
+      remove.setAttribute('aria-label', 'Delete media ' + (idx + 1));
+      remove.addEventListener('click', function () {
+        if (!window.confirm('Delete media ' + (idx + 1) + ' from this card? Tap Save changes to apply; the file stays in storage.')) return;
+        mediaItems.splice(idx, 1); renderMediaManager();
+      });
       row.appendChild(up); row.appendChild(down); row.appendChild(remove);
       mediaManager.appendChild(row);
     });
