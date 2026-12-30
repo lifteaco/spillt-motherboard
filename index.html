@@ -5230,6 +5230,7 @@ function openQuickAdd(tab) {
     var platform = Object.keys(checks).filter(function (k) { return checks[k].checked; }).join(' + ');
     if (!platform) { showBanner('Tick Instagram, Instagram Story, TikTok or Telegram.', true); return; }
     setBusy(form, true);
+    var fast = false, approval = false;
     var mediaItems = [];
     files.reduce(function (chain, f) {
       return chain.then(function () {
@@ -5239,8 +5240,8 @@ function openQuickAdd(tab) {
       });
     }, Promise.resolve()).then(function () {
       var encoded = encodeMedia(mediaItems);
-      var fast = isPost && submitMode === 'fast';
-      var approval = isPost && submitMode === 'approval';
+      fast = isPost && submitMode === 'fast';
+      approval = isPost && submitMode === 'approval';
       var isFinal = fast || (!isPost && place.value === 'final');
       var whenValue = when.value;
       if (fast && whenRadios.now.checked) {
@@ -6808,7 +6809,7 @@ function renderIdeasLibrary(list) {
       var row = el('li', 'idea-row');
       row.appendChild(el('p', 'idea-meta', (p[0] || 'Ideas') + ' \u00b7 ' + (p[1] || 'Needs pick')));
       row.appendChild(el('h3', null, p[2] || 'Idea'));
-      var ideaFest = detectFestiveKey(line);
+      var ideaFest = detectFestiveKey(p.join('|'));
       if (ideaFest !== 'regular') row.appendChild(festiveBadge(ideaFest));
       if (p[3]) appendIdeaText(row, p[3]);
       if (p[4]) row.appendChild(el('p', 'idea-apply', 'Use it: ' + p[4]));
@@ -7820,6 +7821,15 @@ function alfieAskDestination(files, note) {
     alfieScroll();
   });
 }
+function refreshAfterSave() {
+  /* A render hiccup after a successful save must never report the save
+     as failed — that invites a retry and duplicates the media/card. */
+  try {
+    var p = loadAll();
+    if (p && p.catch) p.catch(function () { /* already saved */ });
+    return p;
+  } catch (e) { return Promise.resolve(); }
+}
 function alfieSubmitFile(info, dest) {
   /* info: {name, size, url, path, type}; dest: {type:'new'|'telegram'|'inbox'|'card', id?, title?}
      resolves {ok, where} or {ok:false, detail, logged}; never rejects. */
@@ -7850,14 +7860,16 @@ function alfieSubmitFile(info, dest) {
       .eq('id', dest.id).single().then(function (before) {
         if (before.error) return fallback(before.error);
         var list = mediaList(before.data);
-        list.push({ url: info.url, type: isVideo ? 'video' : (isImage ? 'image' : '') });
+        if (!list.some(function (m) { return m.url === info.url; })) {
+          list.push({ url: info.url, type: isVideo ? 'video' : (isImage ? 'image' : '') });
+        }
         var encoded = encodeMedia(list);
         return client.from('content_items')
           .update(encoded)
           .eq('id', dest.id).select().then(function (result) {
             if (result.error) return fallback(result.error);
             if (!result.data || !result.data.length) return fallback(new Error('card not found'));
-            loadAll();
+            refreshAfterSave();
             return { ok: true, where: 'Added as #' + list.length + ' to \u201C' + dest.title + '\u201D \u2713 (' + list.length + ' in this post)',
               undo: { kind: 'card-media', cardId: dest.id,
                 prevUrl: before.data.media_url || '', prevType: before.data.media_type || '',
@@ -7891,7 +7903,7 @@ function alfieSubmitFile(info, dest) {
         media_url: info.url, media_type: isVideo ? 'video' : (isImage ? 'image' : ''), sort_order: 99 };
       keepCardOnPage(savedCard);
       verifyCardInDb(savedCard);
-      loadAll().then(function () { keepCardOnPage(savedCard); });
+      refreshAfterSave().then(function () { keepCardOnPage(savedCard); });
       dest.type = 'card'; dest.id = newCardId; dest.title = baseTitle;
       return { ok: true, where: 'Uploaded straight to Motherboard \u2713 \u2014 new final-post card, this is #1. More selected files will be added to the same card in sequence.',
         undo: { kind: 'new-card', cardId: newCardId, path: info.path,
@@ -7913,7 +7925,7 @@ function alfieSubmitFile(info, dest) {
     attachment_type: info.type
   }).select().single().then(function (result) {
     if (result.error) return fallback(result.error);
-    loadAll();
+    refreshAfterSave();
     return { ok: true, where: dest.type === 'card'
       ? 'Saved as Telegram draft for Kera/editors \u2014 only editors (Alison signed in) can put it on \u201C' + dest.title + '\u201D directly.'
       : 'Uploaded straight \u2713 \u2014 saved as Telegram draft for Kera/editors.',
@@ -8374,9 +8386,9 @@ function initAskAlfie() {
 /* ---- Loading ------------------------------------------------------------ */
 function loadAll() {
   try { renderCalendar(); } catch (e) { /* grid fallback below */ }
-  renderReview();
-  renderGeneral();
-  renderSiteContent();
+  try { renderReview(); } catch (e) { /* one section must not break saves */ }
+  try { renderGeneral(); } catch (e) { /* ditto */ }
+  try { renderSiteContent(); } catch (e) { /* ditto */ }
   if (!client) {
     showBanner('This page is not connected yet. You can read the dashboard; comments, votes, and Telegram will light up once setup is done.', true);
     showEmpty($('updates-list'), 'Not connected yet.');
@@ -8447,10 +8459,10 @@ function loadAll() {
         !results[5].value.error) {
       state.igQueue = results[5].value.data || [];
     }
-    renderReview();
-    renderGeneral();
-    renderSiteContent();
-    renderUpdates();
+    try { renderReview(); } catch (e) { /* keep loading the rest */ }
+    try { renderGeneral(); } catch (e) { /* ditto */ }
+    try { renderSiteContent(); } catch (e) { /* ditto */ }
+    try { renderUpdates(); } catch (e) { /* ditto */ }
     reconcileTelegramCards();
     autoScheduleApprovedCards().then(function () { autoPostedDueCards(); });
     if (anyError) {
