@@ -681,6 +681,23 @@
   <section class="card" id="home" aria-labelledby="home-heading">
     <h2 id="home-heading">Calendar</h2>
     <p class="home-sub" id="home-subtitle">Here's the month, today, and what needs notice.</p>
+    <div class="editor-box" id="editor-box">
+      <h3>Sign-in (Alison &amp; Kera)</h3>
+      <p class="small">Alison signs in to edit everything on this page. Kera signs in to edit Telegram postings. Everyone else just needs their name on Home to vote/comment.</p>
+      <form id="editor-signin-form">
+        <label for="editor-email">Editor email</label>
+        <input id="editor-email" type="email" autocomplete="email" placeholder="you@example.com">
+        <button type="submit" class="secondary">Email me a sign-in link</button>
+      </form>
+      <p class="small status-line" id="editor-status">Not signed in as an editor.</p>
+      <div class="actions">
+        <button id="editor-signout" type="button" class="ghost" hidden>Sign out</button>
+        <button id="add-review-item" type="button" class="secondary" hidden>Add final post</button>
+        <button id="add-create-item" type="button" class="ghost" hidden>Add template</button>
+      </div>
+      <p class="small" id="items-source-note"></p>
+    </div>
+
     <div class="subtabs" role="tablist" aria-label="home sub-sections"><button type="button" data-subtab-btn="home:calendar">Calendar</button><button type="button" data-subtab-btn="home:wip">🛠 WIP <span id="wip-count"></span></button><button type="button" data-subtab-btn="home:focus">Today & focus</button><button type="button" data-subtab-btn="home:needs">Needs notice</button><button type="button" data-subtab-btn="home:updates">Updates</button><button type="button" data-subtab-btn="home:edit" class="editor-only">Edit</button></div>
     <div class="subtab-panel" data-subtab-panel="home:calendar">
     <div class="cal-controls"><button type="button" id="cal-prev" aria-label="Previous month">‹ Prev</button><button type="button" id="cal-today">Today</button><button type="button" id="cal-next" aria-label="Next month">Next ›</button></div>
@@ -789,25 +806,8 @@
       <div class="find-results" data-find-results></div>
     </div>
     <div class="festive-bar" data-festive-bar></div>
-    <div class="subtabs" role="tablist" aria-label="review sub-sections"><button type="button" data-subtab-btn="review:cards">Ready to post</button><button type="button" data-subtab-btn="review:signin">Sign-in &amp; edit</button></div>
+    <div class="subtabs" role="tablist" aria-label="review sub-sections"><button type="button" data-subtab-btn="review:cards">Ready to post</button></div>
     <div class="subtab-panel" data-subtab-panel="review:signin" hidden>
-    <div class="editor-box" id="editor-box">
-      <h3>Sign-in (Alison &amp; Kera)</h3>
-      <p class="small">Alison signs in to edit everything on this page. Kera signs in to edit Telegram postings. Everyone else just needs their name on Home to vote/comment.</p>
-      <form id="editor-signin-form">
-        <label for="editor-email">Editor email</label>
-        <input id="editor-email" type="email" autocomplete="email" placeholder="you@example.com">
-        <button type="submit" class="secondary">Email me a sign-in link</button>
-      </form>
-      <p class="small status-line" id="editor-status">Not signed in as an editor.</p>
-      <div class="actions">
-        <button id="editor-signout" type="button" class="ghost" hidden>Sign out</button>
-        <button id="add-review-item" type="button" class="secondary" hidden>Add final post</button>
-        <button id="add-create-item" type="button" class="ghost" hidden>Add template</button>
-      </div>
-      <p class="small" id="items-source-note"></p>
-    </div>
-    </div>
     <div class="subtab-panel" data-subtab-panel="review:cards">
     <button id="add-my-card-final" type="button" class="add-my-card">+ Add my card</button>
     <div id="quick-add-final"></div>
@@ -5072,7 +5072,7 @@ function closeQuickAdd() {
 function openQuickAdd(tab) {
   if (!state.isEditor) {
     showBanner('Sign in as Alison or Phoebe first, then tap + Add my card.', true);
-    showTab('review', { sub: 'signin', scroll: true });
+    showTab('home', { sub: 'calendar', scroll: true }); var eb=$('editor-box'); if(eb) eb.scrollIntoView({behavior:'smooth',block:'start'}); var ee=$('editor-email'); if(ee) ee.focus();
     return;
   }
   closeQuickAdd();
@@ -8063,13 +8063,13 @@ function alfieAnswer(raw) {
   if (has('hook')) { alfiePendingGen = 'hook'; return 'Sure \u2014 which flavour or topic? Type it below (e.g. Earl Grey, CNY pop-up, pantry break).'; }
   if (has('caption')) { alfiePendingGen = 'caption'; return 'Sure \u2014 which flavour or topic is the caption for? Type it below.'; }
   if (has('sign in', 'sign-in', 'login', 'log in', 'magic link', 'editor access', 'not an editor', 'phoebe', 'kera')) {
-    return 'Editors sign in under Final posts → Sign-in & edit (or tap the sign-in pill at the top): enter your email, tap \u201cEmail me a sign-in link\u201d, then open the link on this device. Alison\u2019s emails can edit everything; Kera\u2019s email can edit Telegram postings only. Phoebe\u2019s email is a full editor too. Everyone registered can comment and tap Approve; sign in so your approval counts under your name. Instagram/TikTok cards schedule themselves at 3/3 approval (Alison, Kera, Phoebe) for the planned date/time on the card (or next day 10:00 SGT), with music set on the card and edited straight in the app via its Open Instagram/TikTok buttons; Telegram needs only Alison and Kera (2/2).';
+    return 'Editors sign in at the top of Calendar / Home (or tap the sign-in pill at the top): enter your email, tap \u201cEmail me a sign-in link\u201d, then open the link on this device. Alison\u2019s emails can edit everything; Kera\u2019s email can edit Telegram postings only. Phoebe\u2019s email is a full editor too. Everyone registered can comment and tap Approve; sign in so your approval counts under your name. Instagram/TikTok cards schedule themselves at 3/3 approval (Alison, Kera, Phoebe) for the planned date/time on the card (or next day 10:00 SGT), with music set on the card and edited straight in the app via its Open Instagram/TikTok buttons; Telegram needs only Alison and Kera (2/2).';
   }
   if (has('delete') && has('card', 'reel', 'post')) {
     return 'Sign in as an editor, open the card, tap \u201cEdit this card\u201d, then \u201cDelete card\u201d at the bottom and confirm. Comments/votes on it stay in the database but stop showing. Editors can also delete individual comments/votes under any card.';
   }
   if (has('edit', 'change', 'add') && has('card', 'reel', 'post', 'template')) {
-    return 'Sign in as an editor (top of Posts & reels to review), then tap \u201cEdit this card\u201d on any post/reel to change title, hook, caption, status, date, notes, or replace its photo/video. \u201cAdd post/reel\u201d makes a new card. Home, Create, Ideas, Results and Brand each have their own Edit button too \u2014 everything can be changed in this site, no need to ask Alfie.';
+    return 'Sign in as an editor (top of Calendar / Home), then tap \u201cEdit this card\u201d on any post/reel to change title, hook, caption, status, date, notes, or replace its photo/video. \u201cAdd post/reel\u201d makes a new card. Home, Create, Ideas, Results and Brand each have their own Edit button too \u2014 everything can be changed in this site, no need to ask Alfie.';
   }
   if (has('video', 'trim', 'export', 'webm', 'mp4', 'cover frame', 'text overlay')) {
     return 'In Create \u2192 \u201cEdit a reel here\u201d: pick a video or load the Baking process reel, set trim start/end, add hook text (top) and caption text (bottom), preview, then Export. Export records in real time as WebM \u2014 keep the tab open. WebM is fine for review/Telegram; Alfie can convert to MP4 for Instagram/TikTok. \u201cDownload cover frame\u201d saves a PNG. Editors can save the edited video straight onto a card.';
@@ -8553,7 +8553,7 @@ function initNavGuide() {
   });
   var signinPill = $('signin-pill');
   if (signinPill) signinPill.addEventListener('click', function () {
-    showTab('review', { sub: 'signin', scroll: true });
+    showTab('home', { sub: 'calendar', scroll: true }); var eb=$('editor-box'); if(eb) eb.scrollIntoView({behavior:'smooth',block:'start'}); var ee=$('editor-email'); if(ee) ee.focus();
   });
   var addMyPost = $('add-my-card-post');
   if (addMyPost) addMyPost.addEventListener('click', function () { openQuickAdd('post'); });
