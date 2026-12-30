@@ -580,6 +580,7 @@
   .card-body>.final-actions{order:3}.card-body>.card-section:nth-child(2){order:4}
   .card-body>.card-section:nth-child(1){order:5}.card-body>.comments-under{order:6}
   .final-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+  .edit-delete-actions{display:flex;gap:10px;margin:4px 0 14px}.edit-delete-actions button{flex:1;min-height:54px;font-size:16px;font-weight:900;border-radius:16px}.card-body>.edit-delete-actions{order:0}
   .final-actions .ready-check{flex:1 1 220px;margin:0}
   .move-back-drafts{min-height:56px}
   @media(max-width:520px){.card-date{display:none}.card-collapsed{padding:12px 16px!important}}
@@ -4974,6 +4975,38 @@ function renderReviewItem(item) {
   }).length;
   var summaryTeam = schedulingApprovalFor(item);
   var summaryAt = itemDateAt(item);
+  var editDelete = el('div', 'edit-delete-actions');
+  var topEditBtn = el('button', 'secondary', state.editingItemId === item.id ? '\u271e Close edit' : '\u271e Edit');
+  topEditBtn.type = 'button';
+  topEditBtn.addEventListener('click', function () {
+    if (!state.isEditor) { showBanner('Sign in as an editor first (sign-in pill at the top), then tap Edit.', true); return; }
+    state.editingItemId = state.editingItemId === item.id ? null : item.id;
+    setCardOpen(item.id, true, false);
+    renderReview();
+    var node = $(item.id);
+    if (node) node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  var topDelBtn = el('button', 'danger', '\ud83d\uddd1 Delete');
+  topDelBtn.type = 'button';
+  topDelBtn.addEventListener('click', function () {
+    if (!state.isEditor) { showBanner('Sign in as an editor first (sign-in pill at the top), then tap Delete.', true); return; }
+    if (!window.confirm('Delete \u201c' + item.title + '\u201d? This removes the card from the Motherboard.')) return;
+    topDelBtn.disabled = true;
+    client.from('content_items').delete().eq('id', item.id).then(function (result) {
+      topDelBtn.disabled = false;
+      if (result.error) { showBanner(editorError(result.error), true); return; }
+      forgetPendingCard(item.id);
+      if (state.editingItemId === item.id) state.editingItemId = null;
+      removeTelegramForCard(item).catch(function () { return false; })
+        .then(function (removed) {
+          showBanner('Card deleted.' + (removed ? ' Its unsent Telegram copy was removed too.' : ''), false);
+          loadAll();
+        });
+    });
+  });
+  editDelete.appendChild(topEditBtn);
+  editDelete.appendChild(topDelBtn);
+  card.appendChild(editDelete);
   var finalActions = el('div', 'final-actions');
   var readyNode = readyCheckbox(item); if (readyNode) finalActions.appendChild(readyNode);
   var moveBackNode = moveBackToDraftsButton(item); if (moveBackNode) finalActions.appendChild(moveBackNode);
