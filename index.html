@@ -1218,6 +1218,7 @@
       <li><a href="https://www.instagram.com/reel/DhJ0bfnPaa5/" target="_blank" rel="noopener">19 Dec · Five flavours reel</a></li>
       <li><a href="https://www.instagram.com/p/DhG_fViGHCY/" target="_blank" rel="noopener">18 Dec · New logo carousel</a></li>
     </ol>
+    <p class="small">Final files: <a href="https://drive.google.com/drive/folders/1mdFCsS5ZJwpcBjLzFg6bK0afyHFvoIHv" target="_blank" rel="noopener">LifTea Google Drive — SpillT media / Social media posts ✅</a>. Scheduled cards move here automatically as Posted after their time; Alfie uploads the final file there.</p>
     <h3>Posted cards</h3>
     <div id="history-list"></div>
     <div id="history-telegram"></div>
@@ -3546,6 +3547,52 @@ function autoScheduleApprovedCards() {
   return chain.then(function () {
     autoScheduleRunning = false;
     if (changed) { renderReview(); renderSiteContent(); }
+  });
+}
+
+/* Scheduled -> Posted -> History (Alison, 30 Dec 2026): once a scheduled
+   card's time has passed, it leaves Final, status becomes Posted, it
+   shows in History and the calendar gets its green posted tick.
+   Guards so nothing false-posts: editor session + live database only,
+   status Scheduled, final media on card, explicit [post-at:] time in
+   the past, Alison+Phoebe approved or Alison Override/fast-lane.
+   Blocked/no-media/not-approved cards (e.g. CNY teaser) never flip.
+   Alfie's 30-min check uploads the final file to LifTea Drive
+   "SpillT media / Social media posts" and records it — the website
+   itself has no Drive sign-in. */
+var autoPostedRunning = false;
+function autoPostedDueCards() {
+  if (!client || autoPostedRunning || !state.isEditor || !state.itemsFromDb) return Promise.resolve();
+  var now = Date.now(), jobs = [];
+  allItems().forEach(function (item) {
+    if (!item || item.section !== 'review' || item.status !== 'Scheduled') return;
+    if (!item.media_url || isDraftCard(item)) return;
+    var marker = markerValue(item, 'post-at');
+    if (!marker) return;
+    var at = new Date(marker);
+    if (isNaN(at.getTime()) || at.getTime() > now) return;
+    if (!teamApprovalFor(item).allApproved) return;
+    jobs.push(item);
+  });
+  if (!jobs.length) return Promise.resolve();
+  autoPostedRunning = true;
+  var chain = Promise.resolve(), changed = [];
+  jobs.forEach(function (item) {
+    chain = chain.then(function () {
+      return client.from('content_items').update({ status: 'Posted' })
+        .eq('id', item.id).select().single()
+        .then(function (result) {
+          if (!result.error && result.data) { Object.assign(item, result.data); changed.push(item.title); }
+        }).catch(function () {});
+    });
+  });
+  return chain.then(function () {
+    autoPostedRunning = false;
+    if (changed.length) {
+      renderReview(); renderCalendar(); renderUpdates();
+      showBanner('Posted — moved to History, calendar ticked: ' + changed.join(', ') +
+        '. Alfie uploads the final file to LifTea Drive Social media posts.', false);
+    }
   });
 }
 function effectiveTelegramSendInfo(posting, linkedCard) {
@@ -8382,7 +8429,7 @@ function loadAll() {
     renderSiteContent();
     renderUpdates();
     reconcileTelegramCards();
-    autoScheduleApprovedCards();
+    autoScheduleApprovedCards().then(function () { autoPostedDueCards(); });
     if (anyError) {
       showBanner('Some sections could not load yet. Anything that did load is shown on this page.', true);
     }
