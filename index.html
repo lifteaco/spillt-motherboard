@@ -1419,8 +1419,8 @@ var SEEDED_CARDS = [
     target_metric: '', media_url: '', media_type: '', sort_order: 9 },
   { id: 'pitch-flavour-story-2026-12-28', section: 'review',
     title: 'Pitch flavour \u2014 Story (hand stamp)', format: 'Story',
-    platform: 'Instagram Story', status: 'Idea',
-    date_label: '2026-12-28 \u00b7 Pitch flavour today \u00b7 [draft:yes]',
+    platform: 'Instagram Story', status: 'Scheduled',
+    date_label: '2026-12-28 \u00b7 Pitch flavour today \u00b7 [post-at:2026-12-28T14:30:00+08:00]',
     hook: 'My flavour pitch is\u2026', caption: 'My flavour pitch is\u2026',
     notes: 'Story question sticker: My flavour pitch is\u2026 Viewers type their flavour pitch in the sticker. Phoebe directed story + post today 28 Dec. Approvals needed Alison + Kera + Phoebe 3/3 before posting. Nothing post until 3/3.',
     target_metric: 'Comments',
@@ -1428,8 +1428,8 @@ var SEEDED_CARDS = [
     media_type: 'video', sort_order: 10 },
   { id: 'pitch-flavour-reel-2026-12-28', section: 'review',
     title: 'Pitch flavour \u2014 Reel (CNY lion)', format: 'Reel',
-    platform: 'Instagram + TikTok', status: 'Idea',
-    date_label: '2026-12-28 \u00b7 Pitch flavour today \u00b7 [draft:yes]',
+    platform: 'Instagram + TikTok', status: 'Scheduled',
+    date_label: '2026-12-28 \u00b7 Pitch flavour today \u00b7 [post-at:2026-12-28T10:00:00+08:00]',
     hook: 'Salty Earl and Chocognito are staying. What should join them?',
     caption: "Salty Earl and Chocognito are staying. What should join them? Pitch us a flavour for 2027. Puns welcome. We'll read every single one. CNY waitlist: link in bio.",
     notes: 'Phoebe caption verbatim. Before posting confirm CNY waitlist link is actually in bio (not verified). Approvals needed Alison + Kera + Phoebe 3/3 before posting. Nothing post until 3/3; verify live after posting, do not trust Posted card alone.',
@@ -3798,6 +3798,15 @@ function showSubtab(tab, sub) {
 function showTab(tab, opts) {
   opts = opts || {};
   if (tab === 'calendar') tab = 'home'; if (tab === 'final') tab = 'review'; if (TAB_IDS.indexOf(tab) === -1) tab = 'home';
+  /* A festive/search filter tapped on one tab must never make another
+     tab look empty (Christmas tag hid Final + History, 30 Dec 2026).
+     Entering Final/Drafts/History always starts unfiltered; search
+     inside the tab still works after that. */
+  if ((tab === 'review' || tab === 'drafts' || tab === 'history') &&
+      (state.festiveFilter !== 'all' || findActive())) {
+    clearFindFilters();
+    try { renderFestiveBars(); renderReview(); renderTelegram(); } catch (e) {}
+  }
   activeTab = tab;
   TAB_IDS.forEach(function (id) {
     var section = $(id);
