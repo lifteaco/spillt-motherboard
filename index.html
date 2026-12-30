@@ -763,6 +763,9 @@
     <div class="stats" id="home-stats"></div>
     <p id="home-working"></p>
     <p class="small" id="home-tiktok-note"></p>
+    <h3>Results — past posts</h3>
+    <div class="grid" id="results-grid"></div>
+    <div id="edit-results" class="editor-only"></div>
     </div>
     <div class="subtab-panel" data-subtab-panel="home:needs" hidden>
     <h3>Needs your review</h3>
@@ -990,17 +993,6 @@
     </div>
   </section>
 
-  <section class="card" id="results" aria-labelledby="results-heading">
-    <h2 id="results-heading">Results</h2>
-    <div class="subtabs" role="tablist" aria-label="results sub-sections"><button type="button" data-subtab-btn="results:numbers">Numbers</button><button type="button" data-subtab-btn="results:edit" class="editor-only">Edit</button></div>
-    <div class="subtab-panel" data-subtab-panel="results:numbers">
-    <div class="grid" id="results-grid"></div>
-    </div>
-    <div class="subtab-panel" data-subtab-panel="results:edit" hidden>
-    <h3>Edit Results</h3>
-    <div id="edit-results"></div>
-    </div>
-  </section>
 
   <section class="card" id="brand" aria-labelledby="brand-heading">
     <h2 id="brand-heading">Brand kit — full brand deck</h2>
@@ -1254,7 +1246,7 @@
       <button type="button" data-go-tab="plan">Plan<span>Posting order</span></button>
       <button type="button" data-go-tab="create">Create<span>Templates, checklist, simple video editor</span></button>
       <button type="button" data-go-tab="history">🕘 History<span>Posted — tap to review again</span></button>
-      <button type="button" data-go-tab="results">Results<span>Followers and past post numbers</span></button>
+      <button type="button" data-go-tab="home" data-go-sub="focus">Results<span>Followers and past post numbers — in Today &amp; focus</span></button>
       <button type="button" data-go-tab="brand">Brand kit<span>Original logo, colours, fonts, flavours, voice</span></button>
       <button type="button" id="more-guide">🧭 Guide<span>How the Motherboard works</span></button>
       <button type="button" id="nav-guide-btn">🧭 How to navigate<span>Step-by-step tour</span></button>
@@ -1674,7 +1666,13 @@ function siteVal(key) {
   var over = state.siteContent[key] || {};
   var out = {};
   Object.keys(base).forEach(function (k) { out[k] = base[k]; });
-  Object.keys(over).forEach(function (k) { out[k] = over[k]; });
+  Object.keys(over).forEach(function (k) {
+    var v = over[k];
+    /* An empty saved list/text must never blank a page (Results etc.) —
+       keep the built-in content until real content is saved. */
+    if ((Array.isArray(v) && !v.length) || v === '' || v === null) return;
+    out[k] = v;
+  });
   /* Follower counts (Alison, 23 Dec 2026): the saved Home row predates
      the TikTok/Telegram/following fields and still carries the old IG
      seed (114 / 40 following). Until an editor saves Home with the new
@@ -3821,7 +3819,7 @@ function flashTarget(node) {
   window.setTimeout(function () { node.classList.remove('jump-highlight'); }, 2300);
 }
 /* ---- Tabs + sub-tabs: one section at a time ---------------------------- */
-var TAB_IDS = ['post', 'home', 'review', 'drafts', 'plan', 'create', 'ideas', 'hub', 'results', 'brand', 'telegram', 'history', 'more'];
+var TAB_IDS = ['post', 'home', 'review', 'drafts', 'plan', 'create', 'ideas', 'hub', 'brand', 'telegram', 'history', 'more'];
 var activeTab = 'post';
 var activeSubtabs = {};
 function saveTabState() {
@@ -3851,7 +3849,9 @@ function showSubtab(tab, sub) {
 }
 function showTab(tab, opts) {
   opts = opts || {};
-  if (tab === 'calendar') tab = 'home'; if (tab === 'final') tab = 'review'; if (TAB_IDS.indexOf(tab) === -1) tab = 'home';
+  if (tab === 'calendar') tab = 'home'; if (tab === 'final') tab = 'review';
+  if (tab === 'results') { tab = 'home'; opts.sub = opts.sub || 'focus'; } /* Results consolidated into Today & focus */
+  if (TAB_IDS.indexOf(tab) === -1) tab = 'home';
   /* A festive/search filter tapped on one tab must never make another
      tab look empty (Christmas tag hid Final + History, 30 Dec 2026).
      Entering Final/Drafts/History always starts unfiltered; search
@@ -3871,7 +3871,14 @@ function showTab(tab, opts) {
     link.classList.toggle('active', link.getAttribute('data-tab') === navTab);
   });
   if (opts.sub) showSubtab(tab, opts.sub);
-  else if (activeSubtabs[tab]) showSubtab(tab, activeSubtabs[tab]);
+  else {
+    /* Entering a page always lands on its content panel, never a
+       remembered Edit/Add panel that looks empty (Results/Telegram). */
+    var DEFAULT_SUB = { home: 'calendar', review: 'cards', create: 'all',
+      ideas: 'all', hub: 'all', brand: 'deck', telegram: 'tracker' };
+    if (DEFAULT_SUB[tab]) showSubtab(tab, DEFAULT_SUB[tab]);
+    else if (activeSubtabs[tab]) showSubtab(tab, activeSubtabs[tab]);
+  }
   saveTabState();
   if (opts.hash) {
     try { window.history.pushState(null, '', '#' + tab); } catch (e) { /* ignore */ }
@@ -3921,7 +3928,8 @@ function initTabs() {
     activeSubtabs.hub = 'all';
     activeSubtabs.brand = 'deck';
     activeSubtabs.review = 'cards'; /* sign-in lives on Home; never reopen Final on a stale panel */
-    ['home', 'results'].forEach(function (tab) {
+    delete activeSubtabs.results;
+    ['home'].forEach(function (tab) {
       if (activeSubtabs[tab] === 'edit') delete activeSubtabs[tab];
     });
     /* Always land on Home on a fresh open — foolproof, no surprise tab. */
@@ -5615,7 +5623,13 @@ function renderPlan() {
   var list = $('plan-list');
   if (!list) return;
   clear(list);
-  itemsIn('review').forEach(function (item) {
+  var planItems = itemsIn('review');
+  if (!planItems.length) {
+    var emptyLi = document.createElement('li');
+    emptyLi.textContent = 'Cards are loading — tap Refresh latest in More if this stays empty.';
+    list.appendChild(emptyLi);
+  }
+  planItems.forEach(function (item) {
     var li = document.createElement('li');
     var a = document.createElement('a');
     linkToTarget(a, item.id);
@@ -6689,6 +6703,7 @@ function renderSiteContent() {
     if ((parts[2] || '').trim()) tile.appendChild(el('p', 'small', parts[2].trim()));
     grid.appendChild(tile);
   });
+  if (!grid.children.length) grid.appendChild(el('p', 'empty', 'No results saved yet.'));
 
   var brand = siteVal('brand');
   $('brand-intro').textContent = brand.intro || '';
@@ -8636,7 +8651,8 @@ function initNavGuide() {
   });
   document.querySelectorAll('[data-go-tab]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      showTab(btn.getAttribute('data-go-tab'), { hash: true, scroll: true });
+      showTab(btn.getAttribute('data-go-tab'),
+        { hash: true, scroll: true, sub: btn.getAttribute('data-go-sub') || undefined });
     });
   });
   var signinPill = $('signin-pill');
