@@ -2370,6 +2370,15 @@ function platformIncludesIgStory(platform) {
 function platformIncludesTelegram(platform) {
   return platformDestinations(platform).telegram;
 }
+function platformWithoutTelegram(platform) {
+  var dest = platformDestinations(platform);
+  var parts = [];
+  if (dest.instagram) parts.push('Instagram');
+  if (dest.igstory) parts.push('Instagram Story');
+  if (dest.tiktok) parts.push('TikTok');
+  if (dest.other) parts.push(dest.other);
+  return parts.join(' + ');
+}
 function telegramCardMarker(itemId) { return ' [card:' + itemId + ']'; }
 function linkedCardId(posting) {
   var m = /\[card:([^\]]+)\]\s*$/.exec(String((posting && posting.title) || ''));
@@ -3774,13 +3783,76 @@ function removeTelegramForCard(item) {
       var removable = (result.data || []).filter(function (p) { return p.status !== 'posted'; });
       if (!removable.length) return false;
       return Promise.all(removable.map(function (p) {
-        return client.from('telegram_postings').delete().eq('id', p.id);
-      })).then(function () {
-        var ids = removable.map(function (p) { return p.id; });
+        return client.from('telegram_postings').delete().eq('id', p.id).select();
+      })).then(function (results) {
+        /* Row-level security can make a delete affect 0 rows without an
+           error. Only call it removed when the database returns rows. */
+        var ids = [];
+        results.forEach(function (r) {
+          if (r.error) throw r.error;
+          (r.data || []).forEach(function (row) { ids.push(row.id); });
+        });
+        if (!ids.length) throw new Error('Telegram copy was not deleted — sign in as an editor and try again.');
         state.postings = state.postings.filter(function (p) { return ids.indexOf(p.id) === -1; });
         return true;
       });
     });
+}
+function deleteTelegramPosting(posting) {
+  /* Delete posting must stick. A card-linked copy is recreated by
+     reconcileTelegramCards() while Telegram stays ticked on its card,
+     so untick Telegram on the card first, then delete every linked
+     copy and verify the database actually returned deleted rows.
+     This removes the Motherboard posting only; a message already sent
+     to Telegram is removed with "Undo sent — delete from Telegram". */
+  if (!client || !posting) return Promise.reject(new Error('Not connected.'));
+  var cardId = linkedCardId(posting);
+  var item = cardId ? itemById(cardId) : null;
+  var originalPlatform = item ? item.platform : null;
+  var untick = Promise.resolve(false);
+  if (item && platformIncludesTelegram(item.platform)) {
+    if (!state.isEditor) {
+      return Promise.reject(new Error('This Telegram posting is linked to a card. Alison or Phoebe must delete it so Telegram can be unticked on the card — otherwise Motherboard recreates it.'));
+    }
+    untick = client.from('content_items')
+      .update({ platform: platformWithoutTelegram(item.platform) })
+      .eq('id', item.id).select().single()
+      .then(function (result) {
+        if (result.error) throw result.error;
+        if (!result.data || platformIncludesTelegram(result.data.platform)) {
+          throw new Error('Telegram could not be unticked on the linked card, so the posting was not deleted.');
+        }
+        item.platform = result.data.platform;
+        return true;
+      });
+  }
+  return untick.then(function (unticked) {
+    var query = client.from('telegram_postings').delete();
+    query = cardId ? query.ilike('title', '%[card:' + cardId + ']%') : query.eq('id', posting.id);
+    return query.select().then(function (result) {
+      if (result.error) throw result.error;
+      var deleted = result.data || [];
+      if (!deleted.length) {
+        throw new Error('Nothing was deleted — the database returned no deleted posting. Check you are signed in as ' +
+          ((state.user && state.user.email) || 'an editor') + ' and try again.');
+      }
+      var ids = deleted.map(function (row) { return row.id; });
+      state.postings = state.postings.filter(function (p) { return ids.indexOf(p.id) === -1; });
+      if (state.editingTelegramId && ids.indexOf(state.editingTelegramId) !== -1) {
+        state.editingTelegramId = null;
+      }
+      return { deleted: deleted.length, unticked: unticked };
+    }).catch(function (err) {
+      if (!unticked || !item) throw err;
+      /* Put the card back as it was if the posting delete failed. */
+      return client.from('content_items').update({ platform: originalPlatform })
+        .eq('id', item.id).select().single()
+        .then(function (restore) {
+          if (!restore.error && restore.data) item.platform = restore.data.platform;
+          throw err;
+        }, function () { throw err; });
+    });
+  });
 }
 function syncTelegramApprovalStatus(item) {
   /* After a vote, flip the linked Telegram copy draft <-> ready.
@@ -6725,13 +6797,22 @@ function renderTelegram() {
       var delTgBtn = el('button', 'danger', 'Delete posting');
       delTgBtn.type = 'button';
       delTgBtn.addEventListener('click', function () {
-        if (!window.confirm('Delete Telegram posting “' + displayTelegramTitle(p) + '”?')) return;
+        var linked = !!linkedCardId(p);
+        if (!window.confirm('Delete Telegram posting “' + displayTelegramTitle(p) + '” from Motherboard?' +
+          (linked ? ' Telegram will also be unticked on its card so Motherboard does not recreate it.' : '') +
+          (p.status === 'posted' ? ' This does not delete the message already sent in Telegram — use Undo sent for that.' : ''))) return;
         delTgBtn.disabled = true;
-        client.from('telegram_postings').delete().eq('id', p.id).then(function (result) {
-          delTgBtn.disabled = false;
-          if (result.error) { showBanner(editorError(result.error), true); return; }
-          showBanner('Telegram posting deleted.', false);
+        delTgBtn.textContent = 'Deleting…';
+        deleteTelegramPosting(p).then(function (result) {
+          showBanner('Telegram posting deleted' +
+            (result.deleted > 1 ? ' (' + result.deleted + ' linked copies)' : '') +
+            (result.unticked ? ' — Telegram unticked on its card, so it will not reappear.' : '.'), false);
+          renderTelegram();
           loadAll();
+        }).catch(function (err) {
+          delTgBtn.disabled = false;
+          delTgBtn.textContent = 'Delete posting';
+          showBanner('Delete did not go through: ' + editorError(err), true);
         });
       });
       actions.appendChild(delTgBtn);
