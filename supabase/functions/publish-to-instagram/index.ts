@@ -1,7 +1,7 @@
 // SpillT Motherboard — direct Instagram auto-publish.
 // Deploy in Supabase Edge Functions as "publish-to-instagram".
 //
-// Alison's rule (23 Dec 2026): once Alison + Phoebe have approved (2 of 3, Kera notified) or fast lane, Motherboard itself queues it and
+// Alison's rule (23 Dec 2026): once Alison + Phoebe have approved (2/2; Kera not needed), liftea.co@gmail.com has overridden, or fast lane, Motherboard itself queues it and
 // publishes at the card time to @spill.t.co. Music named on the card is
 // attached to the post via Meta's Instagram Audio API (Facebook Login
 // route only) — never baked into the video, and never silently dropped:
@@ -39,11 +39,10 @@ const EDITORS = [
   "alisonhengzl@gmail.com",
   "l.puayboon@gmail.com",
 ];
-// 3/3 gate: latest vote per person wins; undo rows are needs_changes
+// Alison + Phoebe 2/2 gate (31 Dec 2026; Kera votes do not count): latest vote per person wins; undo rows are needs_changes
 // with an [undo-vote] note and count as no vote.
 const TEAM_APPROVERS: Record<string, string[]> = {
   Alison: ["alison", "alison heng", "liftea", "liftea co"],
-  Kera: ["kera", "chia yi", "cy", "l chiayee", "lchiayee"],
   Phoebe: ["phoebe", "phoebe loh", "phoebe loh puay boon", "puay boon", "l puayboon"],
 };
 
@@ -174,7 +173,7 @@ Deno.serve(async (req) => {
       const approved = Object.keys(TEAM_APPROVERS)
         .filter((n) => latest[n] === "approve");
       // Alison admin override (24 Dec 2026): latest [approval-override:on]
-      // marker by Alison unlocks the 3/3 gate; a later needs-changes/undo
+      // marker by Alison unlocks the 2/2 gate; a later needs-changes/undo
       // vote clears it. Votes themselves are untouched.
       let overrideActive = false;
       for (const c of comments || []) {
@@ -196,8 +195,27 @@ Deno.serve(async (req) => {
         }
         break;
       }
+      // liftea.co@gmail.com override (31 Dec 2026): Alison approve vote
+      // stamped [liftea-override] unlocks alone unless later cleared.
+      const lifteaVote = (votes || []).find((v: any) =>
+        (v.item === item.id || v.item === item.title) &&
+        v.vote === "approve" && canonicalApprover(v.author_name) === "Alison" &&
+        String(v.note || "").includes("[liftea-override]"));
+      let lifteaOverride = false;
+      if (lifteaVote) {
+        const at = new Date(lifteaVote.created_at).getTime();
+        lifteaOverride = !(votes || []).some((v: any) =>
+          (v.item === item.id || v.item === item.title) &&
+          v.vote === "needs_changes" &&
+          new Date(v.created_at).getTime() > at);
+        if (lifteaOverride) {
+          const t = new Date(lifteaVote.created_at);
+          if (!isNaN(t.getTime()) &&
+              (!finalApprovalAt || t > finalApprovalAt)) finalApprovalAt = t;
+        }
+      }
       return {
-        allApproved: (approved.includes('Alison') && approved.includes('Phoebe')) || overrideActive || /\[fastlane:/.test(String(item.date_label || '')),
+        allApproved: (approved.includes('Alison') && approved.includes('Phoebe')) || overrideActive || lifteaOverride || /\[fastlane:/.test(String(item.date_label || '')),
         approved,
         finalApprovalAt,
       };
@@ -224,7 +242,7 @@ Deno.serve(async (req) => {
         if (existing && ["queued", "blocked_not_connected"].includes(existing.status)) {
           await admin.from("instagram_publish_queue")
             .update({ status: "cancelled",
-              last_error: "Approval/media/caption no longer complete (3/3 gate)." })
+              last_error: "Approval/media/caption no longer complete (Alison + Phoebe 2/2 / liftea override gate)." })
             .eq("id", existing.id).eq("status", existing.status);
           (summary.cancelled as string[]).push(item.id);
         }
@@ -259,7 +277,7 @@ Deno.serve(async (req) => {
         if (!error) (summary.queued as string[]).push(item.id);
       } else if (["queued", "blocked_not_connected", "cancelled"].includes(existing.status)) {
         // Refresh snapshot while still unpublished; cancelled rows only
-        // re-queue when the card is 3/3 eligible again.
+        // re-queue when the card is Alison + Phoebe eligible again.
         await admin.from("instagram_publish_queue").update({
           status: token && igUserId ? "queued" : "blocked_not_connected",
           ...snapshot,
@@ -312,12 +330,12 @@ Deno.serve(async (req) => {
       };
 
       try {
-        // Re-check the 3/3 gate + snapshot at publish time: an undo in
+        // Re-check the Alison + Phoebe gate + snapshot at publish time: an undo in
         // the last minute must stop this publish.
         const { data: item } = await admin.from("content_items")
           .select("*").eq("id", row.card_id).maybeSingle();
         if (!item || !approval(item).allApproved) {
-          await fail("cancelled", "3/3 approval no longer complete at publish time.");
+          await fail("cancelled", "Alison + Phoebe approval / liftea override no longer complete at publish time.");
           continue;
         }
         const media = mediaList(item);

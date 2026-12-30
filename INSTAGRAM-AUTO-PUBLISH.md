@@ -1,7 +1,7 @@
 # Direct Instagram auto-publish — setup
 
-Alison approved 23 Dec 2026: Motherboard itself queues 3/3-approved
-Instagram cards (Alison + Kera + Phoebe) and publishes them at the card
+Alison approved 23 Dec 2026: Motherboard itself queues Alison + Phoebe-approved (2/2, or liftea.co@gmail.com override)
+Instagram cards and publishes them at the card
 time to **@spill.t.co**, with named music attached to the post via
 Meta's Instagram Audio API (not baked into the video). Undo /
 needs-changes before publish cancels the queue. Telegram and TikTok are
@@ -12,7 +12,7 @@ unchanged. Free only: Supabase free + Meta's free API.
 1. `instagram_publish_queue` (one row per card, ever) holds the queue.
 2. `publish-to-instagram` Edge Function reconciles cards + votes every
    minute (pg_cron + pg_net), queues eligible cards, cancels rows whose
-   3/3 approval/media/caption is no longer complete, and publishes due
+   Alison + Phoebe approval (or liftea override)/media/caption is no longer complete, and publishes due
    rows: create container → poll `FINISHED` → `media_publish`.
    Instagram's API has no future-schedule field, so this backend queue
    is the scheduler.

@@ -15,14 +15,14 @@ const cors = {
 };
 // Alison + Phoebe (full editors) + Kera (Telegram-only editor) may auto-post.
 const TELEGRAM_EDITORS = ["liftea.co@gmail.com", "alisonhengzl@gmail.com", "l.puayboon@gmail.com", "lchiayee8@gmail.com"];
-// Telegram approval gate (Alison, 23 Dec 2026): a posting synced from a
-// card (title ends with [card:<id>]) may only be sent once Alison and
-// Kera have approved that card (2/2). Phoebe is NOT required for
-// Telegram (she is only part of the 3/3 Instagram/TikTok gate on the
-// page). Latest vote per person wins.
+// Telegram approval gate (Alison, 31 Dec 2026): approvals are Alison +
+// Phoebe only (2/2) on every platform including Telegram; Kera is not
+// needed and her votes do not count. liftea.co@gmail.com overrides all
+// approvals ([liftea-override] approve vote or Override marker).
+// Latest vote per person wins.
 const TEAM_APPROVERS: Record<string, string[]> = {
   Alison: ["alison", "alison heng", "liftea", "liftea co"],
-  Kera: ["kera", "chia yi", "cy", "l chiayee", "lchiayee"],
+  Phoebe: ["phoebe", "phoebe loh", "phoebe loh puay boon", "puay boon", "l puayboon"],
 };
 // Send timing lives ON THE CARD (Alison, 23 Dec 2026): the card's
 // date_label ends with [tg-send:now] or [tg-send:<ISO +08:00>]. The bot
@@ -211,7 +211,7 @@ Deno.serve(async (req) => {
     // beside the ready/pinned loop, both claiming the 09:00 schedule).
     if (posting.status !== "ready") return json({ error: "draft_not_ready" }, 409);
 
-    // Card-synced postings: enforce Alison + Kera approval (2/2) and the
+    // Card-synced postings: enforce Alison + Phoebe approval (2/2), or liftea override and the
     // card's scheduled/post-straight-away timing server-side too, so the
     // bot cannot send early or before both approve.
     const cardMatch = /\[card:([^\]]+)\]\s*$/.exec(String(posting.title || ""));
@@ -232,6 +232,18 @@ Deno.serve(async (req) => {
       }
       const approved = Object.keys(TEAM_APPROVERS)
         .filter((name) => latest[name] === "approve");
+      // liftea.co@gmail.com override (31 Dec 2026): an Alison approve
+      // vote stamped [liftea-override] unlocks alone, unless a later
+      // needs-changes/undo vote clears it.
+      const lifteaVote = (votes || []).find((v: any) =>
+        v.vote === "approve" && canonicalApprover(v.author_name) === "Alison" &&
+        String(v.note || "").includes("[liftea-override]"));
+      let lifteaOverride = false;
+      if (lifteaVote) {
+        const at = new Date(lifteaVote.created_at).getTime();
+        lifteaOverride = !(votes || []).some((v: any) =>
+          v.vote === "needs_changes" && new Date(v.created_at).getTime() > at);
+      }
       // Alison admin override (24 Dec 2026): latest [approval-override:on]
       // marker by Alison in team_comments unlocks the 2/2 gate; a later
       // needs-changes/undo vote clears it. Votes themselves are untouched.
@@ -256,7 +268,7 @@ Deno.serve(async (req) => {
           break;
         }
       }
-      if (!overrideActive &&
+      if (!overrideActive && !lifteaOverride &&
           approved.length < Object.keys(TEAM_APPROVERS).length) {
         return json({
           error: "approval_required",

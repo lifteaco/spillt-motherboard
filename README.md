@@ -13,7 +13,7 @@ TikTok @spillt.co · Telegram [t.me/spillt_thetea](https://t.me/spillt_thetea)
   last visit, shown when you open the page.
 - **Comments** — topic + comment, latest first.
 - **Approval votes** — vote Approve / Needs changes on a post or idea, with
-  counts. Nothing actually posts without Alison or Kera's okay.
+  counts. Nothing actually posts without Alison + Phoebe approval (2/2) or a liftea.co@gmail.com override. Kera's approval is not needed.
 - **Telegram postings tracker** — Kera tracks announcements (title, exact
   text, date, draft / ready / posted, pinned) with an optional photo, video,
   or PDF upload, a copy-text button, status buttons, and filters.

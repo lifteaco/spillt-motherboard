@@ -4,7 +4,7 @@
 --
 -- How it works: the publish-to-instagram Edge Function reconciles this
 -- queue every minute (pg_cron below): a card ticked Instagram with
--- Alison + Kera + Phoebe latest votes all "approve" (3/3), final media
+-- Alison + Phoebe latest votes "approve" (2/2) or liftea.co@gmail.com override, final media
 -- and a caption is queued for its [post-at:] time (or next day 10:00 SGT
 -- from final approval). Undo / needs-changes cancels the queue row
 -- before publish. At the due time the function publishes to
