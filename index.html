@@ -1207,6 +1207,18 @@
   <section class="card" id="history" aria-labelledby="history-heading" hidden>
     <h2 id="history-heading">History</h2>
     <p class="small">Posted. Tap a title to review again.</p>
+    <h3>Instagram past posts — @spill.t.co</h3>
+    <p class="small">Checked 30 Dec 2026: these are live on Instagram, not deleted. Newest first.</p>
+    <ol class="plan-list">
+      <li><a href="https://www.instagram.com/reel/Dhe3qfepNKf/" target="_blank" rel="noopener">28 Dec · Pitch flavour — hand stamp reel</a></li>
+      <li><a href="https://www.instagram.com/reel/DhaL6jfv_Kj/" target="_blank" rel="noopener">26 Dec · Baking day reel — one clip, well-fed cookie rack</a></li>
+      <li><a href="https://www.instagram.com/reel/DhWjEWGkapV/" target="_blank" rel="noopener">25 Dec · Merry Christmas reel</a></li>
+      <li><a href="https://www.instagram.com/reel/DhVB9_Lva_A/" target="_blank" rel="noopener">24 Dec · Baking process reel — sold out</a></li>
+      <li><a href="https://www.instagram.com/p/DhK2obpkhwt/" target="_blank" rel="noopener">20 Dec · Christmas orders wrapped carousel</a></li>
+      <li><a href="https://www.instagram.com/reel/DhJ0bfnPaa5/" target="_blank" rel="noopener">19 Dec · Five flavours reel</a></li>
+      <li><a href="https://www.instagram.com/p/DhG_fViGHCY/" target="_blank" rel="noopener">18 Dec · New logo carousel</a></li>
+    </ol>
+    <h3>Posted cards</h3>
     <div id="history-list"></div>
     <div id="history-telegram"></div>
   </section>
@@ -1323,7 +1335,7 @@ var state = { comments: [], votes: [], postings: [], igQueue: [], telegramFilter
 /* ---- Review items: comment topic / vote item = exact title ------------- */
 var REVIEW_ITEMS = [
   { id: 'review-1', title: 'Baking process reel', format: 'Reel', platform: 'Instagram + TikTok',
-    status: 'Edited · ready to post 21 Dec', statusClass: 'edited', dateLabel: 'Ready to post — edited 21 Dec',
+    status: 'Posted', statusClass: 'posted', dateLabel: '2026-12-24 · Posted on Instagram',
     hook: "Tea's in the dough. The rest is between us.",
     caption: "Tea's in the dough. The rest is between us. Don't eat this alone.",
     notes: 'Silent cut — add trending audio in Instagram/TikTok when posting.',
@@ -1399,6 +1411,12 @@ function builtinItems() {
    database rows (edit / Ready / WIP saves upsert the full card). They sit
    in Drafts at 0/3; nothing posts until Alison + Kera + Phoebe approve. */
 var SEEDED_CARDS = [
+  { id: 'item-mxywrw6i64cu', section: 'review', title: 'Merry Christmas',
+    format: 'Reel', platform: 'Instagram + TikTok', status: 'Posted',
+    date_label: '2026-12-25 \u00b7 Posted on Instagram',
+    hook: '', caption: 'Merry Christmas from SpillT.',
+    notes: 'Live on Instagram: https://www.instagram.com/reel/DhWjEWGkapV/ — seeded here so History never looks empty when live data cannot load signed-out. Database copy wins when it loads.',
+    target_metric: '', media_url: '', media_type: '', sort_order: 9 },
   { id: 'pitch-flavour-story-2026-12-28', section: 'review',
     title: 'Pitch flavour \u2014 Story (hand stamp)', format: 'Story',
     platform: 'Instagram Story', status: 'Idea',
@@ -5654,9 +5672,11 @@ function renderReview() {
   }
   var readyCount = 0, notFinalCount = 0, historyCount = 0;
   findSortItems(itemsIn('review')).forEach(function (item) {
+    /* History always shows every posted card — festive/search filters
+       must never make past posts look deleted (Alison, 30 Dec 2026). */
+    if (isPostedItem(item)) { historyCount++; if (historyList) historyList.appendChild(renderReviewItem(item)); return; }
     if ((!festiveMatches(festiveKeyForItem(item)) || !findMatchesItem(item)) &&
         state.editingItemId !== item.id) return;
-    if (isPostedItem(item)) { historyCount++; if (historyList) historyList.appendChild(renderReviewItem(item)); }
     else if (isFinalTabItem(item)) { readyCount++; reviewList.appendChild(renderReviewItem(item)); }
     else if (notFinalList) { notFinalCount++; notFinalList.appendChild(renderReviewItem(item)); }
   });
@@ -5671,7 +5691,9 @@ function renderReview() {
       : 'No drafts — everything is final. Nice.'));
   }
   if (historyList && !historyCount) {
-    historyList.appendChild(el('p', 'empty', 'Nothing posted yet.'));
+    historyList.appendChild(el('p', 'empty', state.itemsFromDb
+      ? 'No card is marked Posted yet. Past Instagram posts are listed above.'
+      : 'Posted cards could not load on this device yet — sign in as editor on Home, then tap Refresh latest in More. Past Instagram posts are listed above; nothing is deleted.'));
   }
   renderHistoryTelegram();
   if (state.isEditor && state.editingItemId === '__new_create') {
